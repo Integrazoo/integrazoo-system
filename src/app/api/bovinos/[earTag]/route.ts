@@ -1,0 +1,111 @@
+import { NextResponse } from 'next/server';
+import { db } from '@/db';
+import { bovine } from '@/db/schema';
+import { eq } from 'drizzle-orm';
+import { bovineZodSchema } from '@/lib/validators';
+
+const partialBovineSchema = bovineZodSchema.partial();
+
+
+
+//NEED TO DO THE GET USER SESSION TO
+//CHECK IF THE BOVINE IS OF THE USER MAKING THE REQUEST
+
+export async function GET(
+  request: Request,
+  context: { params: { earTag: string } }
+) {
+  try {
+    const params = await context.params;
+    const earTag = await params.earTag;
+
+    if (!earTag) {
+      return NextResponse.json(
+        { error: 'O brinco do bovino é obrigatório' },
+        { status: 400 }
+      );
+    }
+
+    const result = await db
+      .select()
+      .from(bovine)
+      .where(eq(bovine.earTag, earTag))
+      .limit(1);
+
+
+    if (result.length === 0) {
+      return NextResponse.json(
+        { error: 'Bovino não encontrado' },
+        { status: 404 }
+      );
+    }
+
+    const foundBovine = result[0];
+
+    return NextResponse.json(foundBovine, { status: 200 });
+
+  } catch (error) {
+    console.error("Falha ao buscar dados do bovino:", error);
+    return NextResponse.json(
+      { error: 'Erro interno do servidor ao buscar dados do bovino' },
+      { status: 500 }
+    );
+  }
+}
+
+export async function PATCH(
+  request: Request,
+  context: { params: { earTag: string } }
+) {
+  try {
+    const params = await context.params;
+    const earTag = await params.earTag;
+
+    if (!earTag) {
+      return NextResponse.json(
+        { error: 'O brinco do bovino é obrigatório' },
+        { status: 400 }
+      );
+    }
+
+    const body = await request.json();
+
+    //Validate the resquest data and 
+    const validatedData = partialBovineSchema.parse(body);
+    const { dateOfBirth, ...restOfData } = validatedData;
+    const dataToUpdate = {
+      ...restOfData,
+      dateOfBirth: dateOfBirth ? dateOfBirth.toISOString() : undefined,
+    };
+
+    //Check if has data in ther req to update
+    if (Object.keys(validatedData).length === 0) {
+      return NextResponse.json({ message: 'Nenhum dado fornecido para atualização.' }, { status: 400 });
+    }
+
+    const result = await db
+      .select()
+      .from(bovine)
+      .where(eq(bovine.earTag, earTag))
+      .limit(1);
+
+
+    if (result.length === 0) {
+      return NextResponse.json({ message: `Bovino com brinco ${earTag} não encontrado.` }, { status: 404 });
+    }
+
+    const updatedBovine = await db
+      .update(bovine)
+      .set(dataToUpdate)
+      .where(eq(bovine.earTag, earTag))
+
+    return NextResponse.json(updatedBovine, { status: 200 });
+
+  } catch (error) {
+    console.error("Falha ao buscar dados do bovino:", error);
+    return NextResponse.json(
+      { error: 'Erro interno do servidor ao buscar dados do bovino' },
+      { status: 500 }
+    );
+  }
+}
