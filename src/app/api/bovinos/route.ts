@@ -24,6 +24,22 @@ export async function GET(request: NextRequest) {
 
     const conditions = [];
 
+    //Checks for user
+    const session = await auth.api.getSession({
+        headers: await headers() 
+    })
+
+    if (!session?.user?.id) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }else{
+      conditions.push(
+        eq(
+          bovine.userId,
+          session.user.id
+        )
+      );
+    }
+
     if (status && !bovineStatusEnum.enumValues.includes(status as BovineStatus)) {
       return NextResponse.json(
         { error: `Invalid status value. Must be one of: [${bovineStatusEnum.enumValues.join(', ')}]` },
