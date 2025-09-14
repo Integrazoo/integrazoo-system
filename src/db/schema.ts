@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, pgEnum, date, numeric, integer } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, pgEnum, date, numeric, integer, primaryKey } from "drizzle-orm/pg-core";
 import { Weight } from "lucide-react";
 
 export const bovineSexEnum = pgEnum('bovine_sex', ['macho', 'fêmea']);
@@ -66,7 +66,7 @@ export const verification = pgTable("verification", {
 });
 
 export const bovine = pgTable("bovine", {
-  earTag: text("ear_tag").primaryKey().notNull(),
+  earTag: text("ear_tag").notNull(),
   name: text("name"), // A given name, which can be optional
   sex: bovineSexEnum("sex").notNull(),
   breed: text("breed"), // e.g., "Angus", "Holstein"
@@ -100,4 +100,10 @@ export const bovine = pgTable("bovine", {
     .defaultNow()
     .$onUpdate(() => new Date())
     .notNull(),
-});
+},
+  (bovine) => {
+    return [
+      primaryKey({ columns: [bovine.earTag, bovine.userId] }),
+    ];
+  }
+);
