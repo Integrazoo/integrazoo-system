@@ -25,7 +25,7 @@ export default function RootLayout({
     <html lang="en" className="">
       <body className={`${inter.variable} antialiased h-svh`}>
         <Header></Header>
-        <main className="flex justify-center align-middle pt-16 pb-72 grow h-full">
+        <main className="flex justify-center align-middle pt-16  h-full">
           {children}
         </main>
         <Toaster />

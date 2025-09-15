@@ -22,9 +22,6 @@ export default function Home() {
             <Button asChild size="lg">
               <Link href="/signup">Começar Agora (Grátis)</Link>
             </Button>
-            <Button asChild variant="outline" size="lg">
-              <Link href="/demonstracao">Ver Demonstração</Link>
-            </Button>
           </div>
         </div>
 

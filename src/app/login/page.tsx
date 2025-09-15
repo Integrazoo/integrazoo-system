@@ -2,8 +2,8 @@ import { LoginForm } from "@/components/login-form"
 
 export default function Page() {
   return (
-    <div className="grow flex align-middle w-full items-center justify-center p-6 md:p-10">
-      <div className="w-full  max-w-sm">
+    <div className="container flex justify-center align-middle">
+      <div className="w-full max-w-md flex justify-center items-center p-6">
         <LoginForm></LoginForm>
       </div>
     </div>

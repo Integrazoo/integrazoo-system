@@ -66,8 +66,8 @@ export function SignUpForm({
   };
 
   return (
-    <div className={cn("flex flex-col gap-6", className)} {...props}>
-      <Card>
+
+      <Card className="w-full">
         <CardHeader>
           <CardTitle>Crie sua conta</CardTitle>
           <CardDescription>
@@ -161,6 +161,6 @@ export function SignUpForm({
           </form>
         </CardContent>
       </Card>
-    </div>
+
   )
 }
