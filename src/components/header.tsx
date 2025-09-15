@@ -35,7 +35,9 @@ const Header: React.FC = () => {
     const handleSignOut = () => {
       authClient.signOut({
         fetchOptions: {
-
+          onSuccess: () => {
+            router.push('/')
+          }
         }
       });
       router.push('/')

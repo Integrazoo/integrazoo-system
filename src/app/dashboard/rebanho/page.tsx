@@ -110,16 +110,16 @@ export default function Page() {
   };
 
   return (
-    <div className="container mx-auto p-6 md:p-10">
+    <div className="container w-full p-6 md:p-10">
       <h1 className="text-3xl font-bold mb-4">Lista de Bovinos</h1>
 
       {/* Seção de Filtros e Busca */}
-      <div className="flex flex-col md:flex-row gap-4 mb-4">
+      <div className="flex flex-row flex-wrap items-center gap-4 mb-4">
         <Input
           placeholder="Buscar por brinco ou nome..."
           value={searchTerm}
           onChange={(e) => setSearchTerm(e.target.value)}
-          className="md:max-w-sm"
+          className="md:max-w-sm min-w-2xs"
         />
         <Select value={statusFilter} onValueChange={(value) => { setStatusFilter(value); setCurrentPage(1); }}>
           <SelectTrigger>
@@ -146,11 +146,11 @@ export default function Page() {
       </div>
 
       {/* Tabela de Dados */}
-      <div className="rounded-md border">
-        <Table>
+
+        <Table className="">
           <TableHeader>
             <TableRow>
-              <TableHead className="w-[100px]">Brinco</TableHead>
+              <TableHead className="">Brinco</TableHead>
               <TableHead>Nome</TableHead>
               <TableHead>Status</TableHead>
               <TableHead>Sexo</TableHead>
@@ -195,7 +195,7 @@ export default function Page() {
             )}
           </TableBody>
         </Table>
-      </div>
+
       
       {/* Seção de Paginação */}
       {pagination && pagination.totalPages > 1 && (

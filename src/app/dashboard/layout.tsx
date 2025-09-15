@@ -8,14 +8,11 @@ export default function Layout({ children }: { children: React.ReactNode }) {
     <SidebarProvider>
         <DashboardSidebar />
 
-        <div className="flex flex-col">
+        <div className="w-full">
         <SidebarTrigger className=""/>
-
-        <SidebarInset>
-          <main className="w-full">
-            {children}
-          </main>
-        </SidebarInset>
+        <main className="w-full">
+          {children}
+        </main>
         </div>
     </SidebarProvider>
   )
