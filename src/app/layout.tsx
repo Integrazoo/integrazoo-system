@@ -1,14 +1,12 @@
 import type { Metadata } from "next";
-// 1. Import the Inter font instead of Geist
 import { Inter } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/header";
 import { Toaster } from "@/components/ui/sonner";
 
-// 2. Initialize the Inter font with a CSS variable
 const inter = Inter({
   subsets: ["latin"],
-  variable: "--font-sans", // A common convention for the main sans-serif font
+  variable: "--font-sans",
 });
 
 export const metadata: Metadata = {

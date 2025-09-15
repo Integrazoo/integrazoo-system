@@ -1,8 +1,21 @@
+
 import { Button } from "@/components/ui/button";
 import Link from "next/link";
 import Image from "next/image";
+import { auth } from "@/lib/auth";
+import { headers } from "next/headers";
+import { redirect, RedirectType } from 'next/navigation'
 
-export default function Home() {
+export default async function Home() {
+
+  const session = await auth.api.getSession({
+      headers: await headers() 
+  })
+
+  if (session?.user) {
+    redirect('/dashboard', RedirectType.replace);
+  }
+
   return (
     <>
       <section className="container mx-auto px-4 py-20 text-center sm:py-24 md:py-32">
@@ -28,18 +41,13 @@ export default function Home() {
 
         <div className="mt-16 flow-root sm:mt-24">
           <div className="-m-2 rounded-xl bg-gray-900/5 p-2 ring-1 ring-inset ring-gray-900/10 lg:-m-4 lg:rounded-2xl lg:p-4">
-            {/* SUBSTITUA a imagem abaixo pela sua. 
-              Pode ser um screenshot do seu dashboard.
-              Recomendo usar um site como "CleanShot" ou "Figma" para criar um belo mockup.
-              A imagem deve estar na pasta /public.
-            */}
             <Image
-              src="/seu-dashboard-mockup.png" // Ex: /dashboard-em-tablet.png
+              src="/seu-dashboard-mockup.png"
               alt="Dashboard do aplicativo de gestão zootécnica"
               width={2432}
               height={1442}
               className="rounded-md shadow-2xl ring-1 ring-gray-900/10"
-              priority // A imagem da Hero Section deve carregar primeiro
+              priority 
             />
           </div>
         </div>
