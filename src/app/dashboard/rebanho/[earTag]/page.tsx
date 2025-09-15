@@ -81,8 +81,6 @@ export default function BovineDetailPage() {
 }
 
 
-
-// Componente de Skeleton para a tela de carregamento
 function BovineDetailSkeleton() {
     return (
         <div className="container mx-auto p-4 md:p-6 lg:p-8">

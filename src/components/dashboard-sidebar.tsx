@@ -1,7 +1,7 @@
 'use client'
 
-import { usePathname } from 'next/navigation' // 1. Import usePathname
-import Link from 'next/link' // Import the Link component
+import { usePathname } from 'next/navigation'
+import Link from 'next/link' 
 import { BarChart3, Users, PlusCircle, Settings, Home } from "lucide-react"
 import {
   Sidebar,

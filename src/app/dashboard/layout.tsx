@@ -6,12 +6,17 @@ import { DashboardSidebar } from "@/components/dashboard-sidebar"
 export default function Layout({ children }: { children: React.ReactNode }) {
   return (
     <SidebarProvider>
-      <DashboardSidebar />
-      <SidebarTrigger className=""/>
-      <main className="w-full">
-        {children}
-      </main>
-      
+        <DashboardSidebar />
+
+        <div className="flex flex-col">
+        <SidebarTrigger className=""/>
+
+        <SidebarInset>
+          <main className="w-full">
+            {children}
+          </main>
+        </SidebarInset>
+        </div>
     </SidebarProvider>
   )
 }
