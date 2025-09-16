@@ -146,6 +146,7 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                                                 <SelectItem value="ativo">Ativo</SelectItem>
                                                 <SelectItem value="vendido">Vendido</SelectItem>
                                                 <SelectItem value="finalizado">Finalizado</SelectItem>
+                                                <SelectItem value="morto">Morto</SelectItem>
                                             </SelectContent>
                                         </Select>
                                         <div className="min-h-[1.25rem]"><FormMessage /></div>

@@ -5,7 +5,7 @@ const bovineSexEnum = z.enum(["macho", "fêmea"], {
     error: "O sexo é obrigatório e deve ser 'macho' ou 'fêmea'." 
 });
 
-const bovineStatusEnum = z.enum(['ativo', 'vendido', 'finalizado']);
+const bovineStatusEnum = z.enum(['ativo', 'vendido', 'finalizado', 'morto']);
 
 const breedingEnum = z.enum(['monta', 'inseminação artificial']);
 

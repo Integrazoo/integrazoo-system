@@ -105,6 +105,7 @@ export default function Page() {
       case 'ativo': return "bg-green-100 text-green-800 border-green-300";
       case 'vendido': return "bg-yellow-100 text-yellow-800 border-yellow-300";
       case 'finalizado': return "bg-slate-100 text-slate-800 border-slate-300";
+      case 'morto': return "bg-red-200 text-red-800 border-red-300";
       default: return "bg-gray-100 text-gray-800 border-gray-300";
     }
   };
@@ -130,6 +131,7 @@ export default function Page() {
             <SelectItem value="ativo">Ativo</SelectItem>
             <SelectItem value="vendido">Vendido</SelectItem>
             <SelectItem value="finalizado">Finalizado</SelectItem>
+            <SelectItem value="morto">Morto</SelectItem>
           </SelectContent>
         </Select>
         <Select value={sexFilter} onValueChange={(value) => { setSexFilter(value); setCurrentPage(1); }}>

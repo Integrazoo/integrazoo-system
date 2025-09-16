@@ -1,8 +1,7 @@
 import { pgTable, text, timestamp, boolean, pgEnum, date, numeric, integer, primaryKey } from "drizzle-orm/pg-core";
-import { Weight } from "lucide-react";
 
 export const bovineSexEnum = pgEnum('bovine_sex', ['macho', 'fêmea']);
-export const bovineStatusEnum = pgEnum('bovine_status', ['ativo', 'vendido', 'finalizado']);
+export const bovineStatusEnum = pgEnum('bovine_status', ['ativo', 'vendido', 'finalizado', 'morto']);
 export const reproductionEnum = pgEnum('reproduction', ['monta', 'inseminação artificial']);
 
 export const user = pgTable("user", {
@@ -84,6 +83,7 @@ export const bovine = pgTable("bovine", {
   fatherEarTag: text('father_ear_tag'),
   fatherName: text('father_name'),
   fatherBreed: text('father_breed'),
+
   //Mother info
   motherEarTag: text('mother_ear_tag'),
   motherName: text('mother_name'),
