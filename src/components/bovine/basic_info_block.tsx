@@ -23,17 +23,22 @@ const StatusBadge = ({ status }: { status: Bovine['status'] }) => {
         ativo: {
             label: "Ativo",
             icon: <Check className="h-3.5 w-3.5" />,
-            className: "bg-green-100 text-green-800 border-green-200 hover:bg-green-100",
+            className: "bg-green-100 text-green-800 border-green-200",
         },
         vendido: {
             label: "Vendido",
             icon: <DollarSign className="h-3.5 w-3.5" />,
-            className: "bg-amber-100 text-amber-800 border-amber-200 hover:bg-amber-100",
+            className: "bg-amber-100 text-amber-800 border-amber-200",
         },
         finalizado: {
             label: "Finalizado",
             icon: <X className="h-3.5 w-3.5" />,
-            className: "bg-red-100 text-red-800 border-red-200 hover:bg-red-100",
+            className: "bg-slate-100 text-slate-800 border-slate-200",
+        },
+        morto: {
+            label: "Morto",
+            icon: <X className="h-3.5 w-3.5" />,
+            className: "bg-red-100 text-red-800 border-red-200",
         },
     };
 
