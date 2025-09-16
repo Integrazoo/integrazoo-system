@@ -176,7 +176,7 @@ export default function BasicInfoBlock({ initialData, onSave }: { initialData: B
                         <SelectTrigger id="sex"><SelectValue placeholder="Selecione o sexo" /></SelectTrigger>
                         <SelectContent>
                             <SelectItem value="macho">Macho</SelectItem>
-                            <SelectItem value="femea">Fêmea</SelectItem>
+                            <SelectItem value="fêmea">Fêmea</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>

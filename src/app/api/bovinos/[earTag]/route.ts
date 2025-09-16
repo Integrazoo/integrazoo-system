@@ -98,8 +98,9 @@ export async function PATCH(
       .update(bovine)
       .set(dataToUpdate)
       .where(eq(bovine.earTag, earTag))
+      .returning()
 
-    return NextResponse.json(updatedBovine, { status: 200 });
+    return NextResponse.json(updatedBovine[0], { status: 200 });
 
   } catch (error) {
     console.error("Falha ao buscar dados do bovino:", error);

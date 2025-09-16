@@ -44,9 +44,20 @@ export default function BovineDetailPage() {
         fetchBovineData();
     }, [earTag]);
 
-    const handleUpdateBovine = (updatedData: Partial<Bovine>) => {
+    const handleUpdateBovine = async (updatedData: Partial<Bovine>) => {
         if (bovine) {
-            setBovine({ ...bovine, ...updatedData });
+            const res = await fetch(`/api/bovinos/${bovine.earTag}`, {
+                method: 'PATCH',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(updatedData),
+            });
+            if (!res.ok) {
+                throw new Error('Falha ao buscar dados do bovino.');
+            }
+            const data = await res.json();
+            console.log(data);
+            const parsedData = bovineZodSchema.parse(data);
+            setBovine(parsedData);
         }
     };
 
@@ -70,10 +81,10 @@ export default function BovineDetailPage() {
                 </h1>
                 <p className="text-lg text-muted-foreground">Detalhes completos do animal</p>
             </header>
-            
+
             <div className="space-y-6">
                 <BasicInfoBlock initialData={bovine} onSave={handleUpdateBovine} />
-                <BirthInfoBlock initialData={bovine} onSave={handleUpdateBovine} /> 
+                <BirthInfoBlock initialData={bovine} onSave={handleUpdateBovine} />
                 <GenealogyBlock initialData={bovine} onSave={handleUpdateBovine} />
             </div>
         </div>
@@ -104,7 +115,7 @@ function BovineDetailSkeleton() {
                     </CardContent>
                 </Card>
                 <Card>
-                     <CardHeader>
+                    <CardHeader>
                         <Skeleton className="h-6 w-1/4" />
                         <Skeleton className="h-4 w-2/4 mt-2" />
                     </CardHeader>
@@ -114,11 +125,11 @@ function BovineDetailSkeleton() {
                     </CardContent>
                 </Card>
                 <Card>
-                     <CardHeader>
+                    <CardHeader>
                         <Skeleton className="h-6 w-1/4" />
                         <Skeleton className="h-4 w-2/4 mt-2" />
                     </CardHeader>
-                     <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-4">
                         <Skeleton className="h-12 w-full" />
                         <Skeleton className="h-12 w-full" />
                     </CardContent>
