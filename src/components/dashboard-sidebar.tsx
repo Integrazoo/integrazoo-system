@@ -26,7 +26,7 @@ export function DashboardSidebar() {
   const pathname = usePathname()
 
   return (
-    <Sidebar className="pt-18" variant='floating'>
+    <Sidebar className="pt-18" >
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel>Escrituração Zootécnica</SidebarGroupLabel>
