@@ -27,6 +27,8 @@ import { Button } from "@/components/ui/button";
 import { Bovine } from '@/lib/validators';
 import Link from "next/link";
 import { PlusCircle } from "lucide-react";
+import { SexBadge, StatusBadge } from "@/components/bovine/bovine_badges";
+import { capitalizeFirstLetter } from "@/lib/utils";
 
 // Tipagem para o objeto de paginação retornado pela API
 interface Pagination {
@@ -95,21 +97,6 @@ export default function Page() {
 
 
 
-  const capitalizeFirstLetter = (string: string) => {
-    if (!string) return '';
-    return string.charAt(0).toUpperCase() + string.slice(1);
-  };
-
-  const getStatusBadgeClass = (status?: string) => {
-    switch (status) {
-      case 'ativo': return "bg-green-100 text-green-800 border-green-300";
-      case 'vendido': return "bg-yellow-100 text-yellow-800 border-yellow-300";
-      case 'finalizado': return "bg-slate-100 text-slate-800 border-slate-300";
-      case 'morto': return "bg-red-200 text-red-800 border-red-300";
-      default: return "bg-gray-100 text-gray-800 border-gray-300";
-    }
-  };
-
   return (
     <div className="container w-full p-6 md:p-10">
       <h1 className="text-3xl font-bold mb-4">Lista de Bovinos</h1>
@@ -175,14 +162,10 @@ export default function Page() {
                     <TableCell className="font-medium">{bovine.earTag}</TableCell>
                   <TableCell>{bovine.name || 'N/A'}</TableCell>
                   <TableCell>
-                    <Badge variant="outline" className={getStatusBadgeClass(bovine.status)}>
-                      {capitalizeFirstLetter(bovine.status || '')}
-                    </Badge>
+                    <StatusBadge status={bovine.status} ></StatusBadge>
                   </TableCell>
                   <TableCell>
-                    <Badge variant="outline" className={bovine.sex === 'fêmea' ? "bg-pink-100 text-pink-800 border-pink-300" : "bg-blue-100 text-blue-800 border-blue-300"}>
-                      {capitalizeFirstLetter(bovine.sex)}
-                    </Badge>
+                    <SexBadge sex={bovine.sex}></SexBadge>
                   </TableCell>
                   <TableCell>
                     {bovine.dateOfBirth ? new Date(bovine.dateOfBirth).toLocaleDateString('pt-BR') : 'N/A'}

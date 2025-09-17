@@ -3,64 +3,23 @@
 import { useState } from 'react';
 import { Bovine } from '@/lib/validators';
 
-// --- IMPORTS DOS COMPONENTES SHADCN E ÍCONES ---
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Textarea } from '@/components/ui/textarea';
-import { Badge } from '@/components/ui/badge'; // Importe o Badge
 import { 
-    Edit, Save, XCircle, Tag, User, Venus, Mars, Activity, 
-    Check, DollarSign, X, Milk, Beef, Info, Pencil, Dna 
+    Edit, Save, XCircle, Tag, User, VenusAndMars, Activity, 
+    Milk, Beef, Info, Pencil, Dna 
 } from 'lucide-react';
-import { cn } from '@/lib/utils'; // Importe a função 'cn'
+import { SexBadge, StatusBadge } from './bovine_badges';
 
-
-const StatusBadge = ({ status }: { status: Bovine['status'] }) => {
-    const statusConfig = {
-        ativo: {
-            label: "Ativo",
-            icon: <Check className="h-3.5 w-3.5" />,
-            className: "bg-green-100 text-green-800 border-green-200",
-        },
-        vendido: {
-            label: "Vendido",
-            icon: <DollarSign className="h-3.5 w-3.5" />,
-            className: "bg-amber-100 text-amber-800 border-amber-200",
-        },
-        finalizado: {
-            label: "Finalizado",
-            icon: <X className="h-3.5 w-3.5" />,
-            className: "bg-slate-100 text-slate-800 border-slate-200",
-        },
-        morto: {
-            label: "Morto",
-            icon: <X className="h-3.5 w-3.5" />,
-            className: "bg-red-100 text-red-800 border-red-200",
-        },
-    };
-
-    const config = statusConfig[status || 'ativo'];
-
-    if (!config) return null;
-
-    return (
-        <Badge variant="outline" className={cn("flex items-center gap-1.5 w-fit text-sm font-semibold capitalize", config.className)}>
-            {config.icon}
-            {config.label}
-        </Badge>
-    );
-};
-
-// --- COMPONENTE PRINCIPAL ATUALIZADO ---
 export default function BasicInfoBlock({ initialData, onSave }: { initialData: Bovine, onSave: (data: Partial<Bovine>) => void }) {
     const [isEditing, setIsEditing] = useState(false);
     const [formData, setFormData] = useState(initialData);
 
     const handleSave = async () => {
-        // ... (sua lógica de salvar)
         onSave(formData);
         setIsEditing(false);
     };
@@ -101,9 +60,10 @@ export default function BasicInfoBlock({ initialData, onSave }: { initialData: B
 
                     <div className="space-y-1">
                         <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                            {initialData.sex === 'fêmea' ? <Venus className="h-4 w-4"/> : <Mars className="h-4 w-4"/>} Sexo
+                            <VenusAndMars className='h-4 w-4'></VenusAndMars>
+                            Sexo
                         </p>
-                        <p className="text-base font-semibold capitalize">{initialData.sex || 'Não informado'}</p>
+                        <p className="text-base font-semibold capitalize">{initialData.sex ? <SexBadge sex={initialData.sex}></SexBadge> : 'Não informado'}</p>
                     </div>
 
                      <div className="space-y-1">
@@ -141,7 +101,6 @@ export default function BasicInfoBlock({ initialData, onSave }: { initialData: B
         );
     }
 
-    // MODO DE EDIÇÃO (já estava bom, pequenas mudanças)
     return (
         <Card>
             <CardHeader className="flex flex-row items-center justify-between">

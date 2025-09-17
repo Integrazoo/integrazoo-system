@@ -55,7 +55,6 @@ export default function BovineDetailPage() {
                 throw new Error('Falha ao buscar dados do bovino.');
             }
             const data = await res.json();
-            console.log(data);
             const parsedData = bovineZodSchema.parse(data);
             setBovine(parsedData);
         }
