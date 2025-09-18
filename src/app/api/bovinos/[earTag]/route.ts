@@ -1,15 +1,12 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/db';
 import { bovine } from '@/db/schema';
-import { eq } from 'drizzle-orm';
+import { eq, and } from 'drizzle-orm';
 import { bovineZodSchema } from '@/lib/validators';
+import { headers } from 'next/headers';
+import { auth } from '@/lib/auth';
 
 const partialBovineSchema = bovineZodSchema.partial();
-
-
-
-//NEED TO DO THE GET USER SESSION TO
-//CHECK IF THE BOVINE IS OF THE USER MAKING THE REQUEST
 
 export async function GET(
   request: Request,
@@ -26,10 +23,19 @@ export async function GET(
       );
     }
 
+
+    const session = await auth.api.getSession({
+        headers: await headers() 
+    })
+
+    if (!session?.user?.id) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     const result = await db
       .select()
       .from(bovine)
-      .where(eq(bovine.earTag, earTag))
+      .where(and(eq(bovine.earTag, earTag), eq(bovine.userId, session.user.id)))
       .limit(1);
 
 
@@ -70,6 +76,14 @@ export async function PATCH(
 
     const body = await request.json();
 
+    const session = await auth.api.getSession({
+        headers: await headers() 
+    })
+
+    if (!session?.user?.id) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
     //Validate the resquest data and 
     const validatedData = partialBovineSchema.parse(body);
     const { dateOfBirth, ...restOfData } = validatedData;
@@ -86,7 +100,7 @@ export async function PATCH(
     const result = await db
       .select()
       .from(bovine)
-      .where(eq(bovine.earTag, earTag))
+      .where(and(eq(bovine.earTag, earTag), eq(bovine.userId, session.user.id)))
       .limit(1);
 
 
