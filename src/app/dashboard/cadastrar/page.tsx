@@ -27,7 +27,7 @@ export default function AdicionarAnimalPage() {
             observation: "",
 
             dateOfBirth: undefined,
-            weightInBirthKG: '',
+            weightInBirthKG: undefined,
 
             fatherEarTag: "",
             fatherName: "",
