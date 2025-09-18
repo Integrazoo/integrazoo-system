@@ -284,7 +284,7 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                                 <FormField control={form.control} name="weightInBirthKG" render={({ field }) => (
                                     <FormItem>
                                         <FormLabel>Peso ao Nascer (kg)</FormLabel>
-                                        <FormControl><Input type="number" placeholder="Ex: 35"  {...field} /></FormControl>
+                                        <FormControl><Input type="number" placeholder="Ex: 35"  {...field} value={field.value ?? ''} /></FormControl>
                                         <div className="min-h-[1.25rem]"><FormMessage /></div>
                                     </FormItem>
                                 )} />
