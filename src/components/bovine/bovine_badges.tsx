@@ -46,12 +46,12 @@ export const SexBadge = ({ sex }: { sex: Bovine['sex'] }) => {
         macho: {
             label: "Macho",
             icon: <Mars className="h-3.5 w-3.5" />,
-            className: "bg-green-100 text-green-800 border-green-200",
+            className: "bg-blue-100 text-blue-800 border-blue-200",
         },
         fêmea: {
             label: "Fêmea",
             icon: <Venus className="h-3.5 w-3.5" />,
-            className: "bg-amber-100 text-amber-800 border-amber-200",
+            className: "bg-pink-100 text-pink-800 border-pink-200",
         },
     };
 
