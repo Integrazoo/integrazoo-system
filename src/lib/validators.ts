@@ -27,7 +27,8 @@ export const bovineZodSchema = z.object({
             })
             .int({ message: "O peso deve ser um número inteiro." })
             .positive({ message: "O peso deve ser positivo." })
-            .optional(),
+            .optional()
+            .nullable(),
 
     // --- Genealogy ---
     fatherEarTag: z.string().optional(),

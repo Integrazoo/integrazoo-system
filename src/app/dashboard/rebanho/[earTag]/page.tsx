@@ -1,11 +1,10 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { Bovine, bovineZodSchema } from '@/lib/validators'; // Supondo que você tenha a validação aqui
+import { Bovine, bovineZodSchema } from '@/lib/validators';
 import { useEffect, useState } from 'react';
 
-// --- IMPORTS DOS COMPONENTES SHADCN E ÍCONES ---
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Card, CardContent, CardHeader} from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import BasicInfoBlock from '@/components/bovine/basic_info_block';
 import BirthInfoBlock from '@/components/bovine/birth_info_block';
