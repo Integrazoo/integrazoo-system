@@ -1,7 +1,7 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { Bovine, bovineZodSchema } from '@/lib/validators';
+import { Bovine, bovineZodSchema, Weighing, weighingZodSchema, weighingZodSchemaArray } from '@/lib/validators';
 import { useEffect, useState } from 'react';
 
 import { Card, CardContent, CardHeader} from "@/components/ui/card";
@@ -9,6 +9,7 @@ import { Skeleton } from "@/components/ui/skeleton";
 import BasicInfoBlock from '@/components/bovine/basic_info_block';
 import BirthInfoBlock from '@/components/bovine/birth_info_block';
 import GenealogyBlock from '@/components/bovine/genealogy_info_block';
+import WeighingHistoryBlock from '@/components/bovine/weighing_info_block';
 
 
 export default function BovineDetailPage() {
@@ -16,6 +17,7 @@ export default function BovineDetailPage() {
     const earTag = params.earTag as string;
 
     const [bovine, setBovine] = useState<Bovine | null>(null);
+    const [weighings, setWeighings] = useState<Weighing[] | null>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -40,6 +42,25 @@ export default function BovineDetailPage() {
             }
         };
 
+        const fetchWeighingData = async () => {
+            setLoading(true);
+            setError(null);
+            try {
+                const response = await fetch(`/api/bovinos/pesagens/${earTag}`);
+                if (!response.ok) {
+                    throw new Error('Falha ao buscar dados do bovino.');
+                }
+                const data = await response.json();
+                const parsedData = weighingZodSchemaArray.parse(data);
+                setWeighings(parsedData);
+            } catch (err) {
+                setError(err instanceof Error ? err.message : 'Ocorreu um erro desconhecido.');
+            } finally {
+                setLoading(false);
+            }
+        };
+
+        fetchWeighingData();
         fetchBovineData();
     }, [earTag]);
 
@@ -55,9 +76,24 @@ export default function BovineDetailPage() {
             }
             const data = await res.json();
             const parsedData = bovineZodSchema.parse(data);
-            setBovine(parsedData);
         }
     };
+
+    const handleCreateWheaning = async (wheaning: Weighing) => {
+        if (bovine) {
+            const res = await fetch(`/api/bovinos/pesagens/${bovine.earTag}`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(wheaning),
+            });
+            if (!res.ok) {
+                throw new Error('Falha ao buscar dados do bovino.');
+            }
+            const data = await res.json();
+            const parsedData = weighingZodSchema.parse(data);
+        }
+    };
+
 
     if (loading) {
         return <BovineDetailSkeleton />;
@@ -84,6 +120,7 @@ export default function BovineDetailPage() {
                 <BasicInfoBlock initialData={bovine} onSave={handleUpdateBovine} />
                 <BirthInfoBlock initialData={bovine} onSave={handleUpdateBovine} />
                 <GenealogyBlock initialData={bovine} onSave={handleUpdateBovine} />
+                <WeighingHistoryBlock bovineData={bovine} initialWeighingData={weighings} onSave={handleCreateWheaning}></WeighingHistoryBlock>
             </div>
         </div>
     );

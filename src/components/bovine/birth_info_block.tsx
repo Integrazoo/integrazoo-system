@@ -2,8 +2,6 @@
 
 import { Bovine } from '@/lib/validators';
 import { useState } from 'react';
-
-// --- IMPORTS DOS COMPONENTES SHADCN E ÍCONES ---
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
@@ -13,16 +11,15 @@ import { Calendar } from '@/components/ui/calendar';
 import { Calendar as CalendarIcon, Edit, Save, XCircle, Baby, Weight } from 'lucide-react';
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
-import { cn } from '@/lib/utils'; // Importe a função 'cn'
+import { cn } from '@/lib/utils'; 
 
-// --- COMPONENTE PRINCIPAL ATUALIZADO ---
+
 export default function BirthInfoBlock({ initialData, onSave }: { initialData: Bovine, onSave: (data: Partial<Bovine>) => void }) {
     const [isEditing, setIsEditing] = useState(false);
     const [formData, setFormData] = useState(initialData);
 
     const handleSave = async () => {
         console.log("Salvando Informações de Nascimento:", formData);
-        // TODO: Implementar a chamada da API aqui
         onSave(formData);
         setIsEditing(false);
     };
@@ -32,7 +29,7 @@ export default function BirthInfoBlock({ initialData, onSave }: { initialData: B
         setIsEditing(false);
     }
     
-    // MODO DE VISUALIZAÇÃO
+
     if(!isEditing) {
         return (
             <Card>
@@ -73,7 +70,7 @@ export default function BirthInfoBlock({ initialData, onSave }: { initialData: B
         );
     }
 
-    // MODO DE EDIÇÃO
+
     return (
         <Card>
             <CardHeader className="flex flex-row items-center justify-between">

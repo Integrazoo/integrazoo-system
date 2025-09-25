@@ -93,7 +93,6 @@ export async function GET(request: NextRequest) {
     const totalItems = totalResult[0].value;
     const totalPages = Math.ceil(totalItems / limit);
 
-    // 4. CONSTRUCT THE RESPONSE
     const response = {
       data: data,
       pagination: {
@@ -113,6 +112,9 @@ export async function GET(request: NextRequest) {
     return NextResponse.json({ error: 'Failed to fetch bovines' }, { status: 500 });
   }
 }
+
+
+
 
 export async function POST(request: Request) {
     try {

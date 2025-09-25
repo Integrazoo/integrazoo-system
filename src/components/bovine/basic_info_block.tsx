@@ -81,15 +81,6 @@ export default function BasicInfoBlock({ initialData, onSave }: { initialData: B
                         <p className="text-base font-semibold">{initialData.mark || 'Não informado'}</p>
                     </div>
 
-                    <div className="space-y-1">
-                        <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                            {initialData.breeding === 'monta' ? <Milk className="h-4 w-4"/> : <Beef className="h-4 w-4"/>} Criação
-                        </p>
-                        <p className="text-base font-semibold capitalize">
-                            {initialData.breeding?.replace('gado_de_', 'Gado de ') || 'Não informado'}
-                        </p>
-                    </div>
-
                     <div className="space-y-1 col-span-full">
                         <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><Info className="h-4 w-4"/> Observação</p>
                         <p className="text-base font-semibold text-muted-foreground italic">
@@ -147,7 +138,7 @@ export default function BasicInfoBlock({ initialData, onSave }: { initialData: B
                             <SelectItem value="ativo">Ativo</SelectItem>
                             <SelectItem value="vendido">Vendido</SelectItem>
                             <SelectItem value="morto">Morto</SelectItem>
-                            <SelectItem value="desmamado">Desmamado</SelectItem>
+                            <SelectItem value="finalizado">Finalizado</SelectItem>
                         </SelectContent>
                     </Select>
                 </div>
@@ -158,17 +149,6 @@ export default function BasicInfoBlock({ initialData, onSave }: { initialData: B
                 <div className="space-y-2">
                     <Label htmlFor="mark">Marca</Label>
                     <Input id="mark" value={formData.mark || ''} onChange={(e) => setFormData({...formData, mark: e.target.value})} />
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="breeding">Criação</Label>
-                     <Select value={formData.breeding} onValueChange={(value) => setFormData({...formData, breeding: value as any})}>
-                        <SelectTrigger id="breeding"><SelectValue placeholder="Tipo de criação" /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="gado_de_corte">Gado de Corte</SelectItem>
-                            <SelectItem value="gado_de_leite">Gado de Leite</SelectItem>
-                            <SelectItem value="gado_misto">Gado Misto</SelectItem>
-                        </SelectContent>
-                    </Select>
                 </div>
                 <div className="space-y-2 col-span-full">
                     <Label htmlFor="observation">Observação</Label>

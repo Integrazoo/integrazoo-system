@@ -1,4 +1,5 @@
-import { pgTable, text, timestamp, boolean, pgEnum, date, numeric, integer, primaryKey } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, pgEnum, date, numeric, integer, primaryKey, foreignKey } from "drizzle-orm/pg-core";
+
 
 export const bovineSexEnum = pgEnum('bovine_sex', ['macho', 'fêmea']);
 export const bovineStatusEnum = pgEnum('bovine_status', ['ativo', 'vendido', 'finalizado', 'morto']);
@@ -107,3 +108,24 @@ export const bovine = pgTable("bovine", {
     ];
   }
 );
+
+export const weighing = pgTable("weighing", {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+
+    date: timestamp("date").defaultNow().notNull(),
+    weightKG: integer("weight_kg").notNull(),
+    bovineEarTag: text("bovine_ear_tag").notNull(),
+    bovineUserId: text("bovine_user_id").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+        .defaultNow()
+        .$onUpdate(() => new Date())
+        .notNull(),
+}, (table) => {
+    return [
+        foreignKey({
+            columns: [table.bovineEarTag, table.bovineUserId],
+            foreignColumns: [bovine.earTag, bovine.userId]
+        }).onDelete("cascade"),
+      ];
+});
