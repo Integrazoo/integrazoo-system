@@ -26,10 +26,6 @@ const menuItems = [
 
 export function DashboardSidebar({ selectedPage }: { selectedPage: DashboardPages }) {
 
-  const pathname = usePathname()
-
-  const router = useRouter();
-
   return (
     <Sidebar className="pt-18" >
       <SidebarContent>
@@ -44,7 +40,7 @@ export function DashboardSidebar({ selectedPage }: { selectedPage: DashboardPage
                       asChild
                       variant={selectedPage === item.id ? "selected" : "default"}
                     >
-                      <Link href={`?pagina=${item.id}`}>
+                      <Link href={`/dashboard?pagina=${item.id}`}>
                         <div className=" flex justify-start gap-2 align-middle items-center">
                           <item.icon className="h-4 w-4" />
                           {item.label}
