@@ -1,8 +1,8 @@
 'use client'
 
-import { usePathname } from 'next/navigation'
-import Link from 'next/link' 
-import { BarChart3, Users, PlusCircle, Settings, Home } from "lucide-react"
+import { usePathname, useRouter } from 'next/navigation'
+import Link from 'next/link'
+import { Users, PlusCircle, Settings, Home } from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -14,16 +14,21 @@ import {
   SidebarMenuButton,
 } from "@/components/ui/sidebar"
 
+import { Dispatch, SetStateAction } from 'react'
+import { DashboardPages } from '@/app/dashboard/layout'
+
 const menuItems = [
-  { id: 'dashboard', label: 'Dashboard', icon: Home, href: "/dashboard" },
-  { id: 'rebanho', label: 'Rebanho', icon: Users, href: "/dashboard/rebanho" },
-  { id: 'relatorios', label: 'Relatórios', icon: BarChart3, href: "/dashboard/relatorios" },
-  { id: 'cadastrar', label: 'Cadastrar Animal', icon: PlusCircle, href: "/dashboard/cadastrar" },
+  { id: 'default', label: 'Dashboard', icon: Home },
+  { id: 'rebanho', label: 'Rebanho', icon: Users },
+  { id: 'pesagens', label: 'Pesagens', icon: PlusCircle },
+  { id: 'cadastrar', label: 'Cadastrar Animal', icon: PlusCircle },
 ]
 
-export function DashboardSidebar() {
+export function DashboardSidebar({ selectedPage }: { selectedPage: DashboardPages }) {
 
   const pathname = usePathname()
+
+  const router = useRouter();
 
   return (
     <Sidebar className="pt-18" >
@@ -33,20 +38,17 @@ export function DashboardSidebar() {
           <SidebarGroupContent>
             <SidebarMenu>
               {menuItems.map((item) => {
-                const isActive = item.href === '/dashboard' 
-                  ? pathname === item.href 
-                  : pathname.startsWith(item.href);
-
                 return (
                   <SidebarMenuItem key={item.id} >
                     <SidebarMenuButton
                       asChild
-                      variant={isActive ? "selected" : "default"}
-                      className="justify-start gap-2"
+                      variant={selectedPage === item.id ? "selected" : "default"}
                     >
-                      <Link href={item.href} className='!text-base font-normal' >
-                        <item.icon className="h-4 w-4" />
-                        {item.label}
+                      <Link href={`?pagina=${item.id}`}>
+                        <div className=" flex justify-start gap-2 align-middle items-center">
+                          <item.icon className="h-4 w-4" />
+                          {item.label}
+                        </div>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>

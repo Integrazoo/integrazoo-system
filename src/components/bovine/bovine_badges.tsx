@@ -1,7 +1,7 @@
-import { Bovine } from "@/lib/validators";
 import { Check, DollarSign, X, Venus, Mars } from "lucide-react";
 import { Badge } from "../ui/badge";
 import { cn } from "@/lib/utils";
+import { Bovine } from "@/lib/models/bovine";
 
 
 export const StatusBadge = ({ status }: { status: Bovine['status'] }) => {

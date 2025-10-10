@@ -3,6 +3,7 @@ import { Inter } from "next/font/google";
 import "./globals.css";
 import Header from "@/components/header";
 import { Toaster } from "@/components/ui/sonner";
+import { Suspense } from "react";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -24,7 +25,9 @@ export default function RootLayout({
       <body className={`${inter.variable} antialiased h-svh`}>
         <Header></Header>
         <main className="flex justify-center align-middle pt-16  h-full">
-          {children}
+          <Suspense>
+            {children}
+          </Suspense>
         </main>
         <Toaster />
       </body>

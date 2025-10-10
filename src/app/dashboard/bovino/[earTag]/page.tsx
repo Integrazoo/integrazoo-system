@@ -1,15 +1,17 @@
 'use client';
 
 import { useParams } from 'next/navigation';
-import { Bovine, bovineZodSchema, Weighing, weighingZodSchema, weighingZodSchemaArray } from '@/lib/validators';
 import { useEffect, useState } from 'react';
 
-import { Card, CardContent, CardHeader} from "@/components/ui/card";
+import { Card, CardContent, CardHeader } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
 import BasicInfoBlock from '@/components/bovine/basic_info_block';
 import BirthInfoBlock from '@/components/bovine/birth_info_block';
 import GenealogyBlock from '@/components/bovine/genealogy_info_block';
 import WeighingHistoryBlock from '@/components/bovine/weighing_info_block';
+import { paginatedWeighingResponseSchema, Weighing, weighingZodSchema } from '@/lib/models/wheaning';
+import { Bovine, bovineZodSchema } from '@/lib/models/bovine';
+
 
 
 export default function BovineDetailPage() {
@@ -24,44 +26,37 @@ export default function BovineDetailPage() {
     useEffect(() => {
         if (!earTag) return;
 
-        const fetchBovineData = async () => {
+        const fetchData = async () => {
             setLoading(true);
             setError(null);
             try {
-                const response = await fetch(`/api/bovinos/${earTag}`);
-                if (!response.ok) {
-                    throw new Error('Falha ao buscar dados do bovino.');
-                }
-                const data = await response.json();
-                const parsedData = bovineZodSchema.parse(data);
-                setBovine(parsedData);
+                const [bovineRes, weighingRes] = await Promise.all([
+                    fetch(`/api/bovinos/${earTag}`),
+                    fetch(`/api/bovinos/pesagens?earTag=${earTag}`) 
+                ]);
+
+                if (!bovineRes.ok) throw new Error('Falha ao buscar dados do bovino.');
+                if (!weighingRes.ok) throw new Error('Falha ao buscar pesagens do bovino.');
+
+                const bovineData = await bovineRes.json();
+                const weighingPaginatedData = await weighingRes.json();
+
+
+                const parsedBovine = bovineZodSchema.parse(bovineData);
+                const parsedWeighingResponse = paginatedWeighingResponseSchema.parse(weighingPaginatedData);
+                
+                setBovine(parsedBovine);
+                setWeighings(parsedWeighingResponse.data); 
+
             } catch (err) {
                 setError(err instanceof Error ? err.message : 'Ocorreu um erro desconhecido.');
+                console.error(err);
             } finally {
                 setLoading(false);
             }
         };
 
-        const fetchWeighingData = async () => {
-            setLoading(true);
-            setError(null);
-            try {
-                const response = await fetch(`/api/bovinos/pesagens/${earTag}`);
-                if (!response.ok) {
-                    throw new Error('Falha ao buscar dados do bovino.');
-                }
-                const data = await response.json();
-                const parsedData = weighingZodSchemaArray.parse(data);
-                setWeighings(parsedData);
-            } catch (err) {
-                setError(err instanceof Error ? err.message : 'Ocorreu um erro desconhecido.');
-            } finally {
-                setLoading(false);
-            }
-        };
-
-        fetchWeighingData();
-        fetchBovineData();
+        fetchData();
     }, [earTag]);
 
     const handleUpdateBovine = async (updatedData: Partial<Bovine>) => {
@@ -72,28 +67,37 @@ export default function BovineDetailPage() {
                 body: JSON.stringify(updatedData),
             });
             if (!res.ok) {
-                throw new Error('Falha ao buscar dados do bovino.');
+                throw new Error('Falha ao atualizar dados do bovino.');
             }
             const data = await res.json();
-            const parsedData = bovineZodSchema.parse(data);
+            setBovine(bovineZodSchema.parse(data)); 
         }
     };
 
-    const handleCreateWheaning = async (wheaning: Weighing) => {
+    const handleCreateWeighing = async (weighingData: Exclude<Weighing, 'id' | 'createdAt' | 'updatedAt' | 'bovineEarTag' | 'bovineUserId'>) => {
         if (bovine) {
-            const res = await fetch(`/api/bovinos/pesagens/${bovine.earTag}`, {
+            const payload = {
+                ...weighingData,
+                bovineEarTag: bovine.earTag
+            };
+
+            const res = await fetch(`/api/bovinos/pesagens`, { 
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(wheaning),
+                body: JSON.stringify(payload),
             });
+            
             if (!res.ok) {
-                throw new Error('Falha ao buscar dados do bovino.');
+                const errorData = await res.json();
+                throw new Error(errorData.error || 'Falha ao criar nova pesagem.');
             }
-            const data = await res.json();
-            const parsedData = weighingZodSchema.parse(data);
+
+            const newWeighing = await res.json();
+            const parsedWeighing = weighingZodSchema.parse(newWeighing);
+
+            setWeighings(prev => prev ? [parsedWeighing, ...prev] : [parsedWeighing]);
         }
     };
-
 
     if (loading) {
         return <BovineDetailSkeleton />;
@@ -120,12 +124,15 @@ export default function BovineDetailPage() {
                 <BasicInfoBlock initialData={bovine} onSave={handleUpdateBovine} />
                 <BirthInfoBlock initialData={bovine} onSave={handleUpdateBovine} />
                 <GenealogyBlock initialData={bovine} onSave={handleUpdateBovine} />
-                <WeighingHistoryBlock bovineData={bovine} initialWeighingData={weighings} onSave={handleCreateWheaning}></WeighingHistoryBlock>
+                <WeighingHistoryBlock 
+                    bovineData={bovine} 
+                    initialWeighingData={weighings} 
+                    onSave={handleCreateWeighing}
+                />
             </div>
         </div>
     );
 }
-
 
 function BovineDetailSkeleton() {
     return (

@@ -24,11 +24,10 @@ import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 
-import { Bovine } from '@/lib/validators';
 import Link from "next/link";
 import { PlusCircle } from "lucide-react";
 import { SexBadge, StatusBadge } from "@/components/bovine/bovine_badges";
-import { capitalizeFirstLetter } from "@/lib/utils";
+import { Bovine } from "@/lib/models/bovine";
 
 // Tipagem para o objeto de paginação retornado pela API
 interface Pagination {
@@ -131,7 +130,7 @@ export default function Page() {
             <SelectItem value="fêmea">Fêmea</SelectItem>
           </SelectContent>
         </Select>
-        <Link href={'/dashboard/cadastrar'}><Button> <PlusCircle></PlusCircle> Cadastrar Animal </Button></Link>
+        <Link href={'/dashboard?pagina=cadastrar'}><Button> <PlusCircle></PlusCircle> Cadastrar Animal </Button></Link>
       </div>
 
       {/* Tabela de Dados */}
@@ -156,7 +155,7 @@ export default function Page() {
               bovines.map((bovine) => (
                 <TableRow
                   key={bovine.earTag}
-                  onClick={() => router.push(`/dashboard/rebanho/${bovine.earTag}`)}
+                  onClick={() => router.push(`/dashboard/bovino/${bovine.earTag}`)}
                   className="cursor-pointer hover:bg-muted/50"
                 >
                     <TableCell className="font-medium">{bovine.earTag}</TableCell>

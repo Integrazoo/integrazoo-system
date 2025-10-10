@@ -1,6 +1,5 @@
 import z from "zod";
 
-
 const bovineSexEnum = z.enum(["macho", "fêmea"], {
     error: "O sexo é obrigatório e deve ser 'macho' ou 'fêmea'."
 });
@@ -42,33 +41,3 @@ export const bovineZodSchema = z.object({
 });
 
 export type Bovine = z.infer<typeof bovineZodSchema>;
-
-
-export const weighingZodSchema = z.object({
-    id: z.uuid().optional(),
-
-    date: z.coerce.date({
-        error: "A data da pesagem é obrigatória.",
-    }),
-
-    weightKG: z.coerce.number<Number>({
-        error: "O peso deve ser um número.",
-    })
-        .int({ message: "O peso deve ser um número inteiro." })
-        .positive({ message: "O peso deve ser positivo." })
-        .nullable(),
-
-    bovineEarTag: z.string({
-        error: "A identificação (brinco) do bovino é obrigatória.",
-    }).min(1, "A identificação (brinco) do bovino é obrigatória."),
-
-    bovineUserId: z.string().optional(),
-
-    createdAt: z.coerce.date().optional(),
-    updatedAt: z.coerce.date().optional(),
-});
-
-
-export const weighingZodSchemaArray = z.array(weighingZodSchema);
-
-export type Weighing = z.infer<typeof weighingZodSchema>;

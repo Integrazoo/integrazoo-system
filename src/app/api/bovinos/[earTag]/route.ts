@@ -2,9 +2,9 @@ import { NextResponse } from 'next/server';
 import { db } from '@/db';
 import { bovine } from '@/db/schema';
 import { eq, and } from 'drizzle-orm';
-import { bovineZodSchema } from '@/lib/validators';
 import { headers } from 'next/headers';
 import { auth } from '@/lib/auth';
+import { bovineZodSchema } from '@/lib/models/bovine';
 
 const partialBovineSchema = bovineZodSchema.partial();
 

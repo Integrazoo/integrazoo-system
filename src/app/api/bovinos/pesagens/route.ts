@@ -1,0 +1,155 @@
+import { NextResponse, NextRequest } from 'next/server';
+import { db } from '@/db';
+import { bovine, weighing } from '@/db/schema';
+import { eq, and, desc, count, gte, lte } from 'drizzle-orm';
+import { headers } from 'next/headers';
+import { auth } from '@/lib/auth';
+import { weighingZodSchema } from '@/lib/models/wheaning';
+
+export async function GET(request: NextRequest) {
+    try {
+        // --- Lógica de Paginação e Filtro ---
+        const searchParams = request.nextUrl.searchParams;
+        const page = parseInt(searchParams.get('page') || '1', 10);
+        const limit = parseInt(searchParams.get('limit') || '10', 10);
+        const offset = (page - 1) * limit;
+
+        // O brinco agora é um filtro opcional vindo da URL query
+        const earTag = searchParams.get('earTag'); 
+        const startDate = searchParams.get('startDate');
+        const endDate = searchParams.get('endDate');
+
+        // --- Autenticação ---
+        const session = await auth.api.getSession({
+            headers: await headers()
+        });
+
+        if (!session?.user?.id) {
+            return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+        }
+
+        // --- Construção das Condições da Query ---
+        const conditions = [
+            // A condição do usuário é sempre obrigatória
+            eq(weighing.bovineUserId, session.user.id)
+        ];
+
+        // Adiciona o filtro de brinco APENAS se ele for fornecido
+        if (earTag) {
+            conditions.push(eq(weighing.bovineEarTag, earTag));
+        }
+
+        if (startDate) {
+            conditions.push(gte(weighing.date, new Date(startDate)));
+        }
+
+        if (endDate) {
+            const endOfDay = new Date(endDate);
+            endOfDay.setHours(23, 59, 59, 999);
+            conditions.push(lte(weighing.date, endOfDay));
+        }
+
+        const whereClause = and(...conditions);
+
+        // --- Execução das Queries ---
+        const [data, totalResult] = await Promise.all([
+            db
+                .select()
+                .from(weighing)
+                .where(whereClause)
+                .orderBy(desc(weighing.date))
+                .limit(limit)
+                .offset(offset),
+            db
+                .select({ value: count() })
+                .from(weighing)
+                .where(whereClause),
+        ]);
+
+        const totalItems = totalResult[0].value;
+        const totalPages = Math.ceil(totalItems / limit);
+
+        // --- Formatação da Resposta ---
+        const response = {
+            data: data,
+            pagination: {
+                currentPage: page,
+                totalPages: totalPages,
+                totalItems: totalItems,
+                perPage: limit,
+                hasNextPage: page < totalPages,
+                hasPreviousPage: page > 1,
+            },
+        };
+
+        return NextResponse.json(response, { status: 200 });
+
+    } catch (error) {
+        console.error("Falha ao buscar pesagens:", error);
+        return NextResponse.json(
+            { error: 'Erro interno do servidor ao buscar pesagens' },
+            { status: 500 }
+        );
+    }
+}
+
+
+export async function POST(request: Request) {
+    try {
+        const session = await auth.api.getSession({
+            headers: await headers(),
+        });
+
+        if (!session?.user?.id) {
+            return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+        }
+
+        const body = await request.json();
+        
+        const validatedWeighingResult = weighingZodSchema.safeParse(body);
+
+        if (!validatedWeighingResult.success) {
+            return NextResponse.json(
+                {
+                    error: "Dados inválidos",
+                    details: validatedWeighingResult.error.flatten().fieldErrors,
+                },
+                { status: 400 }
+            );
+        }
+
+        const { bovineEarTag, ...validatedWeighing } = validatedWeighingResult.data;
+
+
+        const existingBovine = await db
+            .select({ earTag: bovine.earTag })
+            .from(bovine)
+            .where(and(eq(bovine.earTag, bovineEarTag), eq(bovine.userId, session.user.id)))
+            .limit(1);
+
+        if (existingBovine.length === 0) {
+            return NextResponse.json({ error: 'Bovino não encontrado ou não pertence a este usuário' }, { status: 404 });
+        }
+
+        const dataToInsert = {
+            date: validatedWeighing.date,
+            weightKG: validatedWeighing.weightKG as number,
+            bovineEarTag: bovineEarTag,
+            bovineUserId: session.user.id,
+        };
+
+        const newWeighing = await db
+            .insert(weighing)
+            .values(dataToInsert)
+            .returning();
+
+        return NextResponse.json(newWeighing[0], { status: 201 });
+
+    } catch (error) {
+        console.error("Falha ao criar pesagem:", error);
+        return NextResponse.json(
+            { error: 'Erro interno do servidor ao criar pesagem' },
+            { status: 500 }
+        );
+    }
+}

@@ -1,7 +1,6 @@
 'use client';
 
 import { useState } from 'react';
-import { Bovine } from '@/lib/validators';
 
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -14,6 +13,7 @@ import {
     Milk, Beef, Info, Pencil, Dna 
 } from 'lucide-react';
 import { SexBadge, StatusBadge } from './bovine_badges';
+import { Bovine } from '@/lib/models/bovine';
 
 export default function BasicInfoBlock({ initialData, onSave }: { initialData: Bovine, onSave: (data: Partial<Bovine>) => void }) {
     const [isEditing, setIsEditing] = useState(false);

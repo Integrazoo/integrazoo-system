@@ -1,6 +1,5 @@
 'use client';
 
-import { Bovine } from '@/lib/validators';
 import { useState } from 'react';
 
 // --- IMPORTS DOS COMPONENTES SHADCN E ÍCONES ---
@@ -9,6 +8,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Edit, Save, XCircle, GitBranch, Mars, Venus, User, Tag, Dna } from 'lucide-react';
+import { Bovine } from '@/lib/models/bovine';
 
 export default function GenealogyBlock({ initialData, onSave }: { initialData: Bovine, onSave: (data: Partial<Bovine>) => void }) {
     const [isEditing, setIsEditing] = useState(false);

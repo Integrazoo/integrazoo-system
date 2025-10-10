@@ -1,19 +1,47 @@
-// Em seu arquivo de layout da dashboard (ex: app/dashboard/layout.tsx)
-
-import { SidebarInset, SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
+'use client'
+import { useSearchParams } from 'next/navigation'
+import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
+import { Suspense } from 'react';
 
-export default function Layout({ children }: { children: React.ReactNode }) {
+
+export type DashboardPages = 'pesagens' | 'default' | 'cadastrar' | 'rebanho' | 'relatorios';
+
+type LayoutTypes = {
+  children: React.ReactNode,
+  pesagens: React.ReactNode,
+  rebanho: React.ReactNode,
+  relatorios: React.ReactNode,
+  cadastrar: React.ReactNode
+}
+
+export default function Layout({ children, pesagens, rebanho, relatorios, cadastrar }: LayoutTypes) {
+
+  const searchParams = useSearchParams()
+
+  const currentPage = (searchParams.get('pagina') as DashboardPages) || 'default'
+
+  const dashboardPageMap = {
+    'default': children,
+    'pesagens': pesagens,
+    'rebanho': rebanho,
+    'relatorios': relatorios,
+    'cadastrar': cadastrar
+  }
+
   return (
     <SidebarProvider>
-        <DashboardSidebar />
 
-        <div className="w-full">
-        <SidebarTrigger className=""/>
+      <DashboardSidebar selectedPage={currentPage} />
+
+      <div className="w-full">
+        <SidebarTrigger className="" />
         <main className="w-full">
-          {children}
+          {dashboardPageMap[currentPage]}
         </main>
-        </div>
+      </div>
+
+
     </SidebarProvider>
   )
 }

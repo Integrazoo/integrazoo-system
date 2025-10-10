@@ -1,6 +1,5 @@
 'use client';
 
-import { Bovine } from '@/lib/validators';
 import { useState } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -12,6 +11,7 @@ import { Calendar as CalendarIcon, Edit, Save, XCircle, Baby, Weight } from 'luc
 import { format } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils'; 
+import { Bovine } from '@/lib/models/bovine';
 
 
 export default function BirthInfoBlock({ initialData, onSave }: { initialData: Bovine, onSave: (data: Partial<Bovine>) => void }) {

@@ -5,7 +5,8 @@ import { bovine, bovineStatusEnum, bovineSexEnum } from '@/db/schema';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
 import { eq, count, and, or, ilike, desc } from 'drizzle-orm';
-import { bovineZodSchema } from '@/lib/validators';
+import { bovineZodSchema } from '@/lib/models/bovine';
+
 
 
 type BovineSex = typeof bovineSexEnum.enumValues[number];
@@ -52,7 +53,6 @@ export async function GET(request: NextRequest) {
         { status: 400 }
       );
     }
-
 
     if (search) {
       conditions.push(

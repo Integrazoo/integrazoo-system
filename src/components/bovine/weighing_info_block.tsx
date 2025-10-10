@@ -1,6 +1,5 @@
 'use client';
 
-import { Bovine, Weighing } from '@/lib/validators';
 import { useState, useMemo, useEffect } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -23,6 +22,8 @@ import {
   DialogFooter,
   DialogTrigger,
 } from "@/components/ui/dialog";
+import { Bovine } from '@/lib/models/bovine';
+import { Weighing } from '@/lib/models/wheaning';
 
 type NewWeighingData = {
   date: Date | undefined;
@@ -32,7 +33,7 @@ type NewWeighingData = {
 type WeighingHistoryBlockProps = {
   bovineData: Bovine;
   initialWeighingData: Weighing[] | null;
-  onSave: (data: Omit<Weighing, 'id' | 'bovineUserId' | 'createdAt' | 'updatedAt'>) => Promise<void>;
+  onSave: (data: Exclude<Weighing, 'id' | 'createdAt' | 'updatedAt' | 'bovineEarTag' | 'bovineUserId'>) => Promise<void>;
 };
 
 export default function WeighingHistoryBlock({ bovineData, initialWeighingData, onSave }: WeighingHistoryBlockProps) {

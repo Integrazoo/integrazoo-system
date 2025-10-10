@@ -7,7 +7,6 @@ import { CalendarIcon, ArrowLeft, ArrowRight, User, Dna, Baby, Check } from "luc
 import { UseFormReturn } from 'react-hook-form';
 
 import { cn } from "@/lib/utils";
-import { Bovine } from "@/lib/validators"; 
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
@@ -17,6 +16,7 @@ import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea"; 
+import { Bovine } from "@/lib/models/bovine";
 
 type FieldName = keyof Bovine;
 

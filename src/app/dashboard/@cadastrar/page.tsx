@@ -6,13 +6,12 @@ import { useForm, DefaultValues, Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { AddAnimalForm } from '@/components/add-animal-form';
-import { bovineZodSchema, Bovine } from '@/lib/validators';
+import { Bovine, bovineZodSchema } from '@/lib/models/bovine';
 
 
 export default function AdicionarAnimalPage() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [ resetSteps, setResetSteps ] = useState(false);
-
 
     const form = useForm<Bovine>({
         resolver: zodResolver(bovineZodSchema) as Resolver<Bovine>,
@@ -41,7 +40,6 @@ export default function AdicionarAnimalPage() {
     async function onSubmit(data: Bovine) {
         setIsSubmitting(true);
         try {
-            // The data object now contains all form fields
             const response = await fetch('/api/bovinos', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
