@@ -43,14 +43,14 @@ export default function Page() {
   const [bovines, setBovines] = useState<Bovine[]>([]);
   const [pagination, setPagination] = useState<Pagination | null>(null);
   const [isLoading, setIsLoading] = useState(true);
-  
+
   const router = useRouter();
 
   // Estados para os filtros e busca
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
-  const [statusFilter, setStatusFilter] = useState('all'); 
-  const [sexFilter, setSexFilter] = useState('all'); 
+  const [statusFilter, setStatusFilter] = useState('all');
+  const [sexFilter, setSexFilter] = useState('all');
 
   useEffect(() => {
     const timer = setTimeout(() => {
@@ -135,52 +135,52 @@ export default function Page() {
 
       {/* Tabela de Dados */}
 
-        <Table className="">
-          <TableHeader>
+      <Table className="">
+        <TableHeader>
+          <TableRow>
+            <TableHead className="">Brinco</TableHead>
+            <TableHead>Nome</TableHead>
+            <TableHead>Status</TableHead>
+            <TableHead>Sexo</TableHead>
+            <TableHead>Nascimento</TableHead>
+            <TableHead className="text-right">Raça</TableHead>
+          </TableRow>
+        </TableHeader>
+        <TableBody>
+          {isLoading ? (
             <TableRow>
-              <TableHead className="">Brinco</TableHead>
-              <TableHead>Nome</TableHead>
-              <TableHead>Status</TableHead>
-              <TableHead>Sexo</TableHead>
-              <TableHead>Nascimento</TableHead>
-              <TableHead className="text-right">Raça</TableHead>
+              <TableCell colSpan={6} className="text-center">Carregando...</TableCell>
             </TableRow>
-          </TableHeader>
-          <TableBody>
-            {isLoading ? (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center">Carregando...</TableCell>
+          ) : bovines.length > 0 ? (
+            bovines.map((bovine) => (
+              <TableRow
+                key={bovine.earTag}
+                onClick={() => router.push(`/dashboard/bovino/${bovine.earTag}`)}
+                className="cursor-pointer hover:bg-muted/50"
+              >
+                <TableCell className="font-medium">{bovine.earTag}</TableCell>
+                <TableCell>{bovine.name || 'N/A'}</TableCell>
+                <TableCell>
+                  <StatusBadge status={bovine.status} ></StatusBadge>
+                </TableCell>
+                <TableCell>
+                  <SexBadge sex={bovine.sex}></SexBadge>
+                </TableCell>
+                <TableCell>
+                  {bovine.dateOfBirth ? new Date(bovine.dateOfBirth).toLocaleDateString('pt-BR') : 'N/A'}
+                </TableCell>
+                <TableCell className="text-right">{bovine.breed || 'N/A'}</TableCell>
               </TableRow>
-            ) : bovines.length > 0 ? (
-              bovines.map((bovine) => (
-                <TableRow
-                  key={bovine.earTag}
-                  onClick={() => router.push(`/dashboard/bovino/${bovine.earTag}`)}
-                  className="cursor-pointer hover:bg-muted/50"
-                >
-                    <TableCell className="font-medium">{bovine.earTag}</TableCell>
-                  <TableCell>{bovine.name || 'N/A'}</TableCell>
-                  <TableCell>
-                    <StatusBadge status={bovine.status} ></StatusBadge>
-                  </TableCell>
-                  <TableCell>
-                    <SexBadge sex={bovine.sex}></SexBadge>
-                  </TableCell>
-                  <TableCell>
-                    {bovine.dateOfBirth ? new Date(bovine.dateOfBirth).toLocaleDateString('pt-BR') : 'N/A'}
-                  </TableCell>
-                  <TableCell className="text-right">{bovine.breed || 'N/A'}</TableCell>
-                </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={6} className="text-center">Nenhum bovino encontrado.</TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
+            ))
+          ) : (
+            <TableRow>
+              <TableCell colSpan={6} className="text-center">Nenhum bovino encontrado.</TableCell>
+            </TableRow>
+          )}
+        </TableBody>
+      </Table>
 
-      
+
       {/* Seção de Paginação */}
       {pagination && pagination.totalPages > 1 && (
         <div className="flex items-center justify-between mt-4">

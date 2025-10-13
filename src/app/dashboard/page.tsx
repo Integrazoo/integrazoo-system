@@ -1,7 +1,7 @@
 'use client'
 
 
-export default async function DashboardPage() {
+export default function DashboardPage() {
 
     return (
         <div className="flex justify-center align-middle w-full h-full">

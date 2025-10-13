@@ -2,7 +2,7 @@
 import { useEffect, useState } from "react";
 
 export default  function Weighings() {
-    const [weighings, setWeighings] = useState();
+    
 
     useEffect( ()=> {
         const fetchData = async () => {
