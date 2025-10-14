@@ -28,18 +28,11 @@ import Link from "next/link";
 import { PlusCircle } from "lucide-react";
 import { SexBadge, StatusBadge } from "@/components/bovine/bovine_badges";
 import { Bovine } from "@/lib/models/bovine";
+import { Pagination } from "@/lib/models/pagination";
 
-// Tipagem para o objeto de paginação retornado pela API
-interface Pagination {
-  currentPage: number;
-  totalPages: number;
-  totalItems: number;
-  hasNextPage: boolean;
-  hasPreviousPage: boolean;
-}
+
 
 export default function Page() {
-  // Estados para os dados e controle da UI
   const [bovines, setBovines] = useState<Bovine[]>([]);
   const [pagination, setPagination] = useState<Pagination | null>(null);
   const [isLoading, setIsLoading] = useState(true);

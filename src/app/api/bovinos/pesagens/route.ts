@@ -153,3 +153,54 @@ export async function POST(request: Request) {
         );
     }
 }
+
+
+export async function DELETE(request: NextRequest) {
+    try {
+        // 1. Autenticação do usuário
+        const session = await auth.api.getSession({
+            headers: await headers(),
+        });
+
+        if (!session?.user?.id) {
+            return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+        }
+
+        const searchParams = request.nextUrl.searchParams;
+        const id = searchParams.get('id');
+
+        if (!id) {
+            return NextResponse.json({ error: 'ID da pesagem é obrigatório' }, { status: 400 });
+        }
+        
+
+
+        const existingWeighing = await db
+            .select({ id: weighing.id })
+            .from(weighing)
+            .where(
+                and(
+                    eq(weighing.id, id),
+                    eq(weighing.bovineUserId, session.user.id)
+                )
+            )
+            .limit(1);
+
+        if (existingWeighing.length === 0) {
+            return NextResponse.json({ error: 'Pesagem não encontrada ou não pertence a este usuário' }, { status: 404 });
+        }
+
+        await db
+            .delete(weighing)
+            .where(eq(weighing.id, id));
+
+        return NextResponse.json({ message: 'Pesagem deletada com sucesso' }, { status: 200 });
+
+    } catch (error) {
+        console.error("Falha ao deletar pesagem:", error);
+        return NextResponse.json(
+            { error: 'Erro interno do servidor ao deletar pesagem' },
+            { status: 500 }
+        );
+    }
+}

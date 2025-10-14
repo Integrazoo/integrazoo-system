@@ -1,0 +1,180 @@
+'use client'
+import { useState, useEffect } from "react";
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command"
+import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
+import { Check, ChevronsUpDown } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Bovine } from "@/lib/models/bovine"; // Importe seu tipo Bovine
+
+interface AddWeighingModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onWeighingAdded: () => void;
+}
+
+export function AddWeighingModal({ isOpen, onClose, onWeighingAdded }: AddWeighingModalProps) {
+  const [bovineSearch, setBovineSearch] = useState("");
+  const [foundBovines, setFoundBovines] = useState<Bovine[]>([]);
+  const [selectedBovine, setSelectedBovine] = useState<Bovine | null>(null);
+  const [weight, setWeight] = useState("");
+  const [date, setDate] = useState(new Date().toISOString().split('T')[0]); // Data de hoje
+  const [isSaving, setIsSaving] = useState(false);
+  const [isPopoverOpen, setIsPopoverOpen] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+
+  // Debounce para busca de bovinos
+  useEffect(() => {
+    if (bovineSearch.length < 2) {
+      setFoundBovines([]);
+      return;
+    }
+
+    const timer = setTimeout(async () => {
+      const response = await fetch(`/api/bovinos?search=${bovineSearch}&limit=5`);
+      const data = await response.json();
+      setFoundBovines(data.data || []);
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [bovineSearch]);
+  
+  const handleSubmit = async (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!selectedBovine || !weight || !date) {
+        setError("Todos os campos são obrigatórios.");
+        return;
+    }
+    setError(null);
+    setIsSaving(true);
+    
+    try {
+        const response = await fetch('/api/bovinos/pesagens', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+                bovineEarTag: selectedBovine.earTag,
+                weightKG: parseInt(weight, 10),
+                date: new Date(date),
+            }),
+        });
+        
+        if (!response.ok) {
+            const errorData = await response.json();
+            throw new Error(errorData.error || 'Falha ao salvar a pesagem');
+        }
+
+        // Limpa o formulário
+        setSelectedBovine(null);
+        setWeight("");
+        setDate(new Date().toISOString().split('T')[0]);
+        
+        onWeighingAdded(); // Chama a função do pai para atualizar a lista
+    } catch (err: any) {
+        setError(err.message);
+    } finally {
+        setIsSaving(false);
+    }
+  };
+
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>Adicionar Nova Pesagem</DialogTitle>
+          <DialogDescription>
+            Preencha os dados abaixo para registrar o peso de um animal.
+          </DialogDescription>
+        </DialogHeader>
+        <form onSubmit={handleSubmit}>
+            <div className="grid gap-4 py-4">
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="bovine" className="text-right">Animal</Label>
+                    <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
+                        <PopoverTrigger asChild className="col-span-3">
+                            <Button
+                                variant="outline"
+                                role="combobox"
+                                aria-expanded={isPopoverOpen}
+                                className="w-full justify-between"
+                            >
+                                {selectedBovine
+                                ? `${selectedBovine.earTag} - ${selectedBovine.name || 'Sem nome'}`
+                                : "Selecione ou busque um animal..."}
+                                <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                            </Button>
+                        </PopoverTrigger>
+                        <PopoverContent className="w-[300px] p-0">
+                            <Command>
+                                <CommandInput 
+                                    placeholder="Buscar por brinco ou nome..." 
+                                    value={bovineSearch}
+                                    onValueChange={setBovineSearch}
+                                />
+                                <CommandList>
+                                    <CommandEmpty>Nenhum animal encontrado.</CommandEmpty>
+                                    <CommandGroup>
+                                    {foundBovines.map((bovine) => (
+                                        <CommandItem
+                                            key={bovine.earTag}
+                                            value={`${bovine.earTag} ${bovine.name}`}
+                                            onSelect={() => {
+                                                setSelectedBovine(bovine);
+                                                setIsPopoverOpen(false);
+                                            }}
+                                        >
+                                            <Check
+                                                className={cn(
+                                                "mr-2 h-4 w-4",
+                                                selectedBovine?.earTag === bovine.earTag ? "opacity-100" : "opacity-0"
+                                                )}
+                                            />
+                                            {bovine.earTag} - {bovine.name || 'Sem nome'}
+                                        </CommandItem>
+                                    ))}
+                                    </CommandGroup>
+                                </CommandList>
+                            </Command>
+                        </PopoverContent>
+                    </Popover>
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="weight" className="text-right">Peso (KG)</Label>
+                    <Input id="weight" type="number" value={weight} onChange={(e) => setWeight(e.target.value)} className="col-span-3" />
+                </div>
+                <div className="grid grid-cols-4 items-center gap-4">
+                    <Label htmlFor="date" className="text-right">Data</Label>
+                    <Input id="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} className="col-span-3" />
+                </div>
+                {error && <p className="text-sm text-red-500 col-span-4 text-center">{error}</p>}
+            </div>
+            <DialogFooter>
+                <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
+                <Button type="submit" disabled={isSaving}>
+                    {isSaving ? "Salvando..." : "Salvar Pesagem"}
+                </Button>
+            </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}

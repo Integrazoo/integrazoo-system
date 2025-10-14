@@ -2,7 +2,7 @@
 
 import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Users, PlusCircle, Settings, Home } from "lucide-react"
+import { Users, PlusCircle, Settings, Home, Weight} from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -20,7 +20,7 @@ import { DashboardPages } from '@/app/dashboard/layout'
 const menuItems = [
   { id: 'default', label: 'Dashboard', icon: Home },
   { id: 'rebanho', label: 'Rebanho', icon: Users },
-  { id: 'pesagens', label: 'Pesagens', icon: PlusCircle },
+  { id: 'pesagens', label: 'Pesagens', icon: Weight },
   { id: 'cadastrar', label: 'Cadastrar Animal', icon: PlusCircle },
 ]
 
