@@ -1,0 +1,256 @@
+import { NextResponse, NextRequest } from 'next/server';
+import { db } from '@/db';
+import { disposal, bovine } from '@/db/schema';
+import { eq, and, desc, count, gte, lte } from 'drizzle-orm';
+import { headers } from 'next/headers';
+import { auth } from '@/lib/auth';
+import { disposalZodSchema, createDisposalSchema } from '@/lib/models/disposal';
+
+export async function GET(request: NextRequest) {
+    try {
+        const searchParams = request.nextUrl.searchParams;
+        const id = searchParams.get('id');
+
+        // Authentication
+        const session = await auth.api.getSession({ headers: await headers() });
+        if (!session?.user?.id) {
+            return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+        }
+
+        // If id provided -> single record
+        if (id) {
+            const result = await db
+                .select()
+                .from(disposal)
+                .where(
+                    and(
+                        eq(disposal.id, id),
+                        eq(disposal.bovineUserId, session.user.id)
+                    )
+                )
+                .limit(1);
+
+            if (result.length === 0) {
+                return NextResponse.json({ error: 'Registro não encontrado ou não pertence a este usuário' }, { status: 404 });
+            }
+
+            return NextResponse.json(result[0], { status: 200 });
+        }
+
+        // List with pagination + optional filters
+        const page = parseInt(searchParams.get('page') || '1', 10);
+        const limit = parseInt(searchParams.get('limit') || '10', 10);
+        const offset = (page - 1) * limit;
+
+        const earTag = searchParams.get('earTag');
+        const startDate = searchParams.get('startDate');
+        const endDate = searchParams.get('endDate');
+
+        const conditions: any[] = [ eq(disposal.bovineUserId, session.user.id) ];
+
+        if (earTag) {
+            conditions.push(eq(disposal.bovineEarTag, earTag));
+        }
+
+        if (startDate) {
+            conditions.push(gte(disposal.date, new Date(startDate)));
+        }
+
+        if (endDate) {
+            const endOfDay = new Date(endDate);
+            endOfDay.setHours(23, 59, 59, 999);
+            conditions.push(lte(disposal.date, endOfDay));
+        }
+
+        const whereClause = and(...conditions);
+
+        const [data, totalResult] = await Promise.all([
+            db
+                .select()
+                .from(disposal)
+                .where(whereClause)
+                .orderBy(desc(disposal.date))
+                .limit(limit)
+                .offset(offset),
+            db
+                .select({ value: count() })
+                .from(disposal)
+                .where(whereClause),
+        ]);
+
+        const totalItems = totalResult[0].value;
+        const totalPages = Math.ceil(totalItems / limit);
+
+        const response = {
+            data,
+            pagination: {
+                currentPage: page,
+                totalPages,
+                totalItems,
+                perPage: limit,
+                hasNextPage: page < totalPages,
+                hasPreviousPage: page > 1,
+            },
+        };
+
+        return NextResponse.json(response, { status: 200 });
+
+    } catch (error) {
+        console.error("Falha ao buscar saídas:", error);
+        return NextResponse.json({ error: 'Erro interno do servidor ao buscar saídas' }, { status: 500 });
+    }
+}
+
+export async function POST(request: Request) {
+    try {
+        const session = await auth.api.getSession({ headers: await headers() });
+        if (!session?.user?.id) {
+            return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+        }
+
+        const body = await request.json();
+        const parsed = createDisposalSchema.safeParse(body);
+
+        if (!parsed.success) {
+            return NextResponse.json({
+                error: "Dados inválidos",
+                details: parsed.error.flatten().fieldErrors,
+            }, { status: 400 });
+        }
+
+        const { bovineEarTag } = parsed.data;
+
+        // verify bovine exists and belongs to user
+        const existingBovine = await db
+            .select({ earTag: bovine.earTag })
+            .from(bovine)
+            .where(and(eq(bovine.earTag, bovineEarTag), eq(bovine.userId, session.user.id)))
+            .limit(1);
+
+        if (existingBovine.length === 0) {
+            return NextResponse.json({ error: 'Bovino não encontrado ou não pertence a este usuário' }, { status: 404 });
+        }
+
+        const toInsert = {
+            date: parsed.data.date,
+            observation: parsed.data.observation,
+            bovineEarTag: parsed.data.bovineEarTag,
+            bovineUserId: session.user.id,
+        };
+
+        const inserted = await db
+            .insert(disposal)
+            .values(toInsert)
+            .returning();
+
+        return NextResponse.json(inserted[0], { status: 201 });
+
+    } catch (error) {
+        console.error("Falha ao criar saída:", error);
+        return NextResponse.json({ error: 'Erro interno do servidor ao criar saída' }, { status: 500 });
+    }
+}
+
+export async function PUT(request: Request) {
+    try {
+        const session = await auth.api.getSession({ headers: await headers() });
+        if (!session?.user?.id) {
+            return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+        }
+
+        const url = new URL((request as any).url);
+        const id = url.searchParams.get('id');
+        if (!id) {
+            return NextResponse.json({ error: 'ID é obrigatório para atualização' }, { status: 400 });
+        }
+
+        const body = await request.json();
+        // allow partial updates of the create schema
+        const updateSchema = createDisposalSchema.partial();
+        const parsed = updateSchema.safeParse(body);
+
+        if (!parsed.success) {
+            return NextResponse.json({
+                error: "Dados inválidos",
+                details: parsed.error.flatten().fieldErrors,
+            }, { status: 400 });
+        }
+
+        // Ensure the disposal exists and belongs to the user
+        const existing = await db
+            .select({ id: disposal.id })
+            .from(disposal)
+            .where(and(eq(disposal.id, id), eq(disposal.bovineUserId, session.user.id)))
+            .limit(1);
+
+        if (existing.length === 0) {
+            return NextResponse.json({ error: 'Registro não encontrado ou não pertence a este usuário' }, { status: 404 });
+        }
+
+        const updateData: any = {};
+        if (parsed.data.date !== undefined) updateData.date = parsed.data.date;
+        if (parsed.data.observation !== undefined) updateData.observation = parsed.data.observation;
+
+        // If user attempts to change bovineEarTag, verify ownership of the new bovine
+        if (parsed.data.bovineEarTag) {
+            const checkBovine = await db
+                .select({ earTag: bovine.earTag })
+                .from(bovine)
+                .where(and(eq(bovine.earTag, parsed.data.bovineEarTag), eq(bovine.userId, session.user.id)))
+                .limit(1);
+
+            if (checkBovine.length === 0) {
+                return NextResponse.json({ error: 'Bovino novo não encontrado ou não pertence a este usuário' }, { status: 404 });
+            }
+
+            updateData.bovineEarTag = parsed.data.bovineEarTag;
+        }
+
+        const updated = await db
+            .update(disposal)
+            .set(updateData)
+            .where(and(eq(disposal.id, id), eq(disposal.bovineUserId, session.user.id)))
+            .returning();
+
+        return NextResponse.json(updated[0], { status: 200 });
+
+    } catch (error) {
+        console.error("Falha ao atualizar saída:", error);
+        return NextResponse.json({ error: 'Erro interno do servidor ao atualizar saída' }, { status: 500 });
+    }
+}
+
+export async function DELETE(request: NextRequest) {
+    try {
+        const session = await auth.api.getSession({ headers: await headers() });
+        if (!session?.user?.id) {
+            return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+        }
+
+        const searchParams = request.nextUrl.searchParams;
+        const id = searchParams.get('id');
+        if (!id) {
+            return NextResponse.json({ error: 'ID é obrigatório' }, { status: 400 });
+        }
+
+        const existing = await db
+            .select({ id: disposal.id })
+            .from(disposal)
+            .where(and(eq(disposal.id, id), eq(disposal.bovineUserId, session.user.id)))
+            .limit(1);
+
+        if (existing.length === 0) {
+            return NextResponse.json({ error: 'Registro não encontrado ou não pertence a este usuário' }, { status: 404 });
+        }
+
+        await db
+            .delete(disposal)
+            .where(eq(disposal.id, id));
+
+        return NextResponse.json({ message: 'Saída deletada com sucesso' }, { status: 200 });
+
+    } catch (error) {
+        console.error("Falha ao deletar saída:", error);
+        return NextResponse.json({ error: 'Erro interno do servidor ao deletar saída' }, { status: 500 });
+    }
+}

@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 
-import { useForm, DefaultValues, Resolver } from 'react-hook-form';
+import { useForm, Resolver } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { AddAnimalForm } from '@/components/add-animal-form';

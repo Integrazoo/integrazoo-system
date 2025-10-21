@@ -7,8 +7,6 @@ import { headers } from 'next/headers';
 import { eq, count, and, or, ilike, desc } from 'drizzle-orm';
 import { bovineZodSchema } from '@/lib/models/bovine';
 
-
-
 type BovineSex = typeof bovineSexEnum.enumValues[number];
 type BovineStatus = typeof bovineStatusEnum.enumValues[number]; 
 

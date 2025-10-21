@@ -14,13 +14,25 @@ export const bovineZodSchema = z.object({
     name: z.string().optional(),
     sex: bovineSexEnum,
     status: bovineStatusEnum.default('ativo'),
-    breed: z.string().optional(),
+    breed: z.string({error: "A raça é obrigatória." }).nonempty({error: "A raça é obrigatória."}),
     mark: z.string().optional(),
     breeding: breedingEnum.optional(),
     observation: z.string().optional(),
 
+    dateOfBirth: z.string()
+      .nullable()
+      .optional()
+      .transform((dateString) => {
+        if (!dateString) {
+            return undefined;
+        }
 
-    dateOfBirth: z.coerce.date<Date>().optional(),
+        const date = new Date(dateString); 
+        
+        const userTimezoneOffset = date.getTimezoneOffset() * 60000; 
+        
+        return new Date(date.getTime() + userTimezoneOffset);
+    }),
     weightInBirthKG: z.coerce.number<Number>({
         error: "O peso deve ser um número.",
     })
@@ -36,8 +48,6 @@ export const bovineZodSchema = z.object({
     motherEarTag: z.string().optional(),
     motherName: z.string().optional(),
     motherBreed: z.string().optional(),
-
-
 });
 
 export type Bovine = z.infer<typeof bovineZodSchema>;

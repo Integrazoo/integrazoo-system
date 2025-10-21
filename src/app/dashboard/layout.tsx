@@ -2,20 +2,20 @@
 import { useSearchParams } from 'next/navigation'
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
-import { Suspense } from 'react';
 
 
-export type DashboardPages = 'pesagens' | 'default' | 'cadastrar' | 'rebanho' | 'relatorios';
+export type DashboardPages = 'pesagens' | 'default' | 'cadastrar' | 'rebanho' | 'relatorios' | 'saidas';
 
 type LayoutTypes = {
   children: React.ReactNode,
   pesagens: React.ReactNode,
   rebanho: React.ReactNode,
   relatorios: React.ReactNode,
-  cadastrar: React.ReactNode
+  cadastrar: React.ReactNode,
+  saidas: React.ReactNode,
 }
 
-export default function Layout({ children, pesagens, rebanho, relatorios, cadastrar }: LayoutTypes) {
+export default function Layout({ children, pesagens, rebanho, relatorios, cadastrar, saidas }: LayoutTypes) {
 
   const searchParams = useSearchParams()
 
@@ -26,7 +26,8 @@ export default function Layout({ children, pesagens, rebanho, relatorios, cadast
     'pesagens': pesagens,
     'rebanho': rebanho,
     'relatorios': relatorios,
-    'cadastrar': cadastrar
+    'cadastrar': cadastrar,
+    'saidas': saidas
   }
 
   return (

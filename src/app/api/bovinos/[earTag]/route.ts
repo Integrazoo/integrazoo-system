@@ -23,13 +23,12 @@ export async function GET(
       );
     }
 
-
     const session = await auth.api.getSession({
-        headers: await headers() 
+      headers: await headers()
     })
 
     if (!session?.user?.id) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
     const result = await db
@@ -46,6 +45,7 @@ export async function GET(
       );
     }
 
+    
     const foundBovine = result[0];
 
     return NextResponse.json(foundBovine, { status: 200 });
@@ -77,14 +77,13 @@ export async function PATCH(
     const body = await request.json();
 
     const session = await auth.api.getSession({
-        headers: await headers() 
+      headers: await headers()
     })
 
     if (!session?.user?.id) {
-        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    //Validate the resquest data and 
     const validatedData = partialBovineSchema.parse(body);
     const { dateOfBirth, ...restOfData } = validatedData;
     const dataToUpdate = {
@@ -108,13 +107,20 @@ export async function PATCH(
       return NextResponse.json({ message: `Bovino com brinco ${earTag} não encontrado.` }, { status: 404 });
     }
 
-    const updatedBovine = await db
+    const updatedBovineResult = await db
       .update(bovine)
       .set(dataToUpdate)
-      .where(eq(bovine.earTag, earTag))
+      .where(and(
+        eq(bovine.earTag, earTag),
+        eq(bovine.userId, session.user.id)
+      ))
       .returning()
 
-    return NextResponse.json(updatedBovine[0], { status: 200 });
+    if (updatedBovineResult.length === 0) {
+      return NextResponse.json({ message: `Bovino não encontrado ou não autorizado a editar.` }, { status: 404 });
+    }
+
+    return NextResponse.json(updatedBovineResult[0], { status: 200 });
 
   } catch (error) {
     console.error("Falha ao buscar dados do bovino:", error);

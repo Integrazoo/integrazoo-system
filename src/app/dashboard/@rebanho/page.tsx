@@ -39,7 +39,6 @@ export default function Page() {
 
   const router = useRouter();
 
-  // Estados para os filtros e busca
   const [currentPage, setCurrentPage] = useState(1);
   const [searchTerm, setSearchTerm] = useState('');
   const [statusFilter, setStatusFilter] = useState('all');
@@ -47,14 +46,13 @@ export default function Page() {
 
   useEffect(() => {
     const timer = setTimeout(() => {
-      setCurrentPage(1); // Reseta para a primeira página ao realizar uma nova busca
+      setCurrentPage(1); 
       fetchData();
-    }, 500); // Aguarda 500ms após o usuário parar de digitar
+    }, 500); 
 
     return () => clearTimeout(timer);
   }, [searchTerm]);
 
-  // Função para buscar os dados, agora dependente dos filtros
   const fetchData = useCallback(async () => {
     setIsLoading(true);
     try {
@@ -160,7 +158,7 @@ export default function Page() {
                   <SexBadge sex={bovine.sex}></SexBadge>
                 </TableCell>
                 <TableCell>
-                  {bovine.dateOfBirth ? new Date(bovine.dateOfBirth).toLocaleDateString('pt-BR') : 'N/A'}
+                  {bovine.dateOfBirth ? new Date(bovine.dateOfBirth + 'T00:00:00').toLocaleDateString('pt-BR') : 'N/A'}
                 </TableCell>
                 <TableCell className="text-right">{bovine.breed || 'N/A'}</TableCell>
               </TableRow>

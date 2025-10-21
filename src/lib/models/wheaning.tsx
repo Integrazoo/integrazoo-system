@@ -1,7 +1,5 @@
 import z from "zod";
 
-
-
 export const weighingZodSchema = z.object({
     id: z.uuid().optional(),
 

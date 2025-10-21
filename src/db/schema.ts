@@ -75,6 +75,7 @@ export const bovine = pgTable("bovine", {
   
   reproduction : reproductionEnum('reproduction'),
   observation : text('observation'),
+  
   //------------Birth------------------
   dateOfBirth: date("date_of_birth"),
   weightInBirthKG : integer(),
@@ -114,6 +115,26 @@ export const weighing = pgTable("weighing", {
 
     date: timestamp("date").defaultNow().notNull(),
     weightKG: integer("weight_kg").notNull(),
+    bovineEarTag: text("bovine_ear_tag").notNull(),
+    bovineUserId: text("bovine_user_id").notNull(),
+    createdAt: timestamp("created_at").defaultNow().notNull(),
+    updatedAt: timestamp("updated_at")
+        .defaultNow()
+        .$onUpdate(() => new Date())
+        .notNull(),
+}, (table) => {
+    return [
+        foreignKey({
+            columns: [table.bovineEarTag, table.bovineUserId],
+            foreignColumns: [bovine.earTag, bovine.userId]
+        }).onDelete("cascade"),
+      ];
+});
+
+export const disposal = pgTable("disposal", {
+    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+    date: timestamp("date").defaultNow().notNull(),
+    observation : text('observation'),
     bovineEarTag: text("bovine_ear_tag").notNull(),
     bovineUserId: text("bovine_user_id").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),

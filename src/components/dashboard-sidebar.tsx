@@ -1,8 +1,7 @@
 'use client'
 
-import { usePathname, useRouter } from 'next/navigation'
 import Link from 'next/link'
-import { Users, PlusCircle, Settings, Home, Weight} from "lucide-react"
+import { Users, PlusCircle,  Home, Weight, SquareX} from "lucide-react"
 import {
   Sidebar,
   SidebarContent,
@@ -14,7 +13,6 @@ import {
   SidebarMenuButton,
 } from "@/components/ui/sidebar"
 
-import { Dispatch, SetStateAction } from 'react'
 import { DashboardPages } from '@/app/dashboard/layout'
 
 const menuItems = [
@@ -22,6 +20,7 @@ const menuItems = [
   { id: 'rebanho', label: 'Rebanho', icon: Users },
   { id: 'pesagens', label: 'Pesagens', icon: Weight },
   { id: 'cadastrar', label: 'Cadastrar Animal', icon: PlusCircle },
+  { id: 'saidas', label: 'Saídas', icon: SquareX },
 ]
 
 export function DashboardSidebar({ selectedPage }: { selectedPage: DashboardPages }) {

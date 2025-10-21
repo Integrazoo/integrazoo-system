@@ -18,6 +18,7 @@ export default function BirthInfoBlock({ initialData, onSave }: { initialData: B
     const [isEditing, setIsEditing] = useState(false);
     const [formData, setFormData] = useState(initialData);
 
+    console.log("Initial Data no BirthInfoBlock:", initialData);
     const handleSave = async () => {
         console.log("Salvando Informações de Nascimento:", formData);
         onSave(formData);
@@ -29,6 +30,7 @@ export default function BirthInfoBlock({ initialData, onSave }: { initialData: B
         setIsEditing(false);
     }
     
+
 
     if(!isEditing) {
         return (
@@ -52,7 +54,7 @@ export default function BirthInfoBlock({ initialData, onSave }: { initialData: B
                         </p>
                         <p className="text-base font-semibold">
                             {initialData.dateOfBirth 
-                                ? format(new Date(initialData.dateOfBirth), "dd 'de' MMMM 'de' yyyy", { locale: ptBR }) 
+                                ? format(new Date(initialData.dateOfBirth), "dd 'de' MMMM 'de' yyyy", { locale: ptBR, }) 
                                 : 'Não informado'}
                         </p>
                     </div>

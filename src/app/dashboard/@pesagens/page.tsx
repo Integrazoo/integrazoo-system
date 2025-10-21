@@ -112,7 +112,7 @@ export default function Weighings() {
     setIsModalOpen(false);
     fetchWeighings();
     fetchChartAndMetricsData();
-    toast.success("Não foi possível buscar a lista de pesagens.");
+    toast.success("Pesagem adicionada com sucesso!");
   };
 
   const handleDeleteClick = (weighing: Weighing) => {
