@@ -5,13 +5,13 @@ import { eq, and, desc, count, gte, lte } from 'drizzle-orm';
 import { headers } from 'next/headers';
 import { auth } from '@/lib/auth';
 import { disposalZodSchema, createDisposalSchema } from '@/lib/models/disposal';
+import { treeifyError } from 'zod';
 
 export async function GET(request: NextRequest) {
     try {
         const searchParams = request.nextUrl.searchParams;
         const id = searchParams.get('id');
 
-        // Authentication
         const session = await auth.api.getSession({ headers: await headers() });
         if (!session?.user?.id) {
             return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
@@ -46,7 +46,7 @@ export async function GET(request: NextRequest) {
         const startDate = searchParams.get('startDate');
         const endDate = searchParams.get('endDate');
 
-        const conditions: any[] = [ eq(disposal.bovineUserId, session.user.id) ];
+        const conditions: any[] = [eq(disposal.bovineUserId, session.user.id)];
 
         if (earTag) {
             conditions.push(eq(disposal.bovineEarTag, earTag));
@@ -114,7 +114,7 @@ export async function POST(request: Request) {
         if (!parsed.success) {
             return NextResponse.json({
                 error: "Dados inválidos",
-                details: parsed.error.flatten().fieldErrors,
+                details: treeifyError(parsed.error),
             }, { status: 400 });
         }
 
@@ -131,16 +131,25 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'Bovino não encontrado ou não pertence a este usuário' }, { status: 404 });
         }
 
-        const toInsert = {
+        const toInsertIntoDisposal = {
             date: parsed.data.date,
             observation: parsed.data.observation,
             bovineEarTag: parsed.data.bovineEarTag,
             bovineUserId: session.user.id,
         };
 
+        const updatedBovine = await db
+            .update(bovine)
+            .set({status : parsed.data.reason})
+            .where(and(
+                eq(bovine.earTag, parsed.data.bovineEarTag),
+                eq(bovine.userId, session.user.id)
+            ))
+            .returning()
+
         const inserted = await db
             .insert(disposal)
-            .values(toInsert)
+            .values(toInsertIntoDisposal)
             .returning();
 
         return NextResponse.json(inserted[0], { status: 201 });

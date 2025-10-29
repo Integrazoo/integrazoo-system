@@ -1,0 +1,314 @@
+'use client'
+
+import { useState, useEffect, useCallback } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+import { zodResolver } from "@hookform/resolvers/zod";
+import {bovineStatusEnum} from "@/lib/models/bovine"
+
+import { Button } from "@/components/ui/button";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogFooter,
+  DialogDescription,
+} from "@/components/ui/dialog";
+import { Label } from "@/components/ui/label";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
+import { Check, ChevronsUpDown, Loader2, CalendarIcon } from "lucide-react";
+import { cn } from "@/lib/utils";
+import { Bovine } from "@/lib/models/bovine";
+import { toast } from "sonner";
+import { Calendar } from "@/components/ui/calendar";
+import { format } from "date-fns";
+import { ptBR } from "date-fns/locale";
+import { Textarea } from "@/components/ui/textarea";
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from "@/components/ui/select";
+import {
+  Command,
+  CommandEmpty,
+  CommandGroup,
+  CommandInput,
+  CommandItem,
+  CommandList,
+} from "@/components/ui/command";
+import { createDisposalSchema } from "@/lib/models/disposal";
+
+
+
+type CreateDisposalForm = z.infer<typeof createDisposalSchema>;
+
+interface AddDisposalModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onWeighingAdded: () => void;
+}
+
+export function AddDisposalModal({ isOpen, onClose, onWeighingAdded }: AddDisposalModalProps) {
+  const [bovineSearch, setBovineSearch] = useState("");
+  const [foundBovines, setFoundBovines] = useState<Bovine[]>([]);
+  const [selectedBovine, setSelectedBovine] = useState<Bovine | null>(null);
+  const [isSaving, setIsSaving] = useState(false);
+  const [isPopoverOpen, setIsPopoverOpen] = useState(false);
+  const [isSearching, setIsSearching] = useState(false);
+
+  const {
+    register,
+    handleSubmit,
+    setValue,
+    watch,
+    formState: { errors },
+    reset,
+  } = useForm<CreateDisposalForm>({
+    resolver: zodResolver(createDisposalSchema),
+    defaultValues: {
+      date: new Date(),
+      reason: undefined,
+      observation: "",
+      bovineEarTag: "",
+    },
+  });
+
+  const date = watch("date");
+  const reason = watch("reason");
+
+  // Buscar bovinos
+  const fetchBovines = useCallback(async (searchQuery: string) => {
+    setIsSearching(true);
+    try {
+      const url = searchQuery
+        ? `/api/bovinos?search=${searchQuery}&limit=5`
+        : `/api/bovinos?limit=5`;
+      const response = await fetch(url);
+      const data = await response.json();
+      setFoundBovines(data.data || []);
+    } catch (err) {
+      console.error("Erro ao buscar bovinos:", err);
+      toast.error("Não foi possível carregar os animais.");
+      setFoundBovines([]);
+    } finally {
+      setIsSearching(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!isPopoverOpen) {
+      setFoundBovines([]);
+      return;
+    }
+
+    if (bovineSearch.length === 0) {
+      fetchBovines("");
+      return;
+    }
+
+    const timer = setTimeout(() => {
+      fetchBovines(bovineSearch);
+    }, 500);
+
+    return () => clearTimeout(timer);
+  }, [bovineSearch, isPopoverOpen, fetchBovines]);
+
+
+  const onSubmit = async (data: CreateDisposalForm) => {
+    setIsSaving(true);
+
+    try {
+      const response = await fetch('/api/bovinos/saidas', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          bovineEarTag: data.bovineEarTag,
+          reason: data.reason,
+          description: data.observation,
+          date: data.date,
+        }),
+      });
+
+      if (!response.ok) {
+        const errorData = await response.json();
+        throw new Error(errorData.error || 'Falha ao registrar descarte.');
+      }
+
+      toast.success("Descarte registrado com sucesso!");
+      onWeighingAdded();
+      handleClose();
+    } catch (err: any) {
+      toast.error(err.message);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  const handleClose = () => {
+    reset();
+    setSelectedBovine(null);
+    setIsPopoverOpen(false);
+    onClose();
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={handleClose}>
+      <DialogContent className="sm:max-w-[425px]">
+        <DialogHeader>
+          <DialogTitle>Registrar Descarte de Animal</DialogTitle>
+          <DialogDescription>
+            Preencha os dados abaixo para registrar o descarte de um bovino.
+          </DialogDescription>
+        </DialogHeader>
+
+        <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
+          <div>
+            <div className="flex flex-col gap-2">
+              <Label className="text-right">Animal</Label>
+              <Popover open={isPopoverOpen} onOpenChange={setIsPopoverOpen}>
+                <PopoverTrigger asChild className="col-span-3">
+                  <Button variant="outline" className="w-full justify-between">
+                    {selectedBovine
+                      ? `${selectedBovine.earTag} - ${selectedBovine.name || 'Sem nome'}`
+                      : "Selecione ou busque um animal..."}
+                    <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
+                  </Button>
+                </PopoverTrigger>
+                <PopoverContent className="w-[300px] p-0">
+                  <Command>
+                    <CommandInput
+                      placeholder="Buscar por brinco ou nome..."
+                      value={bovineSearch}
+                      onValueChange={setBovineSearch}
+                    />
+                    <CommandList>
+                      {isSearching && (
+                        <div className="flex justify-center py-2">
+                          <Loader2 className="h-4 w-4 animate-spin" />
+                        </div>
+                      )}
+                      {!isSearching && foundBovines.length === 0 && (
+                        <CommandEmpty>Nenhum animal encontrado.</CommandEmpty>
+                      )}
+                      <CommandGroup>
+                        {foundBovines.map((bovine) => (
+                          <CommandItem
+                            key={bovine.earTag}
+                            value={`${bovine.earTag} ${bovine.name}`}
+                            onSelect={() => {
+                              setSelectedBovine(bovine);
+                              setValue("bovineEarTag", bovine.earTag);
+                              setIsPopoverOpen(false);
+                            }}
+                          >
+                            <Check
+                              className={cn(
+                                "mr-2 h-4 w-4",
+                                selectedBovine?.earTag === bovine.earTag
+                                  ? "opacity-100"
+                                  : "opacity-0"
+                              )}
+                            />
+                            {bovine.earTag} - {bovine.name || 'Sem nome'}
+                          </CommandItem>
+                        ))}
+                      </CommandGroup>
+                    </CommandList>
+                  </Command>
+                </PopoverContent>
+              </Popover>
+            </div>
+            {/* Espaço fixo para erro */}
+            <div className="h-[18px] text-center text-sm text-red-500">
+              {errors.bovineEarTag?.message}
+            </div>
+          </div>
+
+          <div>
+            <div className="flex flex-col gap-2">
+              <Label className="text-right">Motivo</Label>
+              <Select onValueChange={(v) => setValue("reason", v as  z.infer<typeof bovineStatusEnum>)} value={reason}>
+                <SelectTrigger className="col-span-3 w-full">
+                  <SelectValue placeholder="Selecione o motivo" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="morto">Morto</SelectItem>
+                  <SelectItem value="vendido">Vendido</SelectItem>
+                  <SelectItem value="finalizado">Finalizado</SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+            <div className="h-[18px] text-center text-sm text-red-500">
+              {errors.reason?.message}
+            </div>
+          </div>
+
+          {/* 📝 Descrição */}
+          <div className="flex flex-col gap-2">
+            <Label className="text-right mt-2">Descrição</Label>
+            <Textarea
+              {...register("observation")}
+              placeholder="Detalhe o motivo do descarte..."
+              className="col-span-3"
+            />
+          </div>
+
+          {/* 📅 Data */}
+          <div className="flex flex-col gap-2">
+            <Label className="text-right">Data</Label>
+            <Popover>
+              <PopoverTrigger asChild className="col-span-3">
+                <Button
+                  variant="outline"
+                  className={cn(
+                    "w-full justify-start text-left font-normal",
+                    !date && "text-muted-foreground"
+                  )}
+                >
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {date
+                    ? format(date, "dd/MM/yyyy", { locale: ptBR })
+                    : "Selecione a data"}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar
+                  mode="single"
+                  selected={date}
+                  onSelect={(d) => d && setValue("date", d)}
+                  captionLayout="dropdown"
+                  fromYear={new Date().getFullYear() - 10}
+                  toYear={new Date().getFullYear()}
+                  locale={ptBR}
+                />
+              </PopoverContent>
+            </Popover>
+          </div>
+
+          <DialogFooter>
+            <Button type="button" variant="outline" onClick={handleClose}>
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={isSaving}>
+              {isSaving ? (
+                <>
+                  <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Salvando...
+                </>
+              ) : (
+                "Registrar Descarte"
+              )}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
