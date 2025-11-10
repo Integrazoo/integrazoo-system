@@ -4,8 +4,9 @@ import { disposal, bovine } from '@/db/schema';
 import { eq, and, desc, count, gte, lte } from 'drizzle-orm';
 import { headers } from 'next/headers';
 import { auth } from '@/lib/auth';
-import { disposalZodSchema, createDisposalSchema } from '@/lib/models/disposal';
-import { treeifyError } from 'zod';
+import { createDisposalSchema } from '@/lib/models/disposal';
+import { bovineStatusEnum } from '@/lib/models/bovine';
+import z, { treeifyError } from 'zod';
 
 export async function GET(request: NextRequest) {
     try {
@@ -136,11 +137,22 @@ export async function POST(request: Request) {
             observation: parsed.data.observation,
             bovineEarTag: parsed.data.bovineEarTag,
             bovineUserId: session.user.id,
+            reason: parsed.data.reason,
         };
+
+        //Precisa atualizar o status do bovino quando uma saída é registrada
+        //O campo precisa de ser tratado/mapeado para o enum do bovino do banco
+
+        const reasonToStatusMap = {
+            'venda': 'vendido',
+            'finalizado': 'finalizado',
+            'morte': 'morto',
+        };
+
 
         const updatedBovine = await db
             .update(bovine)
-            .set({status : parsed.data.reason})
+            .set({ status: reasonToStatusMap[parsed.data.reason] as z.infer<typeof bovineStatusEnum> })
             .where(and(
                 eq(bovine.earTag, parsed.data.bovineEarTag),
                 eq(bovine.userId, session.user.id)

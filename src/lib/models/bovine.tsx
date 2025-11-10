@@ -1,4 +1,3 @@
-import { error } from "console";
 import z from "zod";
 
 const bovineSexEnum = z.enum(["macho", "fêmea"], {

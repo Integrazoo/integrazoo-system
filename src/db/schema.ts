@@ -3,6 +3,7 @@ import { pgTable, text, timestamp, boolean, pgEnum, date, numeric, integer, prim
 
 export const bovineSexEnum = pgEnum('bovine_sex', ['macho', 'fêmea']);
 export const bovineStatusEnum = pgEnum('bovine_status', ['ativo', 'vendido', 'finalizado', 'morto']);
+export const disposalReasonEnum = pgEnum('disposal_reason', ['venda', 'finalizado', 'morte']);
 export const reproductionEnum = pgEnum('reproduction', ['monta', 'inseminação artificial']);
 
 export const user = pgTable("user", {
@@ -135,6 +136,7 @@ export const disposal = pgTable("disposal", {
     id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
     date: timestamp("date").defaultNow().notNull(),
     observation : text('observation'),
+    reason : disposalReasonEnum('reason').notNull(),
     bovineEarTag: text("bovine_ear_tag").notNull(),
     bovineUserId: text("bovine_user_id").notNull(),
     createdAt: timestamp("created_at").defaultNow().notNull(),

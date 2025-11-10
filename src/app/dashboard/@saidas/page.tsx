@@ -30,9 +30,6 @@ import {
 import { AddDisposalModal } from "@/components/disposal/add-disposal-modal";
 import { DeleteDisposalAlert } from "@/components/disposal/delete-disposal-alert";
 
-
-
-// Interface para os filtros
 interface DisposalFilters {
     earTag: string;
 }
@@ -77,10 +74,9 @@ export default function DisposalsPage() {
         fetchDisposals();
     }, [fetchDisposals]);
 
-    // Handler para quando um novo registro é adicionado
     const handleDisposalAdded = () => {
         setIsModalOpen(false);
-        fetchDisposals(); // Recarrega os dados para mostrar o novo item
+        fetchDisposals(); 
         toast.success("Registro de saída adicionado com sucesso!");
     };
 

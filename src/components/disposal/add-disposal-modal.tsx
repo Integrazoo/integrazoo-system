@@ -1,10 +1,10 @@
 'use client'
 
 import { useState, useEffect, useCallback } from "react";
-import { useForm } from "react-hook-form";
+import { Resolver, useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
-import {bovineStatusEnum} from "@/lib/models/bovine"
+import { bovineStatusEnum } from "@/lib/models/bovine"
 
 import { Button } from "@/components/ui/button";
 import {
@@ -44,7 +44,7 @@ import {
   CommandItem,
   CommandList,
 } from "@/components/ui/command";
-import { createDisposalSchema } from "@/lib/models/disposal";
+import { CreateDisposal, createDisposalSchema, disposalReasonEnum } from "@/lib/models/disposal";
 
 
 
@@ -53,10 +53,10 @@ type CreateDisposalForm = z.infer<typeof createDisposalSchema>;
 interface AddDisposalModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onWeighingAdded: () => void;
+  onDisposalAdded: () => void;
 }
 
-export function AddDisposalModal({ isOpen, onClose, onWeighingAdded }: AddDisposalModalProps) {
+export function AddDisposalModal({ isOpen, onClose, onDisposalAdded }: AddDisposalModalProps) {
   const [bovineSearch, setBovineSearch] = useState("");
   const [foundBovines, setFoundBovines] = useState<Bovine[]>([]);
   const [selectedBovine, setSelectedBovine] = useState<Bovine | null>(null);
@@ -72,19 +72,19 @@ export function AddDisposalModal({ isOpen, onClose, onWeighingAdded }: AddDispos
     formState: { errors },
     reset,
   } = useForm<CreateDisposalForm>({
-    resolver: zodResolver(createDisposalSchema),
+    resolver: zodResolver(createDisposalSchema) as Resolver<CreateDisposal>,
     defaultValues: {
       date: new Date(),
       reason: undefined,
       observation: "",
       bovineEarTag: "",
+
     },
   });
 
   const date = watch("date");
   const reason = watch("reason");
 
-  // Buscar bovinos
   const fetchBovines = useCallback(async (searchQuery: string) => {
     setIsSearching(true);
     try {
@@ -143,7 +143,7 @@ export function AddDisposalModal({ isOpen, onClose, onWeighingAdded }: AddDispos
       }
 
       toast.success("Descarte registrado com sucesso!");
-      onWeighingAdded();
+      onDisposalAdded();
       handleClose();
     } catch (err: any) {
       toast.error(err.message);
@@ -235,13 +235,13 @@ export function AddDisposalModal({ isOpen, onClose, onWeighingAdded }: AddDispos
           <div>
             <div className="flex flex-col gap-2">
               <Label className="text-right">Motivo</Label>
-              <Select onValueChange={(v) => setValue("reason", v as  z.infer<typeof bovineStatusEnum>)} value={reason}>
+              <Select onValueChange={(v) => setValue("reason", v as z.infer<typeof disposalReasonEnum>)} value={reason}>
                 <SelectTrigger className="col-span-3 w-full">
                   <SelectValue placeholder="Selecione o motivo" />
                 </SelectTrigger>
                 <SelectContent>
-                  <SelectItem value="morto">Morto</SelectItem>
-                  <SelectItem value="vendido">Vendido</SelectItem>
+                  <SelectItem value="morte">Morte</SelectItem>
+                  <SelectItem value="venda">Venda</SelectItem>
                   <SelectItem value="finalizado">Finalizado</SelectItem>
                 </SelectContent>
               </Select>
