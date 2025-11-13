@@ -1,7 +1,7 @@
 
 import { NextResponse, NextRequest } from 'next/server';
 import { db } from '@/db/index';
-import { bovine, bovineStatusEnum, bovineSexEnum } from '@/db/schema';
+import { bovine, bovineStatusEnum, bovineSexEnum, weighing } from '@/db/schema';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
 import { eq, count, and, or, ilike, desc } from 'drizzle-orm';
@@ -148,7 +148,7 @@ export async function POST(request: Request) {
         const dataToInsert = {
             ...restOfData,
             userId: session.user.id,
-            dateOfBirth: dateOfBirth ? dateOfBirth.toISOString() : undefined,
+            dateOfBirth: dateOfBirth ? dateOfBirth.toISOString().split('T')[0] : undefined,
         };
         
         
@@ -158,6 +158,16 @@ export async function POST(request: Request) {
         .returning();
         
         const newBovine = newBovines[0];
+
+        // Create weighing entry if birth weight and date are provided
+        if (validatedData.weightInBirthKG && validatedData.dateOfBirth) {
+            await db.insert(weighing).values({
+                date: new Date(validatedData.dateOfBirth),
+                weightKG: validatedData.weightInBirthKG,
+                bovineEarTag: newBovine.earTag,
+                bovineUserId: session.user.id,
+            });
+        }
 
         return NextResponse.json({newBovine}, {status: 200});
     } catch (error) {

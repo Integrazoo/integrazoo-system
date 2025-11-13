@@ -2,19 +2,19 @@
 
 import { useState } from 'react';
 
-import { useForm, Resolver } from 'react-hook-form';
+import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
 import { AddAnimalForm } from '@/components/add-animal-form';
-import { Bovine, bovineZodSchema } from '@/lib/models/bovine';
+import { BovineForm, bovineFormSchema } from '@/lib/models/bovine';
 
 
 export default function AdicionarAnimalPage() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [ resetSteps, setResetSteps ] = useState(false);
 
-    const form = useForm<Bovine>({
-        resolver: zodResolver(bovineZodSchema) as Resolver<Bovine>,
+    const form = useForm<BovineForm>({
+        resolver: zodResolver(bovineFormSchema) as any,
         defaultValues: {
             earTag: "",
             name: "",
@@ -34,22 +34,35 @@ export default function AdicionarAnimalPage() {
             motherEarTag: "",
             motherName: "",
             motherBreed: "",
-        } as unknown as Bovine,
+        },
     });
 
-    async function onSubmit(data: Bovine) {
+    async function onSubmit(data: BovineForm) {
         setIsSubmitting(true);
         try {
+            // Convert Date object to ISO string for API
+            const payload = {
+                ...data,
+                dateOfBirth: data.dateOfBirth instanceof Date 
+                    ? data.dateOfBirth.toISOString().split('T')[0] 
+                    : data.dateOfBirth
+            };
+
+            console.log('Submitting payload:', payload);
+            console.log('dateOfBirth type:', typeof payload.dateOfBirth, payload.dateOfBirth);
+
             const response = await fetch('/api/bovinos', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(data),
+                body: JSON.stringify(payload),
             });
 
             if (!response.ok) {
                 const errorData = await response.json().catch(() => null);
-                const errorMessage = errorData?.message || "Falha ao salvar o animal.";
-                throw new Error(errorMessage);
+                console.error('API Error:', errorData);
+                const errorMessage = errorData?.error || errorData?.message || "Falha ao salvar o animal.";
+                const errorDetails = errorData?.details ? JSON.stringify(errorData.details) : '';
+                throw new Error(`${errorMessage}${errorDetails ? ': ' + errorDetails : ''}`);
             }
 
             const body = await response.json();
