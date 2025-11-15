@@ -11,6 +11,7 @@ import GenealogyBlock from '@/components/bovine/genealogy_info_block';
 import WeighingHistoryBlock from '@/components/bovine/weighing_info_block';
 import { paginatedWeighingResponseSchema, Weighing, weighingZodSchema } from '@/lib/models/wheaning';
 import { Bovine, bovineZodSchema } from '@/lib/models/bovine';
+import { useRouter } from 'next/navigation';
 
 
 
@@ -20,6 +21,7 @@ export default function BovineDetailPage() {
 
     const [bovine, setBovine] = useState<Bovine | null>(null);
     const [weighings, setWeighings] = useState<Weighing[] | null>(null);
+    const [reproStats, setReproStats] = useState<any>(null);
     const [loading, setLoading] = useState(true);
     const [error, setError] = useState<string | null>(null);
 
@@ -47,6 +49,14 @@ export default function BovineDetailPage() {
                 
                 setBovine(parsedBovine);
                 setWeighings(parsedWeighingResponse.data); 
+                // fetch reproduction stats
+                try {
+                    const reproRes = await fetch(`/api/bovinos/reproductive-event/stats?earTag=${encodeURIComponent(earTag)}`);
+                    if (reproRes.ok) {
+                        const reproJson = await reproRes.json();
+                        setReproStats(reproJson);
+                    }
+                } catch (err) { console.error('Failed to fetch repro stats', err); }
 
             } catch (err) {
                 setError(err instanceof Error ? err.message : 'Ocorreu um erro desconhecido.');
@@ -122,6 +132,27 @@ export default function BovineDetailPage() {
 
             <div className="space-y-6">
                 <BasicInfoBlock initialData={bovine} onSave={handleUpdateBovine} />
+                <Card>
+                    <CardHeader>
+                        <h3 className="text-sm font-medium">Estatísticas Reprodutivas</h3>
+                    </CardHeader>
+                    <CardContent>
+                        <div className="grid gap-4 md:grid-cols-3">
+                            <div>
+                                <div className="text-xs text-muted-foreground">Taxa de Prenhez</div>
+                                <div className="text-lg font-bold">{reproStats?.pregnancyRate !== null && reproStats?.pregnancyRate !== undefined ? `${reproStats.pregnancyRate}%` : 'N/A'}</div>
+                            </div>
+                            <div>
+                                <div className="text-xs text-muted-foreground">IEP (média)</div>
+                                <div className="text-lg font-bold">{reproStats?.intervalsDays && reproStats.intervalsDays.length ? `${Math.round(reproStats.intervalsDays.reduce((a: number, b: number) => a + b, 0) / reproStats.intervalsDays.length)} dias` : 'N/A'}</div>
+                            </div>
+                            <div>
+                                <div className="text-xs text-muted-foreground">IPP</div>
+                                <div className="text-lg font-bold">{reproStats?.ippDays ? `${Math.round(reproStats.ippDays / 30)} meses` : 'N/A'}</div>
+                            </div>
+                        </div>
+                    </CardContent>
+                </Card>
                 <BirthInfoBlock initialData={bovine} onSave={handleUpdateBovine} />
                 <GenealogyBlock initialData={bovine} onSave={handleUpdateBovine} />
                 <WeighingHistoryBlock 

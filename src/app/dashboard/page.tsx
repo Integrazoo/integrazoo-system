@@ -69,6 +69,11 @@ interface DashboardStats {
     }>;
   };
   chartData: ChartDataPoint[];
+  reproduction?: {
+    pregnancyRate: number | null;
+    avgIEPDays: number | null;
+    avgIPPDays: number | null;
+  };
 }
 
 export default function DashboardPage() {
@@ -216,6 +221,42 @@ export default function DashboardPage() {
             <p className="text-xs text-muted-foreground mt-1">
               Total histórico
             </p>
+          </CardContent>
+        </Card>
+      </div>
+
+      {/* Reproductive KPIs */}
+      <div className="grid gap-4 md:grid-cols-2 lg:grid-cols-3">
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">Taxa de Prenhez</CardTitle>
+            <Calendar className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.reproduction?.pregnancyRate !== null && stats.reproduction?.pregnancyRate !== undefined ? `${stats.reproduction.pregnancyRate}%` : 'N/A'}</div>
+            <p className="text-xs text-muted-foreground mt-1">Positivas / Inseminações</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">IEP (média)</CardTitle>
+            <AreaChartIcon className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.reproduction?.avgIEPDays ? `${stats.reproduction.avgIEPDays} dias` : 'N/A'}</div>
+            <p className="text-xs text-muted-foreground mt-1">Intervalo entre partos (média)</p>
+          </CardContent>
+        </Card>
+
+        <Card>
+          <CardHeader className="flex flex-row items-center justify-between pb-2">
+            <CardTitle className="text-sm font-medium">IPP (média)</CardTitle>
+            <Calendar className="h-4 w-4 text-muted-foreground" />
+          </CardHeader>
+          <CardContent>
+            <div className="text-2xl font-bold">{stats.reproduction?.avgIPPDays ? `${Math.round(stats.reproduction.avgIPPDays / 30)} meses` : 'N/A'}</div>
+            <p className="text-xs text-muted-foreground mt-1">Idade ao primeiro parto (média)</p>
           </CardContent>
         </Card>
       </div>

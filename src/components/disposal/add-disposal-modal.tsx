@@ -1,6 +1,7 @@
 'use client'
 
 import { useState, useEffect, useCallback } from "react";
+import { useRouter } from 'next/navigation';
 import { Resolver, useForm } from "react-hook-form";
 import { z } from "zod";
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -53,10 +54,11 @@ type CreateDisposalForm = z.infer<typeof createDisposalSchema>;
 interface AddDisposalModalProps {
   isOpen: boolean;
   onClose: () => void;
-  onDisposalAdded: () => void;
+  onDisposalAdded: (updatedBovine?: any) => void;
 }
 
 export function AddDisposalModal({ isOpen, onClose, onDisposalAdded }: AddDisposalModalProps) {
+  const router = useRouter();
   const [bovineSearch, setBovineSearch] = useState("");
   const [foundBovines, setFoundBovines] = useState<Bovine[]>([]);
   const [selectedBovine, setSelectedBovine] = useState<Bovine | null>(null);
@@ -132,19 +134,28 @@ export function AddDisposalModal({ isOpen, onClose, onDisposalAdded }: AddDispos
         body: JSON.stringify({
           bovineEarTag: data.bovineEarTag,
           reason: data.reason,
-          description: data.observation,
+          observation: data.observation,
           date: data.date,
         }),
       });
 
+      const respJson = await response.json();
       if (!response.ok) {
-        const errorData = await response.json();
-        throw new Error(errorData.error || 'Falha ao registrar descarte.');
+        throw new Error(respJson.error || 'Falha ao registrar descarte.');
       }
 
       toast.success("Descarte registrado com sucesso!");
-      onDisposalAdded();
+      // call parent with updated bovine if available
+      onDisposalAdded?.(respJson.updatedBovine);
+      // dispatch a global event so other pages can react (e.g., rebanho)
+      try {
+        window.dispatchEvent(new CustomEvent('disposal:created', { detail: { updatedBovine: respJson.updatedBovine } }));
+      } catch (err) {
+        // ignore in non-browser environments
+      }
       handleClose();
+      // refresh server-side data and caches
+      router.refresh();
     } catch (err: any) {
       toast.error(err.message);
     } finally {

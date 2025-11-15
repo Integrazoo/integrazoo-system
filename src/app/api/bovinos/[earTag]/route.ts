@@ -130,3 +130,39 @@ export async function PATCH(
     );
   }
 }
+
+export async function DELETE(
+  request: Request,
+  context: { params: Promise<{ earTag: string }> }
+) {
+  try {
+    const params = await context.params;
+    const earTag = params.earTag;
+
+    if (!earTag) {
+      return NextResponse.json({ error: 'O brinco do bovino é obrigatório' }, { status: 400 });
+    }
+
+    const session = await auth.api.getSession({ headers: await headers() });
+    if (!session?.user?.id) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const result = await db
+      .select()
+      .from(bovine)
+      .where(and(eq(bovine.earTag, earTag), eq(bovine.userId, session.user.id)))
+      .limit(1);
+
+    if (result.length === 0) {
+      return NextResponse.json({ error: 'Bovino não encontrado' }, { status: 404 });
+    }
+
+    await db.delete(bovine).where(and(eq(bovine.earTag, earTag), eq(bovine.userId, session.user.id)));
+
+    return NextResponse.json({ message: 'Bovino deletado com sucesso' }, { status: 200 });
+  } catch (error) {
+    console.error('Falha ao deletar bovino:', error);
+    return NextResponse.json({ error: 'Erro interno do servidor ao deletar bovino' }, { status: 500 });
+  }
+}

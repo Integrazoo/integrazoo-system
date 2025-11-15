@@ -20,6 +20,7 @@ const menuItems = [
   { id: 'rebanho', label: 'Rebanho', icon: Users },
   { id: 'pesagens', label: 'Pesagens', icon: Weight },
   { id: 'cadastrar', label: 'Cadastrar Animal', icon: PlusCircle },
+  { id: 'reproducao', label: 'Reprodução', icon: Users },
   { id: 'saidas', label: 'Saídas', icon: SquareX },
 ]
 
@@ -41,8 +42,8 @@ export function DashboardSidebar({ selectedPage }: { selectedPage: DashboardPage
                     >
                       <Link href={`/dashboard?pagina=${item.id}`}>
                         <div className=" flex justify-start gap-2 align-middle items-center">
-                          <item.icon className="h-4 w-4" />
-                          {item.label}
+                          <item.icon className="h-4 w-4 text-base" />
+                          <span className="text-base font-semibold">{item.label}</span>
                         </div>
                       </Link>
                     </SidebarMenuButton>

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/db/index';
-import { bovine, weighing, disposal } from '@/db/schema';
+import { bovine, weighing, disposal, reproductiveEvent } from '@/db/schema';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
 import { eq, and, count, sql, desc, avg } from 'drizzle-orm';
@@ -186,7 +186,7 @@ export async function GET() {
       });
 
     // Format response
-    const stats = {
+    const stats: any = {
       overview: {
         totalBovines: totalBovinesResult[0].count,
         activeBovines: activeBovinesResult[0].count,
@@ -212,8 +212,80 @@ export async function GET() {
         disposals: recentDisposals,
         bovines: recentBovines
       },
-      chartData: chartData
+      chartData: chartData,
+      reproduction: {
+        pregnancyRate: null,
+        avgIEPDays: null,
+        avgIPPDays: null
+      }
     };
+
+    // -------- Reproductive statistics computation --------
+    try {
+      const [inseminationCountRes, positiveCountRes] = await Promise.all([
+        db.select({ value: count() }).from(reproductiveEvent).where(and(eq(reproductiveEvent.bovineUserId, userId), eq(reproductiveEvent.eventType, 'inseminação'))),
+        db.select({ value: count() }).from(reproductiveEvent).where(and(eq(reproductiveEvent.bovineUserId, userId), eq(reproductiveEvent.result, 'positiva'))),
+      ]);
+
+      const inseminationCount = inseminationCountRes[0]?.value || 0;
+      const positiveCount = positiveCountRes[0]?.value || 0;
+      const pregnancyRate = inseminationCount > 0 ? (positiveCount / inseminationCount) * 100 : null;
+
+      // Fetch all parto events to compute IEP (interval between parto events)
+      const partoEvents = await db.select({ id: reproductiveEvent.id, date: reproductiveEvent.date, bovineEarTag: reproductiveEvent.bovineEarTag })
+        .from(reproductiveEvent)
+        .where(and(eq(reproductiveEvent.bovineUserId, userId), eq(reproductiveEvent.eventType, 'parto')))
+        .orderBy(reproductiveEvent.bovineEarTag, reproductiveEvent.date);
+
+      // Compute intervals (days)
+      const perEarTag: Record<string, Date[]> = {};
+      partoEvents.forEach((e: any) => {
+        if (!perEarTag[e.bovineEarTag]) perEarTag[e.bovineEarTag] = [];
+        perEarTag[e.bovineEarTag].push(new Date(e.date));
+      });
+
+      const intervalsDays: number[] = [];
+      Object.values(perEarTag).forEach((dates) => {
+        for (let i = 1; i < dates.length; i++) {
+          const diffDays = Math.round((dates[i].getTime() - dates[i - 1].getTime()) / (1000 * 60 * 60 * 24));
+          intervalsDays.push(diffDays);
+        }
+      });
+
+      const avgIEPDays = intervalsDays.length > 0 ? Math.round(intervalsDays.reduce((a, b) => a + b, 0) / intervalsDays.length) : null;
+
+      // Compute IPP: difference between first parto and dateOfBirth of bovine
+      const partoWithBirth = await db.select({ bovineEarTag: reproductiveEvent.bovineEarTag, partoDate: reproductiveEvent.date, dateOfBirth: bovine.dateOfBirth })
+        .from(reproductiveEvent)
+        .leftJoin(bovine, and(eq(reproductiveEvent.bovineEarTag, bovine.earTag), eq(reproductiveEvent.bovineUserId, bovine.userId)))
+        .where(and(eq(reproductiveEvent.bovineUserId, userId), eq(reproductiveEvent.eventType, 'parto')))
+        .orderBy(reproductiveEvent.bovineEarTag, reproductiveEvent.date);
+
+      const firstPartosByEarTag: Record<string, { partoDate: Date; dateOfBirth?: Date | null }> = {};
+      partoWithBirth.forEach((r: any) => {
+        if (!firstPartosByEarTag[r.bovineEarTag]) {
+          firstPartosByEarTag[r.bovineEarTag] = { partoDate: new Date(r.partoDate), dateOfBirth: r.dateOfBirth ? new Date(r.dateOfBirth) : undefined };
+        }
+      });
+
+      const ippDaysArr: number[] = [];
+      Object.values(firstPartosByEarTag).forEach((v) => {
+        if (v.dateOfBirth && v.partoDate && v.partoDate > v.dateOfBirth) {
+          const days = Math.round((v.partoDate.getTime() - v.dateOfBirth.getTime()) / (1000 * 60 * 60 * 24));
+          ippDaysArr.push(days);
+        }
+      });
+
+      const avgIPPDays = ippDaysArr.length > 0 ? Math.round(ippDaysArr.reduce((a, b) => a + b, 0) / ippDaysArr.length) : null;
+
+      stats.reproduction = {
+        pregnancyRate: pregnancyRate !== null ? Number(pregnancyRate.toFixed(1)) : null,
+        avgIEPDays: avgIEPDays,
+        avgIPPDays: avgIPPDays,
+      };
+    } catch (err) {
+      console.error('Failed to compute reproduction stats:', err);
+    }
 
     return NextResponse.json(stats);
   } catch (error) {

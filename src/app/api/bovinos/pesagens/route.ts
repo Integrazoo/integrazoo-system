@@ -8,18 +8,15 @@ import { weighingZodSchema } from '@/lib/models/wheaning';
 
 export async function GET(request: NextRequest) {
     try {
-        // --- Lógica de Paginação e Filtro ---
         const searchParams = request.nextUrl.searchParams;
         const page = parseInt(searchParams.get('page') || '1', 10);
         const limit = parseInt(searchParams.get('limit') || '10', 10);
         const offset = (page - 1) * limit;
 
-        // O brinco agora é um filtro opcional vindo da URL query
         const earTag = searchParams.get('earTag'); 
         const startDate = searchParams.get('startDate');
         const endDate = searchParams.get('endDate');
 
-        // --- Autenticação ---
         const session = await auth.api.getSession({
             headers: await headers()
         });
@@ -28,9 +25,7 @@ export async function GET(request: NextRequest) {
             return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
         }
 
-        // --- Construção das Condições da Query ---
         const conditions = [
-            // A condição do usuário é sempre obrigatória
             eq(weighing.bovineUserId, session.user.id)
         ];
 
@@ -202,5 +197,54 @@ export async function DELETE(request: NextRequest) {
             { error: 'Erro interno do servidor ao deletar pesagem' },
             { status: 500 }
         );
+    }
+}
+
+export async function PUT(request: Request) {
+    try {
+        const session = await auth.api.getSession({ headers: await headers() });
+        if (!session?.user?.id) {
+            return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
+        }
+
+        const url = new URL((request as any).url);
+        const id = url.searchParams.get('id');
+        if (!id) {
+            return NextResponse.json({ error: 'ID é obrigatório para atualização' }, { status: 400 });
+        }
+
+        const body = await request.json();
+        const updateSchema = weighingZodSchema.partial();
+        const parsed = updateSchema.safeParse(body);
+        if (!parsed.success) {
+            return NextResponse.json({ error: 'Dados inválidos', details: parsed.error.flatten().fieldErrors }, { status: 400 });
+        }
+
+        // Verify weighing exists and belongs to user
+        const existing = await db
+            .select({ id: weighing.id })
+            .from(weighing)
+            .where(and(eq(weighing.id, id), eq(weighing.bovineUserId, session.user.id)))
+            .limit(1);
+
+        if (existing.length === 0) {
+            return NextResponse.json({ error: 'Registro não encontrado ou não pertence a este usuário' }, { status: 404 });
+        }
+
+        const updateData: any = {};
+        if (parsed.data.date !== undefined) updateData.date = parsed.data.date;
+        if (parsed.data.weightKG !== undefined) updateData.weightKG = parsed.data.weightKG;
+        if (parsed.data.bovineEarTag !== undefined) updateData.bovineEarTag = parsed.data.bovineEarTag;
+
+        const updated = await db
+            .update(weighing)
+            .set(updateData)
+            .where(and(eq(weighing.id, id), eq(weighing.bovineUserId, session.user.id)))
+            .returning();
+
+        return NextResponse.json(updated[0], { status: 200 });
+    } catch (error) {
+        console.error('Falha ao atualizar pesagem:', error);
+        return NextResponse.json({ error: 'Erro interno do servidor ao atualizar pesagem' }, { status: 500 });
     }
 }

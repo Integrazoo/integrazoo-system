@@ -164,7 +164,7 @@ export async function POST(request: Request) {
             .values(toInsertIntoDisposal)
             .returning();
 
-        return NextResponse.json(inserted[0], { status: 201 });
+        return NextResponse.json({ disposal: inserted[0], updatedBovine: updatedBovine[0] }, { status: 201 });
 
     } catch (error) {
         console.error("Falha ao criar saída:", error);
@@ -199,7 +199,7 @@ export async function PUT(request: Request) {
 
         // Ensure the disposal exists and belongs to the user
         const existing = await db
-            .select({ id: disposal.id })
+            .select({ id: disposal.id, bovineEarTag: disposal.bovineEarTag, reason: disposal.reason })
             .from(disposal)
             .where(and(eq(disposal.id, id), eq(disposal.bovineUserId, session.user.id)))
             .limit(1);
@@ -209,6 +209,11 @@ export async function PUT(request: Request) {
         }
 
         const updateData: any = {};
+        const reasonToStatusMap = {
+            'venda': 'vendido',
+            'finalizado': 'finalizado',
+            'morte': 'morto',
+        };
         if (parsed.data.date !== undefined) updateData.date = parsed.data.date;
         if (parsed.data.observation !== undefined) updateData.observation = parsed.data.observation;
 
@@ -225,6 +230,18 @@ export async function PUT(request: Request) {
             }
 
             updateData.bovineEarTag = parsed.data.bovineEarTag;
+        }
+
+        if (parsed.data.reason !== undefined) {
+            updateData.reason = parsed.data.reason;
+            // update bovine status if reason changed
+            const status = reasonToStatusMap[parsed.data.reason as 'venda' | 'finalizado' | 'morte'];
+            if (status) {
+                await db
+                    .update(bovine)
+                    .set({ status: status as z.infer<typeof bovineStatusEnum> })
+                    .where(and(eq(bovine.earTag, updateData.bovineEarTag || existing[0].bovineEarTag), eq(bovine.userId, session.user.id)));
+            }
         }
 
         const updated = await db

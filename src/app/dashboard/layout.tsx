@@ -4,7 +4,7 @@ import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
 
 
-export type DashboardPages = 'pesagens' | 'default' | 'cadastrar' | 'rebanho' | 'relatorios' | 'saidas';
+export type DashboardPages = 'pesagens' | 'default' | 'cadastrar' | 'rebanho' | 'relatorios' | 'saidas' | 'reproducao';
 
 type LayoutTypes = {
   children: React.ReactNode,
@@ -13,9 +13,10 @@ type LayoutTypes = {
   relatorios: React.ReactNode,
   cadastrar: React.ReactNode,
   saidas: React.ReactNode,
+  reproducao: React.ReactNode,
 }
 
-export default function Layout({ children, pesagens, rebanho, relatorios, cadastrar, saidas }: LayoutTypes) {
+export default function Layout({ children, pesagens, rebanho, relatorios, cadastrar, saidas, reproducao }: LayoutTypes) {
 
   const searchParams = useSearchParams()
 
@@ -27,7 +28,8 @@ export default function Layout({ children, pesagens, rebanho, relatorios, cadast
     'rebanho': rebanho,
     'relatorios': relatorios,
     'cadastrar': cadastrar,
-    'saidas': saidas
+    'saidas': saidas,
+    'reproducao' : reproducao,
   }
 
   return (

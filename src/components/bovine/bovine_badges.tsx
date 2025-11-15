@@ -66,3 +66,34 @@ export const SexBadge = ({ sex }: { sex: Bovine['sex'] }) => {
         </Badge>
     );
 };
+
+export const ReasonBadge = ({ reason }: { reason?: 'venda' | 'finalizado' | 'morte' | string }) => {
+    const reasonConfig: Record<string, { label: string; className: string; icon?: React.ReactNode }> = {
+        venda: {
+            label: 'Venda',
+            className: 'bg-amber-100 text-amber-800 border-amber-200',
+            icon: <DollarSign className="h-3.5 w-3.5" />,
+        },
+        finalizado: {
+            label: 'Finalizado',
+            className: 'bg-slate-100 text-slate-800 border-slate-200',
+            icon: <X className="h-3.5 w-3.5" />,
+        },
+        morte: {
+            label: 'Morte',
+            className: 'bg-red-100 text-red-800 border-red-200',
+            icon: <X className="h-3.5 w-3.5" />,
+        },
+    };
+
+    const config = reason ? reasonConfig[reason] || null : null;
+
+    if (!config) return <span className="text-sm text-muted-foreground">{reason ?? 'N/A'}</span>;
+
+    return (
+        <Badge variant="outline" className={cn("flex items-center gap-1.5 w-fit text-sm font-semibold capitalize", config.className)}>
+            {config.icon}
+            {config.label}
+        </Badge>
+    );
+};

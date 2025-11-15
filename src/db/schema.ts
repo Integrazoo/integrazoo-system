@@ -5,6 +5,8 @@ export const bovineSexEnum = pgEnum('bovine_sex', ['macho', 'fêmea']);
 export const bovineStatusEnum = pgEnum('bovine_status', ['ativo', 'vendido', 'finalizado', 'morto']);
 export const disposalReasonEnum = pgEnum('disposal_reason', ['venda', 'finalizado', 'morte']);
 export const reproductionEnum = pgEnum('reproduction', ['monta', 'inseminação artificial']);
+export const eventTypeEnum = pgEnum('event_type', ['inseminação', 'monta', 'diagnóstico de gestação', 'parto']);
+export const reproductiveResultEnum = pgEnum('reproductive_result', ['positiva', 'negativa', 'normal', 'cesarea', 'inconclusiva', 'na']);
 
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
@@ -73,13 +75,13 @@ export const bovine = pgTable("bovine", {
   breed: text("breed"), // e.g., "Angus", "Holstein"
   status: bovineStatusEnum("status").default('ativo').notNull(),
   mark: text('mark'),
-  
-  reproduction : reproductionEnum('reproduction'),
-  observation : text('observation'),
-  
+
+  reproduction: reproductionEnum('reproduction'),
+  observation: text('observation'),
+
   //------------Birth------------------
   dateOfBirth: date("date_of_birth"),
-  weightInBirthKG : integer(),
+  weightInBirthKG: integer(),
 
   //-----------Genealogy---------------
   //Father info
@@ -95,7 +97,7 @@ export const bovine = pgTable("bovine", {
   //User that this bovine belongs
   userId: text("user_id")
     .notNull()
-    .references(() => user.id, { onDelete: "cascade" }), 
+    .references(() => user.id, { onDelete: "cascade" }),
 
   // Timestamps for record-keeping
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -112,43 +114,76 @@ export const bovine = pgTable("bovine", {
 );
 
 export const weighing = pgTable("weighing", {
-    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
 
-    date: timestamp("date").defaultNow().notNull(),
-    weightKG: integer("weight_kg").notNull(),
-    bovineEarTag: text("bovine_ear_tag").notNull(),
-    bovineUserId: text("bovine_user_id").notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at")
-        .defaultNow()
-        .$onUpdate(() => new Date())
-        .notNull(),
+  date: timestamp("date").defaultNow().notNull(),
+  weightKG: integer("weight_kg").notNull(),
+  bovineEarTag: text("bovine_ear_tag").notNull(),
+  bovineUserId: text("bovine_user_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
 }, (table) => {
-    return [
-        foreignKey({
-            columns: [table.bovineEarTag, table.bovineUserId],
-            foreignColumns: [bovine.earTag, bovine.userId]
-        }).onDelete("cascade"),
-      ];
+  return [
+    foreignKey({
+      columns: [table.bovineEarTag, table.bovineUserId],
+      foreignColumns: [bovine.earTag, bovine.userId]
+    }).onDelete("cascade"),
+  ];
 });
 
 export const disposal = pgTable("disposal", {
-    id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
-    date: timestamp("date").defaultNow().notNull(),
-    observation : text('observation'),
-    reason : disposalReasonEnum('reason').notNull(),
-    bovineEarTag: text("bovine_ear_tag").notNull(),
-    bovineUserId: text("bovine_user_id").notNull(),
-    createdAt: timestamp("created_at").defaultNow().notNull(),
-    updatedAt: timestamp("updated_at")
-        .defaultNow()
-        .$onUpdate(() => new Date())
-        .notNull(),
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  date: timestamp("date").defaultNow().notNull(),
+  observation: text('observation'),
+  reason: disposalReasonEnum('reason').notNull(),
+  bovineEarTag: text("bovine_ear_tag").notNull(),
+  bovineUserId: text("bovine_user_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
 }, (table) => {
-    return [
-        foreignKey({
-            columns: [table.bovineEarTag, table.bovineUserId],
-            foreignColumns: [bovine.earTag, bovine.userId]
-        }).onDelete("cascade"),
-      ];
+  return [
+    foreignKey({
+      columns: [table.bovineEarTag, table.bovineUserId],
+      foreignColumns: [bovine.earTag, bovine.userId]
+    }).onDelete("cascade"),
+  ];
+});
+
+// Tabela para Inseminações, Montas e Diagnósticos
+export const reproductiveEvent = pgTable("reproductive_event", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  date: timestamp("date").defaultNow().notNull(),
+  eventType: eventTypeEnum().notNull(),
+
+  // 'positiva', 'negativa' (para diagnóstico)
+  // 'normal', 'cesárea' (para parto)
+  result: reproductiveResultEnum('result'),
+
+  // O Touro usado (se for IA ou monta controlada)
+  bullEarTag: text("bull_ear_tag"),
+
+  // A fêmea que sofreu o manejo
+  bovineEarTag: text("bovine_ear_tag").notNull(),
+
+  bovineUserId: text("bovine_user_id").notNull(),
+  observation: text('observation'),
+
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
+}, (table) => {
+  return [
+    foreignKey({
+      columns: [table.bovineEarTag, table.bovineUserId],
+      foreignColumns: [bovine.earTag, bovine.userId]
+    }).onDelete("cascade"),
+  ];
 });

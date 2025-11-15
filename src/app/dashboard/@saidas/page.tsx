@@ -2,16 +2,18 @@
 import { useEffect, useState, useCallback } from "react";
 
 // Ícones do lucide-react
-import { PlusCircle, Trash2, LogOut, ListFilter } from "lucide-react";
+import { PlusCircle, Trash2, Edit2 } from "lucide-react";
 
 // Tipos e Modelos
 import { Pagination } from "@/lib/models/pagination";
 import { Disposal } from "@/lib/models/disposal"; // Supondo que você tenha um tipo 'Disposal'
 
+import { ReasonBadge } from "@/components/bovine/bovine_badges";
 import { toast } from "sonner"
 
 // Componentes shadcn/ui
 import { Button } from "@/components/ui/button";
+import { useRouter } from 'next/navigation';
 import { Input } from "@/components/ui/input";
 import {
     Table,
@@ -26,8 +28,10 @@ import {
     CardContent,
     CardHeader,
     CardTitle,
+    CardAction,
 } from "@/components/ui/card";
 import { AddDisposalModal } from "@/components/disposal/add-disposal-modal";
+import { EditDisposalModal } from "@/components/disposal/edit-disposal-modal";
 import { DeleteDisposalAlert } from "@/components/disposal/delete-disposal-alert";
 
 interface DisposalFilters {
@@ -44,6 +48,8 @@ export default function DisposalsPage() {
 
     const [disposalToDelete, setDisposalToDelete] = useState<Disposal | null>(null);
     const [isDeleting, setIsDeleting] = useState(false);
+    const [isEditOpen, setIsEditOpen] = useState(false);
+    const [editingDisposal, setEditingDisposal] = useState<Disposal | null>(null);
 
     // Função para buscar os dados da API, agora com filtros
     const fetchDisposals = useCallback(async () => {
@@ -70,19 +76,30 @@ export default function DisposalsPage() {
         }
     }, [currentPage, filters]);
 
+    // Fetch when page changes. For filter changes we use the debounced effect.
     useEffect(() => {
         fetchDisposals();
-    }, [fetchDisposals]);
+        // eslint-disable-next-line react-hooks/exhaustive-deps
+    }, [currentPage]);
 
-    const handleDisposalAdded = () => {
+    const router = useRouter();
+
+    const handleDisposalAdded = (updatedBovine?: any) => {
         setIsModalOpen(false);
         fetchDisposals(); 
+        // refresh other routes/pages to reflect bovine status change
+        try { router.refresh(); } catch(e) { /* ignore */ }
         toast.success("Registro de saída adicionado com sucesso!");
     };
 
     // Abre o alerta de confirmação para deleção
     const handleDeleteClick = (disposal: Disposal) => {
         setDisposalToDelete(disposal);
+    };
+
+    const handleEditClick = (disposal: Disposal) => {
+        setEditingDisposal(disposal);
+        setIsEditOpen(true);
     };
 
     // Confirma e executa a deleção
@@ -121,10 +138,18 @@ export default function DisposalsPage() {
         setFilters(prev => ({ ...prev, [name]: value }));
     };
 
-    const applyFilters = () => {
-        setCurrentPage(1); // Reseta para a primeira página ao aplicar filtro
-        fetchDisposals();
-    }
+    // Debounced filter application: when filters change, debounce before fetching.
+    useEffect(() => {
+        const handler = setTimeout(() => {
+            if (currentPage !== 1) {
+                setCurrentPage(1);
+            } else {
+                fetchDisposals();
+            }
+        }, 600);
+
+        return () => clearTimeout(handler);
+    }, [filters.earTag, currentPage, fetchDisposals]);
 
     return (
         <>
@@ -133,6 +158,12 @@ export default function DisposalsPage() {
                 isOpen={isModalOpen}
                 onClose={() => setIsModalOpen(false)}
                 onDisposalAdded={handleDisposalAdded}
+            />
+            <EditDisposalModal
+                isOpen={isEditOpen}
+                onClose={() => { setIsEditOpen(false); setEditingDisposal(null);} }
+                disposal={editingDisposal}
+                onDisposalUpdated={() => { setIsEditOpen(false); setEditingDisposal(null); fetchDisposals(); try { router.refresh(); } catch(e) { } }}
             />
 
             {/* O Alerta para confirmar a exclusão */}
@@ -143,48 +174,51 @@ export default function DisposalsPage() {
                 isDeleting={isDeleting}
             />
 
-            <div className="container w-full p-6 md:p-10">
+            <div className="w-full p-6 md:p-10">
                 {/* Cabeçalho da página */}
                 <div className="flex flex-wrap gap-4 justify-between items-center mb-6">
-                    <h1 className="text-3xl font-bold">Gerenciamento de Saídas</h1>
-                    <Button onClick={() => setIsModalOpen(true)}>
-                        <PlusCircle className="mr-2 h-4 w-4" /> Registrar Saída
-                    </Button>
-                </div>
+                        <h1 className="text-3xl font-bold">Gerenciamento de Saídas</h1>
+                    </div>
 
-                <div>
-                    <ListFilter className="mr-2 h-5 w-5" />
-                    Filtros
-                    <Input
-                        placeholder="Filtrar por brinco do animal..."
-                        name="earTag"
-                        value={filters.earTag}
-                        onChange={handleFilterChange}
-                        className="max-w-sm"
-                    />
-                    <Button onClick={applyFilters}>Aplicar Filtros</Button>
-                </div>
+                {/* filters will be inside the card */}
 
                 {/* Tabela com os registros */}
-                <h2 className="text-2xl font-bold mb-4">Últimas Saídas Registradas</h2>
                 <Card>
+                    <CardHeader className="flex items-start justify-between">
+                        <CardTitle className="text-xl font-semibold">Últimas Saídas Registradas</CardTitle>
+                        <CardAction>
+                            <Button onClick={() => setIsModalOpen(true)}>
+                                <PlusCircle className="mr-2 h-4 w-4" /> Registrar Saída
+                            </Button>
+                        </CardAction>
+                    </CardHeader>
+                    <CardContent>
+                        <div role="toolbar" className="flex flex-wrap items-center gap-4 mb-4">
+                            <Input
+                                placeholder="Filtrar por brinco do animal..."
+                                name="earTag"
+                                value={filters.earTag}
+                                onChange={handleFilterChange}
+                                className="max-w-sm"
+                            />
+                        </div>
 
 
                     <Table>
 
                         <TableHeader>
-
                             <TableRow>
                                 <TableHead>Brinco do Animal</TableHead>
                                 <TableHead>Data da Saída</TableHead>
-                                <TableHead>Motivo / Observação</TableHead>
+                                <TableHead>Motivo</TableHead>
+                                <TableHead>Descrição</TableHead>
                                 <TableHead className="text-right">Ações</TableHead>
                             </TableRow>
                         </TableHeader>
                         <TableBody>
                             {isLoading ? (
                                 <TableRow>
-                                    <TableCell colSpan={4} className="text-center h-24">Carregando...</TableCell>
+                                    <TableCell colSpan={5} className="text-center h-24">Carregando...</TableCell>
                                 </TableRow>
                             ) : disposals.length > 0 ? (
                                 disposals.map((disposal) => (
@@ -193,26 +227,33 @@ export default function DisposalsPage() {
                                         <TableCell>
                                             {new Date(disposal.date).toLocaleDateString('pt-BR', { timeZone: 'UTC' })}
                                         </TableCell>
+                                            <TableCell><ReasonBadge reason={disposal.reason} /></TableCell>
                                         <TableCell>{disposal.observation || 'N/A'}</TableCell>
                                         <TableCell className="text-right">
-                                            <Button
-                                                variant="ghost"
-                                                size="icon"
-                                                onClick={() => handleDeleteClick(disposal)}
-                                                disabled={isDeleting && disposalToDelete?.id === disposal.id}
-                                            >
-                                                <Trash2 className="h-4 w-4 text-red-500" />
-                                            </Button>
+                                            <div className="flex items-center justify-end gap-2">
+                                                <Button variant="ghost" size="icon" onClick={() => handleEditClick(disposal)}>
+                                                    <Edit2 className="h-4 w-4" />
+                                                </Button>
+                                                <Button
+                                                    variant="ghost"
+                                                    size="icon"
+                                                    onClick={() => handleDeleteClick(disposal)}
+                                                    disabled={isDeleting && disposalToDelete?.id === disposal.id}
+                                                >
+                                                    <Trash2 className="h-4 w-4 text-red-500" />
+                                                </Button>
+                                            </div>
                                         </TableCell>
                                     </TableRow>
                                 ))
                             ) : (
                                 <TableRow>
-                                    <TableCell colSpan={4} className="text-center h-24">Nenhum registro de saída encontrado.</TableCell>
+                                    <TableCell colSpan={5} className="text-center h-24">Nenhum registro de saída encontrado.</TableCell>
                                 </TableRow>
                             )}
                         </TableBody>
                     </Table>
+                    </CardContent>
                 </Card>
 
                 {/* Paginação */}
