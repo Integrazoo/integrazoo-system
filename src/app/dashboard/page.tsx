@@ -29,7 +29,8 @@ import { WeighingChart } from "@/components/weighing/weighing-chart";
 
 interface ChartDataPoint {
   date: string;
-  averageWeight: number;
+  maleAvg?: number | null;
+  femaleAvg?: number | null;
 }
 
 interface DashboardStats {
@@ -39,6 +40,8 @@ interface DashboardStats {
     totalWeighings: number;
     totalDisposals: number;
     averageWeight: string;
+    averageWeightMale?: string | null;
+    averageWeightFemale?: string | null;
     growthRate: string;
   };
   distribution: {
@@ -173,17 +176,26 @@ export default function DashboardPage() {
           </CardContent>
         </Card>
 
-        {/* Average Weight */}
+        {/* Average Weight (by sex) */}
         <Card>
           <CardHeader className="flex flex-row items-center justify-between pb-2">
             <CardTitle className="text-sm font-medium">Peso Médio</CardTitle>
             <Weight className="h-4 w-4 text-muted-foreground" />
           </CardHeader>
           <CardContent>
-            <div className="text-2xl font-bold">{stats.overview.averageWeight} kg</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              Baseado em {stats.overview.totalWeighings} pesagens
-            </p>
+            <div className="space-y-1">
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-pink-500" />
+                <div className="text-2xl font-bold">{stats.overview.averageWeightFemale ? `${stats.overview.averageWeightFemale} kg` : 'N/A'}</div>
+              </div>
+              <div className="flex items-center gap-2">
+                <span className="w-2 h-2 rounded-full bg-sky-600" />
+                <div className="text-2xl font-bold">{stats.overview.averageWeightMale ? `${stats.overview.averageWeightMale} kg` : 'N/A'}</div>
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">
+                Baseado em {stats.overview.totalWeighings} pesagens
+              </p>
+            </div>
           </CardContent>
         </Card>
 

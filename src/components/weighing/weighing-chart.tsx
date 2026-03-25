@@ -3,7 +3,8 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsi
 
 interface ChartDataPoint {
   date: string;
-  averageWeight: number;
+  maleAvg?: number | null;
+  femaleAvg?: number | null;
 }
 
 interface WeighingChartProps {
@@ -35,12 +36,29 @@ export function WeighingChart({ data }: WeighingChartProps) {
         <YAxis />
         <Tooltip
           contentStyle={{
-            backgroundColor: 'hsl(var(--card))',
+            backgroundColor: 'var(--card)',
             borderColor: 'hsl(var(--border))',
           }}
         />
         <Legend />
-        <Line type="monotone" dataKey="averageWeight" name="Peso Médio (KG)" stroke="#20764a" activeDot={{ r: 8 }} />
+        {/* Female (fêmea) */}
+        <Line
+          type="monotone"
+          dataKey="femaleAvg"
+          name="Fêmea (kg)"
+          stroke="#ec4899"
+          dot={false}
+          activeDot={{ r: 6 }}
+        />
+        {/* Male (macho) */}
+        <Line
+          type="monotone"
+          dataKey="maleAvg"
+          name="Macho (kg)"
+          stroke="#2563eb"
+          dot={false}
+          activeDot={{ r: 6 }}
+        />
       </LineChart>
     </ResponsiveContainer>
   );

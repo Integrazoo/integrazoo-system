@@ -37,9 +37,11 @@ export default function Layout({ children, pesagens, rebanho, relatorios, cadast
 
       <DashboardSidebar selectedPage={currentPage} />
 
-      <div className="w-full">
-        <SidebarTrigger className="" />
-        <main className="w-full">
+      <div className="flex min-w-0 flex-1 flex-col">
+        <header className="bg-sidebar sticky top-16  z-49 flex h-13.75 items-center justify-between gap-6 border-b px-4 py-2 sm:px-6 ">
+          <SidebarTrigger className="[&_svg]:size-5!" />
+        </header>
+        <main className="size-full max-h-full flex-1 py-3 pb-0">
           {dashboardPageMap[currentPage]}
         </main>
       </div>

@@ -1,4 +1,4 @@
-import { Check, DollarSign, X, Venus, Mars } from "lucide-react";
+import { Check, DollarSign, X, Venus, Mars, Heart, Beaker } from "lucide-react";
 import { Badge } from "../ui/badge";
 import { cn } from "@/lib/utils";
 import { Bovine } from "@/lib/models/bovine";
@@ -61,6 +61,32 @@ export const SexBadge = ({ sex }: { sex: Bovine['sex'] }) => {
 
     return (
         <Badge variant="outline" className={cn("flex items-center gap-1.5 w-fit text-sm font-semibold capitalize", config.className)}>
+            {config.icon}
+            {config.label}
+        </Badge>
+    );
+};
+
+export const BreedingBadge = ({ breeding }: { breeding?: 'monta' | 'inseminação artificial' | string | null }) => {
+    const breedingConfig = {
+        monta: {
+            label: "Monta",
+            icon: <Heart className="h-3.5 w-3.5" />,
+            className: "bg-rose-100 text-rose-800 border-rose-200",
+        },
+        'inseminação artificial': {
+            label: "IA",
+            icon: <Beaker className="h-3.5 w-3.5" />,
+            className: "bg-indigo-100 text-indigo-800 border-indigo-200",
+        },
+    };
+
+    const config = breedingConfig[breeding as keyof typeof breedingConfig];
+
+    if (!config) return <span className="text-muted-foreground">—</span>;
+
+    return (
+        <Badge variant="outline" className={cn("flex items-center gap-1.5 w-fit text-sm font-semibold", config.className)}>
             {config.icon}
             {config.label}
         </Badge>

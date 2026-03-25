@@ -107,7 +107,7 @@ const Header: React.FC = () => {
           <Button variant={'default'} asChild>
             <Link href="/login">Fazer login</Link>
           </Button>
-          <Button variant={'secondary'} asChild>
+          <Button variant={'outline'} asChild>
             <Link href="/signup">Registrar</Link>
           </Button>
           </div>

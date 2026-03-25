@@ -41,7 +41,7 @@
   --radius-md: calc(var(--radius) - 2px);
   --radius-lg: var(--radius);
   --radius-xl: calc(var(--radius) + 4px);
-  
+
 }
 
 :root {
@@ -57,7 +57,7 @@
   --primary: oklch(0.503 0.106 156.63);
   --primary-foreground: oklch(1 0 0);
 
-  --secondary: #334155;
+  --secondary: #D97706;
   --secondary-foreground: oklch(1 0 0);
 
   --muted: oklch(0.9639 0.019 257.5);
@@ -74,7 +74,6 @@
   --ring: oklch(0.503 0.106 156.63);
 
   --radius: 0.75rem;
-
 
   --destructive: oklch(0.577 0.245 27.325);
   --border: oklch(0.922 0 0);

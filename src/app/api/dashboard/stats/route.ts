@@ -7,7 +7,7 @@ import { eq, and, count, sql, desc, avg } from 'drizzle-orm';
 
 export async function GET() {
   try {
-    // Check user authentication
+
     const session = await auth.api.getSession({
       headers: await headers()
     });
@@ -59,7 +59,7 @@ export async function GET() {
         count: count()
       })
         .from(bovine)
-        .where(eq(bovine.userId, userId))
+        .where(and(eq(bovine.userId, userId), eq(bovine.status, 'ativo')))
         .groupBy(bovine.sex),
 
       // Recent weighings (last 10)
@@ -70,21 +70,24 @@ export async function GET() {
         earTag: weighing.bovineEarTag,
       })
         .from(weighing)
-        .where(eq(weighing.bovineUserId, userId))
+        .innerJoin(bovine, and(eq(weighing.bovineEarTag, bovine.earTag), eq(weighing.bovineUserId, bovine.userId)))
+        .where(and(eq(weighing.bovineUserId, userId), eq(bovine.status, 'ativo')))
         .orderBy(desc(weighing.date))
         .limit(10),
 
       // Total weighings
       db.select({ count: count() })
         .from(weighing)
-        .where(eq(weighing.bovineUserId, userId)),
+        .innerJoin(bovine, and(eq(weighing.bovineEarTag, bovine.earTag), eq(weighing.bovineUserId, bovine.userId)))
+        .where(and(eq(weighing.bovineUserId, userId), eq(bovine.status, 'ativo'))),
 
       // Average weight from recent weighings
       db.select({
         avg: avg(weighing.weightKG)
       })
         .from(weighing)
-        .where(eq(weighing.bovineUserId, userId)),
+        .innerJoin(bovine, and(eq(weighing.bovineEarTag, bovine.earTag), eq(weighing.bovineUserId, bovine.userId)))
+        .where(and(eq(weighing.bovineUserId, userId), eq(bovine.status, 'ativo'))),
 
       // Recent disposals (last 5)
       db.select({
@@ -114,7 +117,7 @@ export async function GET() {
         createdAt: bovine.createdAt
       })
         .from(bovine)
-        .where(eq(bovine.userId, userId))
+        .where(and(eq(bovine.userId, userId), eq(bovine.status, 'ativo')))
         .orderBy(desc(bovine.createdAt))
         .limit(5)
     ]);
@@ -130,8 +133,10 @@ export async function GET() {
         avg: avg(weighing.weightKG)
       })
         .from(weighing)
+        .innerJoin(bovine, and(eq(weighing.bovineEarTag, bovine.earTag), eq(weighing.bovineUserId, bovine.userId)))
         .where(and(
           eq(weighing.bovineUserId, userId),
+          eq(bovine.status, 'ativo'),
           sql`${weighing.date} >= ${thirtyDaysAgo}`
         )),
 
@@ -139,8 +144,10 @@ export async function GET() {
         avg: avg(weighing.weightKG)
       })
         .from(weighing)
+        .innerJoin(bovine, and(eq(weighing.bovineEarTag, bovine.earTag), eq(weighing.bovineUserId, bovine.userId)))
         .where(and(
           eq(weighing.bovineUserId, userId),
+          eq(bovine.status, 'ativo'),
           sql`${weighing.date} >= ${sixtyDaysAgo}`,
           sql`${weighing.date} < ${thirtyDaysAgo}`
         ))
@@ -154,36 +161,56 @@ export async function GET() {
       growthRate = ((avgWeightLast30 - avgWeightPrevious30) / avgWeightPrevious30) * 100;
     }
 
-    // Fetch historical weight data for chart (last 6 months)
-    const allWeighings = await db.select({
+    // Fetch historical weight data for chart (grouped by date and sex, last 6 months)
+    const sixMonthsAgo = new Date();
+    sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
+
+    const weighingsByDateSex = await db.select({
       date: weighing.date,
-      weightKG: weighing.weightKG
+      sex: bovine.sex,
+      avg: avg(weighing.weightKG)
     })
       .from(weighing)
-      .where(eq(weighing.bovineUserId, userId))
+      .leftJoin(bovine, and(eq(weighing.bovineEarTag, bovine.earTag), eq(weighing.bovineUserId, bovine.userId)))
+      .where(and(eq(weighing.bovineUserId, userId), eq(bovine.status, 'ativo'), sql`${weighing.date} >= ${sixMonthsAgo}`))
+      .groupBy(weighing.date, bovine.sex)
       .orderBy(weighing.date);
 
-    // Group weighings by date and calculate average
-    const weightByDate: Record<string, { totalWeight: number; count: number }> = {};
-    allWeighings.forEach((w) => {
+    // Build a date -> { maleAvg, femaleAvg } map
+    const weightByDateSex: Record<string, { maleAvg?: number | null; femaleAvg?: number | null }> = {};
+
+    weighingsByDateSex.forEach((w: any) => {
       const date = new Date(w.date).toISOString().split('T')[0];
-      if (!weightByDate[date]) {
-        weightByDate[date] = { totalWeight: 0, count: 0 };
+      if (!weightByDateSex[date]) weightByDateSex[date] = {};
+      const avgVal = w.avg ? parseFloat(w.avg) : null;
+      if (w.sex === 'macho') {
+        weightByDateSex[date].maleAvg = avgVal;
+      } else if (w.sex === 'fêmea' || w.sex === 'femea') {
+        weightByDateSex[date].femaleAvg = avgVal;
       }
-      weightByDate[date].totalWeight += w.weightKG;
-      weightByDate[date].count += 1;
     });
 
-    const chartData = Object.entries(weightByDate)
-      .map(([date, { totalWeight, count }]) => ({
+    const chartData = Object.entries(weightByDateSex)
+      .map(([date, { maleAvg, femaleAvg }]) => ({
         date: new Date(date).toLocaleDateString('pt-BR', { timeZone: 'UTC' }),
-        averageWeight: Math.round((totalWeight / count) * 10) / 10
+        maleAvg: typeof maleAvg === 'number' ? Math.round(maleAvg * 10) / 10 : null,
+        femaleAvg: typeof femaleAvg === 'number' ? Math.round(femaleAvg * 10) / 10 : null
       }))
       .sort((a, b) => {
         const dateA = a.date.split('/').reverse().join('-');
         const dateB = b.date.split('/').reverse().join('-');
         return dateA.localeCompare(dateB);
       });
+
+    // Compute overall average by sex for overview
+    const avgBySex = await db.select({ sex: bovine.sex, avg: avg(weighing.weightKG) })
+      .from(weighing)
+      .innerJoin(bovine, and(eq(weighing.bovineEarTag, bovine.earTag), eq(weighing.bovineUserId, bovine.userId)))
+      .where(and(eq(weighing.bovineUserId, userId), eq(bovine.status, 'ativo')))
+      .groupBy(bovine.sex);
+
+    const maleAvgOverall = avgBySex.find((r: any) => r.sex === 'macho')?.avg || null;
+    const femaleAvgOverall = avgBySex.find((r: any) => r.sex === 'fêmea' || r.sex === 'femea')?.avg || null;
 
     // Format response
     const stats: any = {
@@ -195,6 +222,8 @@ export async function GET() {
         averageWeight: averageWeightResult[0]?.avg 
           ? parseFloat(averageWeightResult[0].avg).toFixed(1)
           : '0',
+        averageWeightMale: maleAvgOverall ? parseFloat(maleAvgOverall).toFixed(1) : null,
+        averageWeightFemale: femaleAvgOverall ? parseFloat(femaleAvgOverall).toFixed(1) : null,
         growthRate: growthRate.toFixed(1)
       },
       distribution: {
@@ -223,8 +252,8 @@ export async function GET() {
     // -------- Reproductive statistics computation --------
     try {
       const [inseminationCountRes, positiveCountRes] = await Promise.all([
-        db.select({ value: count() }).from(reproductiveEvent).where(and(eq(reproductiveEvent.bovineUserId, userId), eq(reproductiveEvent.eventType, 'inseminação'))),
-        db.select({ value: count() }).from(reproductiveEvent).where(and(eq(reproductiveEvent.bovineUserId, userId), eq(reproductiveEvent.result, 'positiva'))),
+        db.select({ value: count() }).from(reproductiveEvent).innerJoin(bovine, and(eq(reproductiveEvent.bovineEarTag, bovine.earTag), eq(reproductiveEvent.bovineUserId, bovine.userId))).where(and(eq(reproductiveEvent.bovineUserId, userId), eq(reproductiveEvent.eventType, 'inseminação'), eq(bovine.status, 'ativo'))),
+        db.select({ value: count() }).from(reproductiveEvent).innerJoin(bovine, and(eq(reproductiveEvent.bovineEarTag, bovine.earTag), eq(reproductiveEvent.bovineUserId, bovine.userId))).where(and(eq(reproductiveEvent.bovineUserId, userId), eq(reproductiveEvent.result, 'positiva'), eq(bovine.status, 'ativo'))),
       ]);
 
       const inseminationCount = inseminationCountRes[0]?.value || 0;
@@ -234,7 +263,8 @@ export async function GET() {
       // Fetch all parto events to compute IEP (interval between parto events)
       const partoEvents = await db.select({ id: reproductiveEvent.id, date: reproductiveEvent.date, bovineEarTag: reproductiveEvent.bovineEarTag })
         .from(reproductiveEvent)
-        .where(and(eq(reproductiveEvent.bovineUserId, userId), eq(reproductiveEvent.eventType, 'parto')))
+        .innerJoin(bovine, and(eq(reproductiveEvent.bovineEarTag, bovine.earTag), eq(reproductiveEvent.bovineUserId, bovine.userId)))
+        .where(and(eq(reproductiveEvent.bovineUserId, userId), eq(reproductiveEvent.eventType, 'parto'), eq(bovine.status, 'ativo')))
         .orderBy(reproductiveEvent.bovineEarTag, reproductiveEvent.date);
 
       // Compute intervals (days)
@@ -257,8 +287,8 @@ export async function GET() {
       // Compute IPP: difference between first parto and dateOfBirth of bovine
       const partoWithBirth = await db.select({ bovineEarTag: reproductiveEvent.bovineEarTag, partoDate: reproductiveEvent.date, dateOfBirth: bovine.dateOfBirth })
         .from(reproductiveEvent)
-        .leftJoin(bovine, and(eq(reproductiveEvent.bovineEarTag, bovine.earTag), eq(reproductiveEvent.bovineUserId, bovine.userId)))
-        .where(and(eq(reproductiveEvent.bovineUserId, userId), eq(reproductiveEvent.eventType, 'parto')))
+        .innerJoin(bovine, and(eq(reproductiveEvent.bovineEarTag, bovine.earTag), eq(reproductiveEvent.bovineUserId, bovine.userId)))
+        .where(and(eq(reproductiveEvent.bovineUserId, userId), eq(reproductiveEvent.eventType, 'parto'), eq(bovine.status, 'ativo')))
         .orderBy(reproductiveEvent.bovineEarTag, reproductiveEvent.date);
 
       const firstPartosByEarTag: Record<string, { partoDate: Date; dateOfBirth?: Date | null }> = {};

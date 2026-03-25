@@ -16,10 +16,10 @@ import {
 import { DashboardPages } from '@/app/dashboard/layout'
 
 const menuItems = [
-  { id: 'default', label: 'Dashboard', icon: Home },
+  { id: 'default', label: 'Relatórios', icon: Home },
   { id: 'rebanho', label: 'Rebanho', icon: Users },
-  { id: 'pesagens', label: 'Pesagens', icon: Weight },
   { id: 'cadastrar', label: 'Cadastrar Animal', icon: PlusCircle },
+  { id: 'pesagens', label: 'Pesagens', icon: Weight },
   { id: 'reproducao', label: 'Reprodução', icon: Users },
   { id: 'saidas', label: 'Saídas', icon: SquareX },
 ]
@@ -27,7 +27,7 @@ const menuItems = [
 export function DashboardSidebar({ selectedPage }: { selectedPage: DashboardPages }) {
 
   return (
-    <Sidebar className="pt-18" >
+    <Sidebar className="pt-15" >
       <SidebarContent>
         <SidebarGroup>
           <SidebarGroupLabel>Escrituração Zootécnica</SidebarGroupLabel>
@@ -38,7 +38,6 @@ export function DashboardSidebar({ selectedPage }: { selectedPage: DashboardPage
                   <SidebarMenuItem key={item.id} >
                     <SidebarMenuButton
                       asChild
-                      variant={selectedPage === item.id ? "selected" : "default"}
                     >
                       <Link href={`/dashboard?pagina=${item.id}`}>
                         <div className=" flex justify-start gap-2 align-middle items-center">

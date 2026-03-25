@@ -8,7 +8,53 @@ import { eq, count, and, or, ilike, desc } from 'drizzle-orm';
 import { bovineZodSchema } from '@/lib/models/bovine';
 
 type BovineSex = typeof bovineSexEnum.enumValues[number];
-type BovineStatus = typeof bovineStatusEnum.enumValues[number]; 
+type BovineStatus = typeof bovineStatusEnum.enumValues[number];
+type BovineClassification = 'bezerro' | 'novilha' | 'vaca';
+
+const BOVINE_CLASSIFICATIONS: Record<BovineClassification, { label: string; minMonths: number; maxMonths: number | null }> = {
+  bezerro: { label: 'Bezerro', minMonths: 0, maxMonths: 18 },
+  novilha: { label: 'Novilha', minMonths: 18, maxMonths: 36 },
+  vaca: { label: 'Vaca', minMonths: 36, maxMonths: null },
+};
+
+/**
+ * Calculate age in months between two dates
+ */
+function calculateAgeInMonths(dateOfBirth: Date | string | null | undefined): number | null {
+  if (!dateOfBirth) return null;
+  
+  const birthDate = typeof dateOfBirth === 'string' ? new Date(dateOfBirth) : dateOfBirth;
+  const today = new Date();
+  
+  let months = (today.getFullYear() - birthDate.getFullYear()) * 12;
+  months += today.getMonth() - birthDate.getMonth();
+  
+  return months >= 0 ? months : null;
+}
+
+/**
+ * Classify bovine by age in months
+ */
+function classifyBovineByAge(ageInMonths: number | null): BovineClassification | null {
+  if (ageInMonths === null) return null;
+  
+  if (ageInMonths < 18) return 'bezerro';
+  if (ageInMonths < 36) return 'novilha';
+  return 'vaca';
+}
+
+/**
+ * Check if bovine matches the requested classification
+ */
+function matchesClassification(ageInMonths: number | null, classification: BovineClassification): boolean {
+  if (ageInMonths === null) return false;
+  
+  const config = BOVINE_CLASSIFICATIONS[classification];
+  if (ageInMonths < config.minMonths) return false;
+  if (config.maxMonths !== null && ageInMonths >= config.maxMonths) return false;
+  
+  return true;
+} 
 
 export async function GET(request: NextRequest) {
   try {
@@ -20,6 +66,7 @@ export async function GET(request: NextRequest) {
     const search = searchParams.get('search');
     const status = searchParams.get('status');
     const sex = searchParams.get('sex');
+    const classification = searchParams.get('classification')?.toLowerCase();
 
     const conditions = [];
 
@@ -51,6 +98,12 @@ export async function GET(request: NextRequest) {
         { status: 400 }
       );
     }
+    if (classification && !Object.keys(BOVINE_CLASSIFICATIONS).includes(classification)) {
+      return NextResponse.json(
+        { error: `Invalid classification value. Must be one of: [${Object.keys(BOVINE_CLASSIFICATIONS).join(', ')}]` },
+        { status: 400 }
+      );
+    }
 
     if (search) {
       conditions.push(
@@ -73,24 +126,27 @@ export async function GET(request: NextRequest) {
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-    const [data, totalResult] = await Promise.all([
-      db
-        .select()
-        .from(bovine)
-        .where(whereClause)
-        .orderBy(desc(bovine.createdAt))
-        .limit(limit)
-        .offset(offset),
-      
-      db
-        .select({ value: count() })
-        .from(bovine)
-        .where(whereClause),
-    ]);
-    
-    const totalItems = totalResult[0].value;
-    const totalPages = Math.ceil(totalItems / limit);
+    // Fetch all matching data (without classification filter yet, to handle pagination correctly)
+    const allData = await db
+      .select()
+      .from(bovine)
+      .where(whereClause)
+      .orderBy(desc(bovine.createdAt));
 
+    // Apply classification filter if provided
+    let filteredData = allData;
+    if (classification) {
+      filteredData = allData.filter(b => {
+        const ageInMonths = calculateAgeInMonths(b.dateOfBirth);
+        return matchesClassification(ageInMonths, classification as BovineClassification);
+      });
+    }
+
+    // Apply pagination to filtered data
+    const data = filteredData.slice(offset, offset + limit);
+    const totalItems = filteredData.length;
+    const totalPages = Math.ceil(totalItems / limit);
+    
     const response = {
       data: data,
       pagination: {
