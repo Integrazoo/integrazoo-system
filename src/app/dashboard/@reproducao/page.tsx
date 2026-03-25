@@ -1,113 +1,206 @@
 "use client"
-import React, { useState, useEffect, useCallback } from 'react'
-import { Card, CardHeader, CardTitle, CardContent, CardAction } from '@/components/ui/card'
+
+import { useEffect, useState, useCallback, useMemo } from 'react'
+import {
+  SortingState,
+  flexRender,
+  getCoreRowModel,
+  getSortedRowModel,
+  useReactTable,
+} from '@tanstack/react-table'
+import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/table'
 import { Button } from '@/components/ui/button'
-import { Edit2, Trash2 } from 'lucide-react'
-import { Input } from '@/components/ui/input'
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
-import { AddReproductiveEventModal } from '@/components/reproductive-event/add-reproductive-event-modal'
-import { EditReproductiveEventModal } from '@/components/reproductive-event/edit-reproductive-event-modal'
-import { ReproductiveEvent } from '@/lib/models/reproductive_event'
-import ResultBadge from '@/components/reproductive-event/result-badge'
-import { useRouter } from 'next/navigation'
-import { format } from 'date-fns'
+import { toast } from 'sonner'
+import { MatrizRow } from '@/lib/models/bovine'
+import { Pagination } from '@/lib/models/pagination'
+import { buildColumns } from './_components/columns'
+import { TableSkeleton } from './_components/table-skeleton'
+import { ReproducaoToolbar } from './_components/reproducao-toolbar'
+import { MatrizEventsModal } from '@/components/reproductive-event/matriz-events-modal'
 
 export default function ReproductivePage() {
-  const [events, setEvents] = useState<ReproductiveEvent[]>([])
-  const [query, setQuery] = useState('')
-  const [selectedEvent, setSelectedEvent] = useState<ReproductiveEvent | null>(null)
-  const [isAddOpen, setIsAddOpen] = useState(false)
-  const [isEditOpen, setIsEditOpen] = useState(false)
-  const [isLoading, setIsLoading] = useState(false)
-  const router = useRouter()
+  const [matrizes, setMatrizes] = useState<MatrizRow[]>([])
+  const [pagination, setPagination] = useState<Pagination | null>(null)
+  const [isLoading, setIsLoading] = useState(true)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [searchTerm, setSearchTerm] = useState('')
+  const [sorting, setSorting] = useState<SortingState>([])
+  const [selectedMatriz, setSelectedMatriz] = useState<MatrizRow | null>(null)
+  const [isModalOpen, setIsModalOpen] = useState(false)
 
-  const fetchEvents = useCallback(async (q = '') => {
+  const fetchData = useCallback(async () => {
     setIsLoading(true)
     try {
-      const url = `/api/bovinos/reproductive-event?search=${encodeURIComponent(q)}&limit=100`
-      const res = await fetch(url)
+      const params = new URLSearchParams()
+      params.append('page', String(currentPage))
+      if (searchTerm) params.append('search', searchTerm)
+      const res = await fetch(`/api/bovinos/matrizes?${params.toString()}`)
+      if (!res.ok) throw new Error('Falha ao buscar matrizes')
       const json = await res.json()
-      setEvents(json.data || [])
-    } finally { setIsLoading(false) }
-  }, [])
+      setMatrizes(json.data)
+      setPagination(json.pagination)
+    } catch {
+      toast.error('Não foi possível carregar as matrizes.')
+    } finally {
+      setIsLoading(false)
+    }
+  }, [currentPage, searchTerm])
 
-  useEffect(() => { fetchEvents() }, [fetchEvents])
+  // Debounce search — reset to page 1
+  useEffect(() => {
+    const timer = setTimeout(() => setCurrentPage(1), 400)
+    return () => clearTimeout(timer)
+  }, [searchTerm])
 
   useEffect(() => {
-    const t = setTimeout(() => fetchEvents(query), 500)
-    return () => clearTimeout(t)
-  }, [query, fetchEvents])
+    fetchData()
+  }, [fetchData])
+
+  const columns = useMemo(
+    () =>
+      buildColumns((m) => {
+        setSelectedMatriz(m)
+        setIsModalOpen(true)
+      }),
+    [],
+  )
+
+  const table = useReactTable({
+    data: matrizes,
+    columns,
+    state: { sorting },
+    onSortingChange: setSorting,
+    getCoreRowModel: getCoreRowModel(),
+    getSortedRowModel: getSortedRowModel(),
+    manualPagination: true,
+    pageCount: pagination?.totalPages ?? -1,
+  })
 
   return (
-    <div className="w-full p-6 space-y-6">
-      <div className="flex flex-wrap gap-4 justify-between items-center mb-6">
-        <h1 className="text-3xl font-bold">Reprodução</h1>
+    <div className="w-full p-6 md:p-10 space-y-6">
+      <div className="flex items-center justify-between">
+        <h1 className="text-3xl font-bold tracking-tight">Reprodução</h1>
       </div>
-      <Card>
-        <CardHeader>
-          <div className="flex items-center justify-between w-full">
-            <CardTitle>Registros</CardTitle>
-            <CardAction>
-              <Button onClick={() => setIsAddOpen(true)}>Adicionar</Button>
-            </CardAction>
-          </div>
-        </CardHeader>
-        <CardContent>
-          <div className="flex gap-2 mb-4">
-            <Input placeholder="Buscar por brinco, touro, tipo..." value={query} onChange={(e) => setQuery(e.target.value)} />
-          </div>
-          <Table>
-            <TableHeader>
-              <TableRow>
-                <TableHead>Data</TableHead>
-                <TableHead>Tipo</TableHead>
-                <TableHead>Resultado</TableHead>
-                <TableHead>Descrição</TableHead>
-                <TableHead>Brinco</TableHead>
-                <TableHead>Touro</TableHead>
-                <TableHead className="text-right">Ações</TableHead>
+
+      <ReproducaoToolbar searchTerm={searchTerm} onSearchChange={setSearchTerm} />
+
+      <div className="rounded-md border overflow-hidden">
+        <Table>
+          <TableHeader>
+            {table.getHeaderGroups().map((headerGroup) => (
+              <TableRow
+                key={headerGroup.id}
+                className="bg-muted/40 hover:bg-muted/40"
+              >
+                {headerGroup.headers.map((header) => (
+                  <TableHead
+                    key={header.id}
+                    className="whitespace-nowrap font-semibold"
+                    style={{
+                      width:
+                        header.getSize() !== 150 ? header.getSize() : undefined,
+                    }}
+                  >
+                    {header.isPlaceholder
+                      ? null
+                      : flexRender(
+                          header.column.columnDef.header,
+                          header.getContext(),
+                        )}
+                  </TableHead>
+                ))}
               </TableRow>
-            </TableHeader>
-            <TableBody>
-              {events.length === 0 && !isLoading ? (
-                <>
-                  <TableRow>
-                    <TableCell colSpan={7} className="text-center text-muted-foreground py-6">Sem dados, adicione novos eventos.</TableCell>
-                  </TableRow>
-                </>
-              ) : (
-                events.map((ev) => (
-                <TableRow key={ev.id}>
-                  <TableCell>{format(new Date(ev.date), 'dd/MM/yyyy')}</TableCell>
-                  <TableCell>{ev.eventType}</TableCell>
-                  <TableCell><ResultBadge result={ev.result} /></TableCell>
-                  <TableCell>{ev.observation || 'N/A'}</TableCell>
-                  <TableCell>{ev.bovineEarTag}</TableCell>
-                  <TableCell>{ev.bullEarTag}</TableCell>
-                  <TableCell>
-                    <div className="flex items-center justify-end gap-2">
-                      <Button variant="ghost" size="icon" onClick={() => { setSelectedEvent(ev); setIsEditOpen(true) }} aria-label="Editar evento">
-                        <Edit2 className="h-4 w-4" />
-                      </Button>
-                      <Button variant="ghost" size="icon" onClick={async () => {
-                        if (!confirm('Deseja excluir este evento?')) return
-                        await fetch(`/api/bovinos/reproductive-event?id=${ev.id}`, { method: 'DELETE' })
-                        fetchEvents(query);
-                        router.refresh();
-                      }} aria-label="Excluir evento">
-                        <Trash2 className="h-4 w-4 text-red-500" />
-                      </Button>
-                    </div>
-                  </TableCell>
+            ))}
+          </TableHeader>
+
+          <TableBody>
+            {isLoading ? (
+              <TableSkeleton rows={8} cols={columns.length} />
+            ) : table.getRowModel().rows.length > 0 ? (
+              table.getRowModel().rows.map((row) => (
+                <TableRow
+                  key={row.id}
+                  className="transition-colors hover:bg-muted/50"
+                >
+                  {row.getVisibleCells().map((cell) => (
+                    <TableCell key={cell.id}>
+                      {flexRender(
+                        cell.column.columnDef.cell,
+                        cell.getContext(),
+                      )}
+                    </TableCell>
+                  ))}
                 </TableRow>
-                ))
-              )}
-            </TableBody>
-          </Table>
-        </CardContent>
-      </Card>
-      <AddReproductiveEventModal isOpen={isAddOpen} onClose={() => { setIsAddOpen(false) }} onEventAdded={() => { setIsAddOpen(false); fetchEvents(query); router.refresh() }} />
-      <EditReproductiveEventModal isOpen={isEditOpen} onClose={() => setIsEditOpen(false)} event={selectedEvent} onEventUpdated={() => { setIsEditOpen(false); fetchEvents(query); router.refresh() }} />
+              ))
+            ) : (
+              <TableRow>
+                <TableCell
+                  colSpan={columns.length}
+                  className="h-32 text-center text-muted-foreground"
+                >
+                  Nenhuma matriz encontrada. Matrizes são fêmeas ativas com 36+
+                  meses de vida.
+                </TableCell>
+              </TableRow>
+            )}
+          </TableBody>
+        </Table>
+      </div>
+
+      {pagination && pagination.totalPages > 1 && (
+        <div className="flex items-center justify-between pt-2">
+          <p className="text-sm text-muted-foreground">
+            Página{' '}
+            <span className="font-medium text-foreground">
+              {pagination.currentPage}
+            </span>{' '}
+            de{' '}
+            <span className="font-medium text-foreground">
+              {pagination.totalPages}
+            </span>{' '}
+            ·{' '}
+            <span className="font-medium text-foreground">
+              {pagination.totalItems}
+            </span>{' '}
+            itens
+          </p>
+          <div className="flex gap-2">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage((p) => p - 1)}
+              disabled={!pagination.hasPreviousPage}
+              aria-label="Página anterior"
+            >
+              Anterior
+            </Button>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setCurrentPage((p) => p + 1)}
+              disabled={!pagination.hasNextPage}
+              aria-label="Próxima página"
+            >
+              Próximo
+            </Button>
+          </div>
+        </div>
+      )}
+
+      <MatrizEventsModal
+        isOpen={isModalOpen}
+        onClose={() => setIsModalOpen(false)}
+        matriz={selectedMatriz}
+        onEventsChanged={fetchData}
+      />
     </div>
   )
 }
+

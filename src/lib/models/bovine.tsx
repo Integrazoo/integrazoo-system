@@ -85,3 +85,11 @@ export const bovineFormSchema = z.object({
 
 export type Bovine = z.infer<typeof bovineZodSchema>;
 export type BovineForm = z.infer<typeof bovineFormSchema>;
+
+export type MatrizRow = {
+  earTag: string
+  name: string | null
+  breed: string | null
+  dateOfBirth: string | null
+  eventCount: number
+}
