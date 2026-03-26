@@ -33,6 +33,7 @@
   --color-secondary: var(--secondary);
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
+  --color-primary-light: var(--primary-light);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -56,6 +57,7 @@
 
   --primary: oklch(0.503 0.106 156.63);
   --primary-foreground: oklch(1 0 0);
+  --primary-light: #DFF6EA;
 
   --secondary: #D97706;
   --secondary-foreground: oklch(1 0 0);
@@ -85,7 +87,7 @@
   --chart-4: oklch(0.828 0.189 84.429);
   --chart-5: oklch(0.769 0.188 70.08);
 
-  --sidebar: oklch(0.985 0 0);
+  --sidebar: #EFFBF5;
   --sidebar-background: oklch(1 0 0);
   --sidebar-foreground: oklch(0.3163 0.035 259.38);
   --sidebar-primary: oklch(0.503 0.106 156.63);
