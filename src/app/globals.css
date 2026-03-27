@@ -55,11 +55,11 @@
   --popover: oklch(1 0 0);
   --popover-foreground: oklch(0.3163 0.035 259.38);
 
-  --primary: oklch(0.503 0.106 156.63);
+  --primary: #008754;
   --primary-foreground: oklch(1 0 0);
   --primary-light: #DFF6EA;
 
-  --secondary: #D97706;
+  --secondary: #f1b42f;
   --secondary-foreground: oklch(1 0 0);
 
   --muted: oklch(0.9639 0.019 257.5);
