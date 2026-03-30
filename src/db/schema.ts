@@ -8,10 +8,13 @@ export const reproductionEnum = pgEnum('reproduction', ['monta', 'inseminação 
 export const eventTypeEnum = pgEnum('event_type', ['inseminação', 'monta', 'diagnóstico de gestação', 'parto']);
 export const reproductiveResultEnum = pgEnum('reproductive_result', ['positiva', 'negativa', 'normal', 'cesarea', 'inconclusiva', 'na']);
 
+export const userRoleEnum = pgEnum('user_role', ['USER', 'ADMIN']);
+
 export const user = pgTable("user", {
   id: text("id").primaryKey(),
   name: text("name").notNull(),
   email: text("email").notNull().unique(),
+  role: userRoleEnum("role").default('USER').notNull(),
   emailVerified: boolean("email_verified").default(false).notNull(),
   image: text("image"),
   createdAt: timestamp("created_at").defaultNow().notNull(),
