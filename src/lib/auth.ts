@@ -9,21 +9,37 @@ export const auth = betterAuth({
     emailAndPassword: {
         enabled: true,
     },
+    user: {
+        additionalFields: {
+            role: {
+                type: "string",
+                required: true,
+                defaultValue: "USER",
+            },
+        },
+    },
 });
 
 export const ROLE_USER = "USER" as const;
 export const ROLE_ADMIN = "ADMIN" as const;
 
-export const isAdmin = (session: any): boolean => {
-  return !!session?.user?.role && session.user.role === ROLE_ADMIN;
+type Session = typeof auth.$Infer.Session;
+
+class HttpError extends Error {
+    status: number;
+    constructor(message: string, status: number) {
+        super(message);
+        this.status = status;
+    }
+}
+
+export const isAdmin = (session: Session): boolean => {
+    return session?.user?.role === ROLE_ADMIN;
 };
 
-export function requireAdmin(session: any) {
-  if (!isAdmin(session)) {
-    const error = new Error("Admin role required");
-    // attach status code for convenience
-    (error as any).status = 403;
-    throw error;
-  }
-  return session;
+export function requireAdmin(session: Session): Session {
+    if (!isAdmin(session)) {
+        throw new HttpError("Admin role required", 403);
+    }
+    return session;
 }

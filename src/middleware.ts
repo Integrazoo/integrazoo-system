@@ -1,20 +1,27 @@
 import { NextRequest, NextResponse } from "next/server";
-import { headers } from "next/headers";
-import { auth } from "@/lib/auth";
+import { auth, isAdmin } from "@/lib/auth";
+
+export const runtime = "nodejs";
 
 export async function middleware(request: NextRequest) {
     const session = await auth.api.getSession({
-        headers: await headers(),
+        headers: request.headers,
     });
 
     const { pathname } = request.nextUrl;
+
+    console.log(`[middleware] pathname=${pathname} session=${!!session} role=${session?.user?.role ?? "none"}`);
 
     if (session) {
         if (pathname.startsWith("/login") || pathname.startsWith("/signup")) {
             return NextResponse.redirect(new URL("/dashboard", request.url));
         }
-    } else if (!session) {
-        if (pathname.startsWith("/dashboard")) {
+        if (pathname.startsWith("/admin") && !isAdmin(session)) {
+            console.log(`[middleware] blocking /admin for user role="${session.user.role}"`);
+            return NextResponse.redirect(new URL("/dashboard", request.url));
+        }
+    } else {
+        if (pathname.startsWith("/dashboard") || pathname.startsWith("/admin")) {
             return NextResponse.redirect(new URL("/login", request.url));
         }
     }
@@ -23,6 +30,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-    runtime: "nodejs",
-    matcher: ["/dashboard/:path*", "/login", "/signup"],
+    matcher: ["/dashboard/:path*", "/admin/:path*", "/admin", "/login", "/signup"],
 };
