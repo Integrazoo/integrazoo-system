@@ -8,8 +8,8 @@ import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Calendar as CalendarIcon, PlusCircle, BarChart3, LineChart as LineChartIcon, Save, XCircle } from 'lucide-react';
-import { format } from 'date-fns';
+import { Calendar as CalendarIcon, PlusCircle, BarChart3, LineChart as LineChartIcon, Save, XCircle, TrendingUp, Scale, Hash } from 'lucide-react';
+import { format, differenceInDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
@@ -97,6 +97,18 @@ export default function WeighingHistoryBlock({ bovineData, initialWeighingData, 
 
   const recentWeighings = useMemo(() => {
     return [...weighings].reverse().slice(0, 5);
+  }, [weighings]);
+
+  const stats = useMemo(() => {
+    if (weighings.length < 2) return null;
+    const sorted = [...weighings].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    const first = sorted[0];
+    const last = sorted[sorted.length - 1];
+    const days = differenceInDays(new Date(last.date), new Date(first.date));
+    if (days === 0) return null;
+    const gmd = (Number(last.weightKG) - Number(first.weightKG)) / days;
+    const totalGain = Number(last.weightKG) - Number(first.weightKG);
+    return { gmd: gmd.toFixed(3), totalGain, count: weighings.length };
   }, [weighings]);
 
   return (
@@ -189,6 +201,29 @@ export default function WeighingHistoryBlock({ bovineData, initialWeighingData, 
       </CardHeader>
 
       <CardContent className="space-y-6">
+        {stats && (
+          <div className="grid grid-cols-3 gap-3 rounded-xl bg-muted/40 border p-4">
+            <div className="space-y-0.5">
+              <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                <TrendingUp className="h-3.5 w-3.5" /> GMD
+              </p>
+              <p className="text-lg font-bold">{stats.gmd} <span className="text-sm font-normal text-muted-foreground">kg/dia</span></p>
+            </div>
+            <div className="space-y-0.5">
+              <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                <Scale className="h-3.5 w-3.5" /> Ganho Total
+              </p>
+              <p className="text-lg font-bold">{stats.totalGain > 0 ? '+' : ''}{stats.totalGain} <span className="text-sm font-normal text-muted-foreground">kg</span></p>
+            </div>
+            <div className="space-y-0.5">
+              <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
+                <Hash className="h-3.5 w-3.5" /> Pesagens
+              </p>
+              <p className="text-lg font-bold">{stats.count}</p>
+            </div>
+          </div>
+        )}
+
         {weighings.length > 1 ? (
           <div>
             <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">

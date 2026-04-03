@@ -10,18 +10,26 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@
 import { Textarea } from '@/components/ui/textarea';
 import { 
     Edit, Save, XCircle, Tag, User, VenusAndMars, Activity, 
-    Milk, Beef, Info, Pencil, Dna 
+    Info, Pencil, Dna, Loader2
 } from 'lucide-react';
 import { SexBadge, StatusBadge } from './bovine_badges';
 import { Bovine } from '@/lib/models/bovine';
 
-export default function BasicInfoBlock({ initialData, onSave }: { initialData: Bovine, onSave: (data: Partial<Bovine>) => void }) {
+export default function BasicInfoBlock({ initialData, onSave }: { initialData: Bovine, onSave: (data: Partial<Bovine>) => Promise<void> }) {
     const [isEditing, setIsEditing] = useState(false);
+    const [saving, setSaving] = useState(false);
     const [formData, setFormData] = useState(initialData);
 
     const handleSave = async () => {
-        onSave(formData);
-        setIsEditing(false);
+        setSaving(true);
+        try {
+            await onSave(formData);
+            setIsEditing(false);
+        } catch {
+            // error feedback handled by parent via toast
+        } finally {
+            setSaving(false);
+        }
     };
     
     const handleCancel = () => {
@@ -103,10 +111,11 @@ export default function BasicInfoBlock({ initialData, onSave }: { initialData: B
                     <CardDescription>Modifique os dados e clique em salvar.</CardDescription>
                 </div>
                 <div className="flex gap-2">
-                    <Button onClick={handleSave} className="bg-green-600 hover:bg-green-700">
-                        <Save className="h-4 w-4 mr-2" /> Salvar
+                    <Button onClick={handleSave} disabled={saving} className="bg-green-600 hover:bg-green-700">
+                        {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+                        {saving ? 'Salvando…' : 'Salvar'}
                     </Button>
-                    <Button variant="ghost" onClick={handleCancel}>
+                    <Button variant="ghost" onClick={handleCancel} disabled={saving}>
                         <XCircle className="h-4 w-4 mr-2" /> Cancelar
                     </Button>
                 </div>

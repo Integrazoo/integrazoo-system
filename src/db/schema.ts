@@ -7,6 +7,7 @@ export const disposalReasonEnum = pgEnum('disposal_reason', ['venda', 'finalizad
 export const reproductionEnum = pgEnum('reproduction', ['monta', 'inseminação artificial']);
 export const eventTypeEnum = pgEnum('event_type', ['inseminação', 'monta', 'diagnóstico de gestação', 'parto']);
 export const reproductiveResultEnum = pgEnum('reproductive_result', ['positiva', 'negativa', 'normal', 'cesarea', 'inconclusiva', 'na']);
+export const healthEventTypeEnum = pgEnum('health_event_type', ['vacinação', 'vermifugação', 'tratamento', 'exame', 'consulta veterinária', 'outro']);
 
 export const userRoleEnum = pgEnum('user_role', ['USER', 'ADMIN']);
 
@@ -177,6 +178,32 @@ export const reproductiveEvent = pgTable("reproductive_event", {
   bovineUserId: text("bovine_user_id").notNull(),
   observation: text('observation'),
 
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
+}, (table) => {
+  return [
+    foreignKey({
+      columns: [table.bovineEarTag, table.bovineUserId],
+      foreignColumns: [bovine.earTag, bovine.userId]
+    }).onDelete("cascade"),
+  ];
+});
+
+export const healthEvent = pgTable("health_event", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  date: timestamp("date").defaultNow().notNull(),
+  eventType: healthEventTypeEnum().notNull(),
+  productName: text("product_name"),
+  dose: text("dose"),
+  batchNumber: text("batch_number"),
+  withdrawalDays: integer("withdrawal_days"),
+  nextDueDate: timestamp("next_due_date"),
+  observation: text("observation"),
+  bovineEarTag: text("bovine_ear_tag").notNull(),
+  bovineUserId: text("bovine_user_id").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
     .defaultNow()

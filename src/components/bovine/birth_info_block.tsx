@@ -1,28 +1,50 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, useMemo } from 'react';
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { Calendar as CalendarIcon, Edit, Save, XCircle, Baby, Weight } from 'lucide-react';
-import { format } from 'date-fns';
+import { Calendar as CalendarIcon, Edit, Save, XCircle, Baby, Weight, Loader2 } from 'lucide-react';
+import { format, differenceInDays, differenceInMonths } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils'; 
 import { Bovine } from '@/lib/models/bovine';
 
+function computeAge(dob: Date | undefined | null): string | null {
+    if (!dob) return null;
+    const now = new Date();
+    const totalMonths = differenceInMonths(now, dob);
+    const years = Math.floor(totalMonths / 12);
+    const months = totalMonths % 12;
+    if (years === 0 && months === 0) {
+        const days = differenceInDays(now, dob);
+        return `${days} dia${days !== 1 ? 's' : ''}`;
+    }
+    if (years === 0) return `${months} mês${months !== 1 ? 'es' : ''}`;
+    if (months === 0) return `${years} ano${years !== 1 ? 's' : ''}`;
+    return `${years}a ${months}m`;
+}
 
-export default function BirthInfoBlock({ initialData, onSave }: { initialData: Bovine, onSave: (data: Partial<Bovine>) => void }) {
+export default function BirthInfoBlock({ initialData, onSave }: { initialData: Bovine, onSave: (data: Partial<Bovine>) => Promise<void> }) {
     const [isEditing, setIsEditing] = useState(false);
+    const [saving, setSaving] = useState(false);
     const [formData, setFormData] = useState(initialData);
 
-    console.log("Initial Data no BirthInfoBlock:", initialData);
+    const age = useMemo(() => computeAge(initialData.dateOfBirth), [initialData.dateOfBirth]);
+
     const handleSave = async () => {
-        console.log("Salvando Informações de Nascimento:", formData);
-        onSave(formData);
-        setIsEditing(false);
+        setSaving(true);
+        try {
+            await onSave(formData);
+            setIsEditing(false);
+        } catch {
+            // error feedback handled by parent via toast
+        } finally {
+            setSaving(false);
+        }
     };
 
     const handleCancel = () => {
@@ -54,9 +76,12 @@ export default function BirthInfoBlock({ initialData, onSave }: { initialData: B
                         </p>
                         <p className="text-base font-semibold">
                             {initialData.dateOfBirth 
-                                ? format(new Date(initialData.dateOfBirth), "dd 'de' MMMM 'de' yyyy", { locale: ptBR, }) 
+                                ? format(new Date(initialData.dateOfBirth), "dd 'de' MMMM 'de' yyyy", { locale: ptBR }) 
                                 : 'Não informado'}
                         </p>
+                        {age && (
+                            <p className="text-sm text-emerald-600 font-medium">{age}</p>
+                        )}
                     </div>
                     
                     <div className="space-y-1">
@@ -84,10 +109,11 @@ export default function BirthInfoBlock({ initialData, onSave }: { initialData: B
                     <CardDescription>Modifique os dados e clique em salvar.</CardDescription>
                 </div>
                 <div className="flex gap-2">
-                    <Button onClick={handleSave} className="bg-green-600 hover:bg-green-700">
-                        <Save className="h-4 w-4 mr-2" /> Salvar
+                    <Button onClick={handleSave} disabled={saving} className="bg-green-600 hover:bg-green-700">
+                        {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+                        {saving ? 'Salvando…' : 'Salvar'}
                     </Button>
-                    <Button variant="ghost" onClick={handleCancel}>
+                    <Button variant="ghost" onClick={handleCancel} disabled={saving}>
                         <XCircle className="h-4 w-4 mr-2" /> Cancelar
                     </Button>
                 </div>

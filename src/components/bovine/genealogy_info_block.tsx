@@ -7,18 +7,24 @@ import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { Edit, Save, XCircle, GitBranch, Mars, Venus, User, Tag, Dna } from 'lucide-react';
+import { Edit, Save, XCircle, GitBranch, Mars, Venus, User, Tag, Dna, Loader2 } from 'lucide-react';
 import { Bovine } from '@/lib/models/bovine';
 
-export default function GenealogyBlock({ initialData, onSave }: { initialData: Bovine, onSave: (data: Partial<Bovine>) => void }) {
+export default function GenealogyBlock({ initialData, onSave }: { initialData: Bovine, onSave: (data: Partial<Bovine>) => Promise<void> }) {
     const [isEditing, setIsEditing] = useState(false);
+    const [saving, setSaving] = useState(false);
     const [formData, setFormData] = useState(initialData);
 
     const handleSave = async () => {
-        console.log("Salvando Genealogia:", formData);
-        // TODO: Implementar a chamada da API aqui
-        onSave(formData);
-        setIsEditing(false);
+        setSaving(true);
+        try {
+            await onSave(formData);
+            setIsEditing(false);
+        } catch {
+            // error feedback handled by parent via toast
+        } finally {
+            setSaving(false);
+        }
     };
 
     const handleCancel = () => {
@@ -97,10 +103,11 @@ export default function GenealogyBlock({ initialData, onSave }: { initialData: B
                     <CardDescription>Modifique os dados e clique em salvar.</CardDescription>
                 </div>
                 <div className="flex gap-2">
-                    <Button onClick={handleSave} className="bg-green-600 hover:bg-green-700">
-                        <Save className="h-4 w-4 mr-2" /> Salvar
+                    <Button onClick={handleSave} disabled={saving} className="bg-green-600 hover:bg-green-700">
+                        {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
+                        {saving ? 'Salvando…' : 'Salvar'}
                     </Button>
-                    <Button variant="ghost" onClick={handleCancel}>
+                    <Button variant="ghost" onClick={handleCancel} disabled={saving}>
                         <XCircle className="h-4 w-4 mr-2" /> Cancelar
                     </Button>
                 </div>
