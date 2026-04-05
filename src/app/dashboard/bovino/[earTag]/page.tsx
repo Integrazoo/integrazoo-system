@@ -19,8 +19,10 @@ import { SexBadge, StatusBadge } from '@/components/bovine/bovine_badges';
 import { paginatedWeighingResponseSchema, Weighing, weighingZodSchema } from '@/lib/models/wheaning';
 import { Bovine, bovineZodSchema } from '@/lib/models/bovine';
 
-import { CalendarDays, Weight, TrendingUp, Tag, Info, GitBranch, BarChart3, Heart, ShieldCheck } from 'lucide-react';
+import { CalendarDays, Weight, TrendingUp, Tag, Info, GitBranch, BarChart3, Heart, ShieldCheck, Clock } from 'lucide-react';
 import HealthEventsBlock from '@/components/health/health-events-block';
+import TimelineBlock from '@/components/bovine/timeline-block';
+import { ExportPDFButton } from '@/components/bovine/export-pdf-button';
 
 // ─── Pure-frontend helpers ────────────────────────────────────────────────────
 
@@ -157,7 +159,7 @@ export default function BovineDetailPage() {
             <Card className="mb-8 overflow-hidden border-0 bg-gradient-to-br from-emerald-50 to-white dark:from-emerald-950/30 dark:to-background shadow-md">
                 <CardContent className="p-6">
                     <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-3">
-                        <div>
+                        <div className="flex-1 min-w-0">
                             <h1 className="text-3xl font-bold tracking-tight">
                                 {bovine.name || `Bovino ${bovine.earTag}`}
                             </h1>
@@ -169,11 +171,18 @@ export default function BovineDetailPage() {
                                 <StatusBadge status={bovine.status} />
                             </div>
                         </div>
-                        {bovine.breed && (
-                            <Badge variant="secondary" className="text-sm self-start shrink-0">
-                                {bovine.breed}
-                            </Badge>
-                        )}
+                        <div className="flex flex-row h-full gap-2 justify-center items-center">
+                            {bovine.breed && (
+                                <Badge variant="secondary" className="text-sm">
+                                    {bovine.breed}
+                                </Badge>
+                            )}
+                            <ExportPDFButton
+                                bovine={bovine}
+                                weighings={weighings ?? []}
+                                reproStats={reproStats}
+                            />
+                        </div>
                     </div>
 
                     {/* ── Metric Strip ──────────────────────────────────────── */}
@@ -206,7 +215,7 @@ export default function BovineDetailPage() {
 
             {/* ── Tabbed Sections ───────────────────────────────────────────── */}
             <Tabs defaultValue="identificacao" className="space-y-6">
-                <TabsList className={`grid w-full !h-full pb-1 ${isFemale ? 'grid-cols-5' : 'grid-cols-4'}`}>
+                <TabsList className={`grid w-full !h-full pb-1 ${isFemale ? 'grid-cols-6' : 'grid-cols-5'}`}>
                     <TabsTrigger value="identificacao" className="flex items-center gap-1.5 py-2.5 text-sm">
                         <Info className="h-3.5 w-3.5 hidden sm:inline" />
                         Identificação
@@ -222,6 +231,10 @@ export default function BovineDetailPage() {
                     <TabsTrigger value="sanidade" className="flex items-center gap-1.5 py-2.5 text-sm">
                         <ShieldCheck className="h-3.5 w-3.5 hidden sm:inline" />
                         Sanidade
+                    </TabsTrigger>
+                    <TabsTrigger value="timeline" className="flex items-center gap-1.5 py-2.5 text-sm">
+                        <Clock className="h-3.5 w-3.5 hidden sm:inline" />
+                        Histórico
                     </TabsTrigger>
                     {isFemale && (
                         <TabsTrigger value="reproducao" className="flex items-center gap-1.5 py-2.5 text-sm">
@@ -250,6 +263,10 @@ export default function BovineDetailPage() {
 
                 <TabsContent value="sanidade" className="mt-0">
                     <HealthEventsBlock bovineEarTag={earTag} />
+                </TabsContent>
+
+                <TabsContent value="timeline" className="mt-0">
+                    <TimelineBlock bovineEarTag={earTag} />
                 </TabsContent>
 
                 {isFemale && (

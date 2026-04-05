@@ -85,11 +85,20 @@ export default function ReproductivePage() {
 
   return (
     <div className="w-full p-6 md:p-10 space-y-6">
-      <div className="flex items-center justify-between">
-        <h1 className="text-3xl font-bold tracking-tight">Reprodução</h1>
+      <div className="flex items-start justify-between">
+        <div>
+          <h1 className="text-2xl font-bold tracking-tight">Reprodução</h1>
+          <p className="text-sm text-muted-foreground mt-1">
+            Gerencie eventos reprodutivos das matrizes do rebanho.
+          </p>
+        </div>
       </div>
 
-      <ReproducaoToolbar searchTerm={searchTerm} onSearchChange={setSearchTerm} />
+      <ReproducaoToolbar
+        searchTerm={searchTerm}
+        onSearchChange={setSearchTerm}
+        totalCount={pagination?.totalItems}
+      />
 
       <div className="rounded-md border overflow-hidden">
         <Table>
@@ -127,7 +136,11 @@ export default function ReproductivePage() {
               table.getRowModel().rows.map((row) => (
                 <TableRow
                   key={row.id}
-                  className="transition-colors hover:bg-muted/50"
+                  className="transition-colors hover:bg-muted/50 cursor-pointer"
+                  onClick={() => {
+                    setSelectedMatriz(row.original)
+                    setIsModalOpen(true)
+                  }}
                 >
                   {row.getVisibleCells().map((cell) => (
                     <TableCell key={cell.id}>
@@ -143,10 +156,15 @@ export default function ReproductivePage() {
               <TableRow>
                 <TableCell
                   colSpan={columns.length}
-                  className="h-32 text-center text-muted-foreground"
+                  className="h-40 text-center"
                 >
-                  Nenhuma matriz encontrada. Matrizes são fêmeas ativas com 36+
-                  meses de vida.
+                  <div className="flex flex-col items-center gap-2 text-muted-foreground">
+                    <span className="text-3xl select-none">🐄</span>
+                    <p className="text-sm font-medium">Nenhuma matriz encontrada</p>
+                    <p className="text-xs max-w-[280px]">
+                      Matrizes são fêmeas ativas com 36+ meses de vida.
+                    </p>
+                  </div>
                 </TableCell>
               </TableRow>
             )}

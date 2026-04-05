@@ -1,7 +1,7 @@
 'use client'
 
 import { ColumnDef } from '@tanstack/react-table'
-import { ArrowUp, ArrowDown, ArrowUpDown, Eye } from 'lucide-react'
+import { ArrowUp, ArrowDown, ArrowUpDown, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@/components/ui/badge'
 import { MatrizRow } from '@/lib/models/bovine'
@@ -132,22 +132,22 @@ export function buildColumns(
     },
     {
       id: 'actions',
-      header: () => <span className="sr-only">Ações</span>,
+      header: () => null,
       enableSorting: false,
+      size: 40,
       cell: ({ row }) => (
-        <div className="flex justify-center">
+        <div className="flex justify-end">
           <Button
-            variant="outline"
-            size="sm"
-            className="gap-1.5"
+            variant="ghost"
+            size="icon"
+            className="h-8 w-8 text-muted-foreground hover:text-foreground"
             onClick={(e) => {
               e.stopPropagation()
               onOpenModal(row.original)
             }}
             aria-label={`Ver eventos de ${row.original.earTag}`}
           >
-            <Eye className="h-4 w-4" />
-            Ver Eventos
+            <ChevronRight className="h-4 w-4" />
           </Button>
         </div>
       ),
