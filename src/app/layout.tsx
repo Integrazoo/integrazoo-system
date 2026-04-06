@@ -22,6 +22,7 @@ export default function RootLayout({
 }>) {
   return (
     <html lang="en" className="">
+      <meta name="google-site-verification" content="76WNlZ9X0zzIWObbpNzGVnFmTJ0PEx0O2AX0pJsh0MU" />
       <body className={`${inter.variable} antialiased h-svh`}>
         <Header></Header>
         <main className="flex justify-center align-middle pt-16  h-full">
