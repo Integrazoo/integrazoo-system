@@ -9,7 +9,6 @@ import {
   Heart,
   ShieldCheck,
   LogOut,
-  ChevronRight,
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
@@ -86,11 +85,11 @@ function MetadataChips({ category, metadata }: { category: TimelineEventCategory
   if (chips.length === 0) return null;
 
   return (
-    <div className="mt-2 flex flex-wrap gap-1.5">
+    <div className="mt-2.5 flex flex-wrap gap-1.5">
       {chips.map((c) => (
         <span
           key={c.label}
-          className="inline-flex items-center gap-1 rounded-full border px-2 py-0.5 text-xs text-muted-foreground"
+          className="inline-flex items-center gap-1 rounded-md bg-muted px-2 py-0.5 text-xs text-muted-foreground"
         >
           <span className="font-medium text-foreground/80">{c.label}:</span>
           {c.value}
@@ -120,27 +119,42 @@ function TimelineRow({ event, isLast }: { event: TimelineEvent; isLast: boolean 
 
       {/* Center – connector */}
       <div className="flex flex-col items-center">
-        <div className={`flex items-center justify-center w-8 h-8 rounded-full shadow-sm ring-2 ring-background ${cfg.dotColor}`}>
-          <Icon className="h-4 w-4 text-white" />
+        <div
+          className={`flex items-center justify-center w-6 h-6 rounded-full ring-4 ring-background ${cfg.dotColor}`}
+        >
+          <Icon className="h-3 w-3 text-white" />
         </div>
-        {!isLast && <div className="w-0.5 flex-1 mt-1 bg-border min-h-6" />}
+        {!isLast && (
+          <div className="w-px flex-1 mt-1 bg-border min-h-8" />
+        )}
       </div>
 
       {/* Right – content card */}
-      <div className="flex-1 pb-8">
-        <div className="rounded-xl border bg-card shadow-sm p-3.5">
+      <div className="flex-1 pb-7">
+        <div className="rounded-lg border bg-card p-3.5 transition-colors duration-200 hover:border-primary/40">
           <div className="flex items-center justify-between gap-2 flex-wrap">
-            <span className="font-semibold text-sm leading-tight">{event.title}</span>
-            <Badge variant="outline" className={`text-[11px] ${cfg.badgeClass}`}>
-              {event.category === 'birth' ? 'Nascimento'
-                : event.category === 'weighing' ? 'Pesagem'
-                : event.category === 'reproductive' ? 'Reprodução'
-                : event.category === 'health' ? 'Sanidade'
-                : 'Saída'}
+            <span className="font-semibold text-sm leading-tight text-foreground">
+              {event.title}
+            </span>
+            <Badge
+              variant="outline"
+              className={`text-[10px] px-2 py-0.5 font-medium ${cfg.badgeClass}`}
+            >
+              {event.category === 'birth'
+                ? 'Nascimento'
+                : event.category === 'weighing'
+                  ? 'Pesagem'
+                  : event.category === 'reproductive'
+                    ? 'Reprodução'
+                    : event.category === 'health'
+                      ? 'Sanidade'
+                      : 'Saída'}
             </Badge>
           </div>
           {event.description && (
-            <p className="mt-1 text-sm text-muted-foreground">{event.description}</p>
+            <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
+              {event.description}
+            </p>
           )}
           <MetadataChips category={event.category} metadata={event.metadata} />
         </div>
@@ -153,14 +167,14 @@ function TimelineRow({ event, isLast }: { event: TimelineEvent; isLast: boolean 
 
 function YearDivider({ year }: { year: number }) {
   return (
-    <div className="flex items-center gap-3 my-2">
+    <div className="flex items-center gap-3 my-3">
       <div className="w-24 shrink-0" />
-      <div className="flex items-center gap-2">
-        <ChevronRight className="h-3.5 w-3.5 text-muted-foreground" />
-        <span className="text-xs font-bold text-muted-foreground tracking-widest uppercase">
-          {year}
-        </span>
-      </div>
+      <Badge
+        variant="outline"
+        className="bg-primary/10 text-primary border-primary/20 dark:bg-primary/15 text-[10px] font-bold tracking-widest uppercase px-2.5 py-0.5"
+      >
+        {year}
+      </Badge>
     </div>
   );
 }
@@ -188,11 +202,14 @@ export default function TimelineBlock({ bovineEarTag }: { bovineEarTag: string }
 
   if (loading) {
     return (
-      <div className="space-y-4 py-2">
+      <div className="space-y-6 py-2">
         {[0, 1, 2, 3].map((i) => (
           <div key={i} className="flex gap-4">
-            <Skeleton className="h-10 w-24 rounded-lg" />
-            <Skeleton className="h-10 w-10 rounded-full shrink-0" />
+            <div className="w-24 shrink-0 flex flex-col items-end gap-1 pt-1">
+              <Skeleton className="h-4 w-12 rounded" />
+              <Skeleton className="h-3 w-8 rounded" />
+            </div>
+            <Skeleton className="h-6 w-6 rounded-full shrink-0" />
             <Skeleton className="h-16 flex-1 rounded-xl" />
           </div>
         ))}
@@ -210,8 +227,18 @@ export default function TimelineBlock({ bovineEarTag }: { bovineEarTag: string }
 
   if (!events || events.length === 0) {
     return (
-      <div className="py-12 text-center text-sm text-muted-foreground">
-        Nenhum evento registrado para este animal.
+      <div className="flex flex-col items-center gap-3 py-12 text-center">
+        <div className="rounded-full bg-muted/50 p-4">
+          <Leaf className="h-8 w-8 text-muted-foreground/40" />
+        </div>
+        <div className="space-y-1">
+          <p className="text-sm font-medium text-muted-foreground">
+            Nenhum evento registrado
+          </p>
+          <p className="text-xs text-muted-foreground/70 max-w-xs">
+            Eventos aparecerão aqui conforme você registrar pesagens, sanidade e reprodução.
+          </p>
+        </div>
       </div>
     );
   }

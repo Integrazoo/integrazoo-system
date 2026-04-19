@@ -6,14 +6,13 @@ import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { Badge } from '@/components/ui/badge';
 import {
   Dialog,
   DialogContent,
@@ -33,7 +32,10 @@ import {
   AlertDialogTitle,
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table';
+import {
+  ResponsiveRecordList,
+  RecordListColumn,
+} from '@/components/ui/responsive-record-list';
 import {
   CalendarIcon,
   Edit2,
@@ -233,99 +235,145 @@ export default function HealthEventsBlock({ bovineEarTag }: HealthEventsBlockPro
 
   return (
     <>
-      <Card>
-        <CardHeader className="flex flex-row items-start justify-between">
-          <div>
-            <CardTitle className="flex items-center gap-2">
-              <ShieldCheck className="h-6 w-6 text-primary" />
-              Sanidade
-            </CardTitle>
-            <CardDescription>Vacinas, vermifugações, tratamentos e consultas veterinárias.</CardDescription>
-          </div>
-          <Button size="sm" className="flex items-center gap-1.5 shrink-0" onClick={openAdd}>
-            <Plus className="h-4 w-4" />
+      <Card className="overflow-hidden">
+        <CardHeader className="bg-muted/30 border-b flex flex-row items-center justify-between py-4 gap-3">
+          <CardTitle className="flex items-center gap-2 text-base">
+            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+              <ShieldCheck className="h-4 w-4" />
+            </div>
+            Sanidade
+          </CardTitle>
+          <Button size="sm" className="shrink-0" onClick={openAdd}>
+            <Plus className="h-4 w-4 mr-1.5" />
             Registrar
           </Button>
         </CardHeader>
 
-        <CardContent>
+        <CardContent className="pt-6">
           {isLoading ? (
             <div className="flex justify-center py-8">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
           ) : events.length === 0 ? (
-            <div className="flex flex-col items-center gap-2 py-10 text-center text-muted-foreground">
-              <ShieldCheck className="h-10 w-10 opacity-20" />
-              <p className="text-sm">Nenhum evento sanitário registrado.</p>
-              <Button variant="outline" size="sm" onClick={openAdd}>
-                <Plus className="h-3.5 w-3.5 mr-1" /> Adicionar primeiro
+            <div className="flex flex-col items-center gap-3 py-12 text-center">
+              <div className="rounded-full bg-muted/50 p-4">
+                <ShieldCheck className="h-8 w-8 text-muted-foreground/40" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-sm font-medium text-muted-foreground">
+                  Nenhum evento sanitário registrado
+                </p>
+                <p className="text-xs text-muted-foreground/70 max-w-xs">
+                  Registre vacinas, vermifugações, tratamentos e consultas veterinárias.
+                </p>
+              </div>
+              <Button variant="outline" size="sm" onClick={openAdd} className="mt-1">
+                <Plus className="h-3.5 w-3.5 mr-1.5" /> Registrar primeiro evento
               </Button>
             </div>
           ) : (
-            <div className="overflow-x-auto">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Data</TableHead>
-                    <TableHead>Tipo</TableHead>
-                    <TableHead>Produto</TableHead>
-                    <TableHead>Dose</TableHead>
-                    <TableHead>Próxima dose</TableHead>
-                    <TableHead className="text-right">Ações</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {events.map((ev) => (
-                    <TableRow key={ev.id}>
-                      <TableCell className="whitespace-nowrap text-sm">
-                        {format(new Date(ev.date), 'dd/MM/yyyy', { locale: ptBR })}
-                      </TableCell>
-                      <TableCell>
-                        <EventTypeBadge type={ev.eventType} />
-                      </TableCell>
-                      <TableCell className="text-sm">{ev.productName ?? '—'}</TableCell>
-                      <TableCell className="text-sm">{ev.dose ?? '—'}</TableCell>
-                      <TableCell className="text-sm whitespace-nowrap">
-                        {ev.nextDueDate
-                          ? format(new Date(ev.nextDueDate), 'dd/MM/yyyy', { locale: ptBR })
-                          : '—'}
-                      </TableCell>
-                      <TableCell className="text-right">
-                        <div className="flex items-center justify-end gap-1">
-                          <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => openEdit(ev)}>
-                            <Edit2 className="h-4 w-4" />
-                          </Button>
-                          <AlertDialog>
-                            <AlertDialogTrigger asChild>
-                              <Button variant="ghost" size="icon" className="h-8 w-8 text-destructive hover:text-destructive">
-                                <Trash2 className="h-4 w-4" />
-                              </Button>
-                            </AlertDialogTrigger>
-                            <AlertDialogContent>
-                              <AlertDialogHeader>
-                                <AlertDialogTitle>Excluir evento sanitário?</AlertDialogTitle>
-                                <AlertDialogDescription>
-                                  Esta ação não pode ser desfeita.
-                                </AlertDialogDescription>
-                              </AlertDialogHeader>
-                              <AlertDialogFooter>
-                                <AlertDialogCancel>Cancelar</AlertDialogCancel>
-                                <AlertDialogAction
-                                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                                  onClick={() => ev.id && handleDelete(ev.id)}
-                                >
-                                  Excluir
-                                </AlertDialogAction>
-                              </AlertDialogFooter>
-                            </AlertDialogContent>
-                          </AlertDialog>
-                        </div>
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </div>
+            <ResponsiveRecordList
+              columns={[
+                {
+                  key: 'date',
+                  label: 'Data',
+                  mobileVisible: true,
+                  renderCell: (ev: HealthEvent) => (
+                    <span className="whitespace-nowrap tabular-nums">
+                      {format(new Date(ev.date), 'dd/MM/yyyy', { locale: ptBR })}
+                    </span>
+                  ),
+                },
+                {
+                  key: 'eventType',
+                  label: 'Tipo',
+                  mobileVisible: true,
+                  renderCell: (ev: HealthEvent) => (
+                    <EventTypeBadge type={ev.eventType} />
+                  ),
+                },
+                {
+                  key: 'productName',
+                  label: 'Produto',
+                  mobileVisible: true,
+                  renderCell: (ev: HealthEvent) => (
+                    <span className="text-foreground/90">
+                      {ev.productName ?? '—'}
+                    </span>
+                  ),
+                },
+                {
+                  key: 'dose',
+                  label: 'Dose',
+                  mobileVisible: false,
+                  renderCell: (ev: HealthEvent) => (
+                    <span className="text-muted-foreground">
+                      {ev.dose ?? '—'}
+                    </span>
+                  ),
+                },
+                {
+                  key: 'nextDueDate',
+                  label: 'Próxima dose',
+                  mobileVisible: false,
+                  renderCell: (ev: HealthEvent) => (
+                    <span className="whitespace-nowrap tabular-nums text-muted-foreground">
+                      {ev.nextDueDate
+                        ? format(new Date(ev.nextDueDate), 'dd/MM/yyyy', {
+                            locale: ptBR,
+                          })
+                        : '—'}
+                    </span>
+                  ),
+                },
+              ] as RecordListColumn<HealthEvent>[]}
+              data={events}
+              keyExtractor={(ev) => ev.id ?? crypto.randomUUID()}
+              actions={(ev) => (
+                <>
+                  <Button
+                    variant="ghost"
+                    size="icon"
+                    className="h-8 w-8 text-muted-foreground hover:text-primary hover:bg-primary/10"
+                    onClick={() => openEdit(ev)}
+                    aria-label="Editar evento"
+                  >
+                    <Edit2 className="h-4 w-4" />
+                  </Button>
+                  <AlertDialog>
+                    <AlertDialogTrigger asChild>
+                      <Button
+                        variant="ghost"
+                        size="icon"
+                        className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                        aria-label="Excluir evento"
+                      >
+                        <Trash2 className="h-4 w-4" />
+                      </Button>
+                    </AlertDialogTrigger>
+                    <AlertDialogContent>
+                      <AlertDialogHeader>
+                        <AlertDialogTitle>
+                          Excluir evento sanitário?
+                        </AlertDialogTitle>
+                        <AlertDialogDescription>
+                          Esta ação não pode ser desfeita.
+                        </AlertDialogDescription>
+                      </AlertDialogHeader>
+                      <AlertDialogFooter>
+                        <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                        <AlertDialogAction
+                          className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                          onClick={() => ev.id && handleDelete(ev.id)}
+                        >
+                          Excluir
+                        </AlertDialogAction>
+                      </AlertDialogFooter>
+                    </AlertDialogContent>
+                  </AlertDialog>
+                </>
+              )}
+            />
           )}
         </CardContent>
       </Card>

@@ -1,156 +1,113 @@
 'use client';
 
-import { useState } from 'react';
-
-// --- IMPORTS DOS COMPONENTES SHADCN E ÍCONES ---
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Edit, Save, XCircle, GitBranch, Mars, Venus, User, Tag, Dna, Loader2 } from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { InlineEditableField } from '@/components/ui/inline-editable-field';
 import { Bovine } from '@/lib/models/bovine';
+import { GitBranch, Mars, Venus, Tag, User, Dna } from 'lucide-react';
 
-export default function GenealogyBlock({ initialData, onSave }: { initialData: Bovine, onSave: (data: Partial<Bovine>) => Promise<void> }) {
-    const [isEditing, setIsEditing] = useState(false);
-    const [saving, setSaving] = useState(false);
-    const [formData, setFormData] = useState(initialData);
+interface GenealogyBlockProps {
+  initialData: Bovine;
+  onSave: (data: Partial<Bovine>) => Promise<void>;
+}
 
-    const handleSave = async () => {
-        setSaving(true);
-        try {
-            await onSave(formData);
-            setIsEditing(false);
-        } catch {
-            // error feedback handled by parent via toast
-        } finally {
-            setSaving(false);
-        }
+export default function GenealogyBlock({
+  initialData,
+  onSave,
+}: GenealogyBlockProps) {
+  const handleFieldSave =
+    (field: keyof Bovine) => async (newValue: any) => {
+      await onSave({ [field]: newValue || undefined });
     };
 
-    const handleCancel = () => {
-        setFormData(initialData);
-        setIsEditing(false);
-    }
+  return (
+    <Card className="overflow-hidden">
+      <CardHeader className="bg-muted/30 border-b py-4">
+        <CardTitle className="flex items-center gap-2 text-base">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <GitBranch className="h-4 w-4" />
+          </div>
+          Genealogia
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="pt-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+          {/* ── Father ─────────────────────────── */}
+          <section
+            className="relative rounded-lg border bg-card p-5"
+            aria-labelledby="genealogy-father"
+          >
+            <header className="flex items-center gap-2 mb-5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-md border bg-muted/40 text-muted-foreground">
+                <Mars className="h-4 w-4" />
+              </div>
+              <h4
+                id="genealogy-father"
+                className="font-semibold text-xs uppercase tracking-wider text-muted-foreground"
+              >
+                Pai
+              </h4>
+            </header>
+            <div className="space-y-4">
+              <InlineEditableField
+                label="Brinco"
+                icon={<Tag className="h-3 w-3" />}
+                value={initialData.fatherEarTag ?? ''}
+                onSave={handleFieldSave('fatherEarTag')}
+              />
+              <InlineEditableField
+                label="Nome"
+                icon={<User className="h-3 w-3" />}
+                value={initialData.fatherName ?? ''}
+                onSave={handleFieldSave('fatherName')}
+              />
+              <InlineEditableField
+                label="Raça"
+                icon={<Dna className="h-3 w-3" />}
+                value={initialData.fatherBreed ?? ''}
+                onSave={handleFieldSave('fatherBreed')}
+              />
+            </div>
+          </section>
 
-    // MODO DE VISUALIZAÇÃO
-    if (!isEditing) {
-        return (
-            <Card className='mb-8'>
-                <CardHeader className="flex flex-row items-start justify-between">
-                    <div>
-                        <CardTitle className="flex items-center gap-2">
-                            <GitBranch className="h-6 w-6 text-primary" />
-                            Genealogia
-                        </CardTitle>
-                        <CardDescription>Informações sobre os pais do animal.</CardDescription>
-                    </div>
-                    <Button variant="outline" size="icon" onClick={() => setIsEditing(true)}>
-                        <Edit className="h-4 w-4" />
-                    </Button>
-                </CardHeader>
-                <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
-                    {/* Seção do Pai */}
-                    <div className="space-y-4">
-                        <h4 className="flex items-center gap-2 font-semibold text-lg text-primary">
-                            <Mars className="h-5 w-5" /> Pai
-                        </h4>
-                        <div className="space-y-1">
-                            <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><Tag className="h-4 w-4"/> Brinco</p>
-                            <p className="text-base font-semibold">{initialData.fatherEarTag || 'Não informado'}</p>
-                        </div>
-                        <div className="space-y-1">
-                            <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><User className="h-4 w-4"/> Nome</p>
-                            <p className="text-base font-semibold">{initialData.fatherName || 'Não informado'}</p>
-                        </div>
-                        <div className="space-y-1">
-                            <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><Dna className="h-4 w-4"/> Raça</p>
-                            <p className="text-base font-semibold">{initialData.fatherBreed || 'Não informado'}</p>
-                        </div>
-                    </div>
-
-                    {/* Seção da Mãe */}
-                    <div className="space-y-4">
-                        <h4 className="flex items-center gap-2 font-semibold text-lg text-pink-500">
-                            <Venus className="h-5 w-5" /> Mãe
-                        </h4>
-                         <div className="space-y-1">
-                            <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><Tag className="h-4 w-4"/> Brinco</p>
-                            <p className="text-base font-semibold">{initialData.motherEarTag || 'Não informado'}</p>
-                        </div>
-                        <div className="space-y-1">
-                            <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><User className="h-4 w-4"/> Nome</p>
-                            <p className="text-base font-semibold">{initialData.motherName || 'Não informado'}</p>
-                        </div>
-                        <div className="space-y-1">
-                            <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><Dna className="h-4 w-4"/> Raça</p>
-                            <p className="text-base font-semibold">{initialData.motherBreed || 'Não informado'}</p>
-                        </div>
-                    </div>
-                </CardContent>
-            </Card>
-        )
-    }
-
-    // MODO DE EDIÇÃO
-    return (
-        <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                    <CardTitle className="flex items-center gap-2">
-                        <Edit className="h-6 w-6 text-primary" />
-                        Editando Genealogia
-                    </CardTitle>
-                    <CardDescription>Modifique os dados e clique em salvar.</CardDescription>
-                </div>
-                <div className="flex gap-2">
-                    <Button onClick={handleSave} disabled={saving} className="bg-green-600 hover:bg-green-700">
-                        {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
-                        {saving ? 'Salvando…' : 'Salvar'}
-                    </Button>
-                    <Button variant="ghost" onClick={handleCancel} disabled={saving}>
-                        <XCircle className="h-4 w-4 mr-2" /> Cancelar
-                    </Button>
-                </div>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
-                {/* Formulário do Pai */}
-                <div className="space-y-4 rounded-lg border p-4">
-                    <h4 className="flex items-center gap-2 font-semibold text-lg text-primary">
-                        <Mars className="h-5 w-5" /> Pai
-                    </h4>
-                    <div className="space-y-2">
-                        <Label htmlFor="fatherEarTag">Brinco do Pai</Label>
-                        <Input id="fatherEarTag" value={formData.fatherEarTag || ''} onChange={e => setFormData({...formData, fatherEarTag: e.target.value})} />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="fatherName">Nome do Pai</Label>
-                        <Input id="fatherName" value={formData.fatherName || ''} onChange={e => setFormData({...formData, fatherName: e.target.value})} />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="fatherBreed">Raça do Pai</Label>
-                        <Input id="fatherBreed" value={formData.fatherBreed || ''} onChange={e => setFormData({...formData, fatherBreed: e.target.value})} />
-                    </div>
-                </div>
-
-                {/* Formulário da Mãe */}
-                <div className="space-y-4 rounded-lg border p-4">
-                    <h4 className="flex items-center gap-2 font-semibold text-lg text-pink-500">
-                        <Venus className="h-5 w-5" /> Mãe
-                    </h4>
-                    <div className="space-y-2">
-                        <Label htmlFor="motherEarTag">Brinco da Mãe</Label>
-                        <Input id="motherEarTag" value={formData.motherEarTag || ''} onChange={e => setFormData({...formData, motherEarTag: e.target.value})} />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="motherName">Nome da Mãe</Label>
-                        <Input id="motherName" value={formData.motherName || ''} onChange={e => setFormData({...formData, motherName: e.target.value})} />
-                    </div>
-                    <div className="space-y-2">
-                        <Label htmlFor="motherBreed">Raça da Mãe</Label>
-                        <Input id="motherBreed" value={formData.motherBreed || ''} onChange={e => setFormData({...formData, motherBreed: e.target.value})} />
-                    </div>
-                </div>
-            </CardContent>
-        </Card>
-    );
+          {/* ── Mother ─────────────────────────── */}
+          <section
+            className="relative rounded-lg border bg-card p-5"
+            aria-labelledby="genealogy-mother"
+          >
+            <header className="flex items-center gap-2 mb-5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-md border bg-muted/40 text-muted-foreground">
+                <Venus className="h-4 w-4" />
+              </div>
+              <h4
+                id="genealogy-mother"
+                className="font-semibold text-xs uppercase tracking-wider text-muted-foreground"
+              >
+                Mãe
+              </h4>
+            </header>
+            <div className="space-y-4">
+              <InlineEditableField
+                label="Brinco"
+                icon={<Tag className="h-3 w-3" />}
+                value={initialData.motherEarTag ?? ''}
+                onSave={handleFieldSave('motherEarTag')}
+              />
+              <InlineEditableField
+                label="Nome"
+                icon={<User className="h-3 w-3" />}
+                value={initialData.motherName ?? ''}
+                onSave={handleFieldSave('motherName')}
+              />
+              <InlineEditableField
+                label="Raça"
+                icon={<Dna className="h-3 w-3" />}
+                value={initialData.motherBreed ?? ''}
+                onSave={handleFieldSave('motherBreed')}
+              />
+            </div>
+          </section>
+        </div>
+      </CardContent>
+    </Card>
+  );
 }

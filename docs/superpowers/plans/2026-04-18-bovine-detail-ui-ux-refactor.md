@@ -15,7 +15,7 @@
 **Files:**
 - Create: `src/lib/utils/bovine-calculations.ts`
 
-- [ ] **Step 1: Create the utility file**
+- [x] **Step 1: Create the utility file**
 
 ```ts
 import { differenceInDays, differenceInMonths } from 'date-fns';
@@ -68,7 +68,7 @@ git commit -m "feat: extract computeAge and computeGMD into shared utility"
 **Files:**
 - Create: `src/components/ui/inline-editable-field.tsx`
 
-- [ ] **Step 1: Create the InlineEditableField component**
+- [x] **Step 1: Create the InlineEditableField component**
 
 This component renders a field label + value in view mode. On click, it transforms into an inline input. Supports types: `text`, `number`, `select`, `date`, `textarea`. Auto-saves on blur/Enter, cancels on Escape.
 
@@ -392,7 +392,7 @@ git commit -m "feat: add InlineEditableField component for inline editing UX"
 **Files:**
 - Create: `src/components/ui/responsive-record-list.tsx`
 
-- [ ] **Step 1: Create the ResponsiveRecordList component**
+- [x] **Step 1: Create the ResponsiveRecordList component**
 
 Renders a table on `md+` screens and a card list on mobile. Accepts column config and data array.
 
@@ -526,7 +526,7 @@ git commit -m "feat: add ResponsiveRecordList component for mobile-friendly tabl
 **Files:**
 - Modify: `src/components/bovine/basic_info_block.tsx`
 
-- [ ] **Step 1: Rewrite BasicInfoBlock using InlineEditableField**
+- [x] **Step 1: Rewrite BasicInfoBlock using InlineEditableField**
 
 Replace the entire file content with:
 
@@ -648,7 +648,7 @@ git commit -m "refactor: BasicInfoBlock to use inline editing"
 **Files:**
 - Modify: `src/components/bovine/birth_info_block.tsx`
 
-- [ ] **Step 1: Rewrite BirthInfoBlock using InlineEditableField**
+- [x] **Step 1: Rewrite BirthInfoBlock using InlineEditableField**
 
 Replace the entire file content with:
 
@@ -737,7 +737,7 @@ git commit -m "refactor: BirthInfoBlock to use inline editing with shared age ut
 **Files:**
 - Modify: `src/components/bovine/genealogy_info_block.tsx`
 
-- [ ] **Step 1: Rewrite GenealogyBlock using InlineEditableField**
+- [x] **Step 1: Rewrite GenealogyBlock using InlineEditableField**
 
 Replace the entire file content with:
 
@@ -853,7 +853,7 @@ git commit -m "refactor: GenealogyBlock to use inline editing with separator lay
 **Files:**
 - Modify: `src/components/bovine/weighing_info_block.tsx`
 
-- [ ] **Step 1: Rewrite WeighingHistoryBlock**
+- [x] **Step 1: Rewrite WeighingHistoryBlock**
 
 Replace the entire file content with:
 
@@ -1277,7 +1277,7 @@ git commit -m "refactor: WeighingHistoryBlock with ResponsiveRecordList, polishe
 **Files:**
 - Modify: `src/components/health/health-events-block.tsx`
 
-- [ ] **Step 1: Update the events list rendering**
+- [x] **Step 1: Update the events list rendering**
 
 In `src/components/health/health-events-block.tsx`, replace the table section (the `<div className="overflow-x-auto">` block inside CardContent, lines 265-329) with the ResponsiveRecordList. Also update the empty state and add the import.
 
@@ -1401,7 +1401,7 @@ Replace the CardContent section (lines 251-330) — the content between `<CardCo
         </CardContent>
 ```
 
-- [ ] **Step 2: Update dialog form spacing**
+- [x] **Step 2: Update dialog form spacing**
 
 In the same file, change the form grid `gap-4` to `gap-4` (already consistent) and ensure all grid-cols-2 rows use `gap-4` consistently. Find `<div className="grid gap-4 py-4">` and verify spacing is uniform.
 
@@ -1424,7 +1424,7 @@ git commit -m "refactor: HealthEventsBlock with ResponsiveRecordList and polishe
 **Files:**
 - Modify: `src/components/bovine/timeline-block.tsx`
 
-- [ ] **Step 1: Update TimelineRow dot sizing and card hover**
+- [x] **Step 1: Update TimelineRow dot sizing and card hover**
 
 In `src/components/bovine/timeline-block.tsx`, update the `TimelineRow` component.
 
@@ -1442,7 +1442,7 @@ Replace the content card div (line 131, the `<div className="rounded-xl border b
         <div className="rounded-xl border bg-card shadow-sm p-3.5 transition-shadow duration-200 hover:shadow-md">
 ```
 
-- [ ] **Step 2: Update connector line color**
+- [x] **Step 2: Update connector line color**
 
 Replace the connector line (line 126, `<div className="w-0.5 flex-1 mt-1 bg-border min-h-6" />`):
 
@@ -1450,7 +1450,7 @@ Replace the connector line (line 126, `<div className="w-0.5 flex-1 mt-1 bg-bord
         {!isLast && <div className="w-0.5 flex-1 mt-1 bg-muted-foreground/20 min-h-6" />}
 ```
 
-- [ ] **Step 3: Update YearDivider to use Badge pill**
+- [x] **Step 3: Update YearDivider to use Badge pill**
 
 Replace the entire `YearDivider` function (lines 154-166) with:
 
@@ -1467,7 +1467,7 @@ function YearDivider({ year }: { year: number }) {
 }
 ```
 
-- [ ] **Step 4: Update MetadataChips styling**
+- [x] **Step 4: Update MetadataChips styling**
 
 Replace the chip `className` (line 93, the `<span key={c.label} className="inline-flex...` line) with:
 
@@ -1478,7 +1478,7 @@ Replace the chip `className` (line 93, the `<span key={c.label} className="inlin
           >
 ```
 
-- [ ] **Step 5: Update loading skeleton to match timeline layout**
+- [x] **Step 5: Update loading skeleton to match timeline layout**
 
 Replace the loading skeleton section (lines 191-200) with:
 
@@ -1516,7 +1516,7 @@ git commit -m "refactor: TimelineBlock with smaller dots, badge year dividers, a
 **Files:**
 - Modify: `src/app/dashboard/bovino/[earTag]/page.tsx`
 
-- [ ] **Step 1: Rewrite the main page**
+- [x] **Step 1: Rewrite the main page**
 
 Replace the entire file content with the following. Key changes:
 - Uses `computeAge` and `computeGMD` from `bovine-calculations` utility

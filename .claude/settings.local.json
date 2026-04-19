@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(find:*)",
+      "Bash(git ls-tree:*)",
+      "Bash(git --version)",
+      "Read(//tmp/**)",
+      "Bash(npx tsc *)",
+      "Bash(npm run *)",
+      "Bash(echo \"EXIT=$?\")"
+    ]
+  }
+}

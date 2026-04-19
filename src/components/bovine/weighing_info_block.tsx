@@ -1,18 +1,36 @@
 'use client';
 
 import { useState, useMemo, useEffect } from 'react';
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
+import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Input } from '@/components/ui/input';
+import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar } from '@/components/ui/calendar';
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
-import { Calendar as CalendarIcon, PlusCircle, BarChart3, LineChart as LineChartIcon, Save, XCircle, TrendingUp, Scale, Hash } from 'lucide-react';
+import {
+  Calendar as CalendarIcon,
+  PlusCircle,
+  BarChart3,
+  LineChart as LineChartIcon,
+  Save,
+  XCircle,
+  TrendingUp,
+  Scale,
+  Hash,
+  Trash2,
+} from 'lucide-react';
 import { format, differenceInDays } from 'date-fns';
 import { ptBR } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
-import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from 'recharts';
+import {
+  LineChart,
+  Line,
+  XAxis,
+  YAxis,
+  CartesianGrid,
+  Tooltip,
+  ResponsiveContainer,
+} from 'recharts';
 import {
   Dialog,
   DialogContent,
@@ -21,36 +39,85 @@ import {
   DialogTitle,
   DialogFooter,
   DialogTrigger,
-} from "@/components/ui/dialog";
+} from '@/components/ui/dialog';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from '@/components/ui/alert-dialog';
+import {
+  ResponsiveRecordList,
+  RecordListColumn,
+} from '@/components/ui/responsive-record-list';
 import { Bovine } from '@/lib/models/bovine';
 import { Weighing } from '@/lib/models/wheaning';
+import { toast } from 'sonner';
 
 type NewWeighingData = {
   date: Date | undefined;
   weightKG: number | '';
-}
+};
 
 type WeighingHistoryBlockProps = {
   bovineData: Bovine;
   initialWeighingData: Weighing[] | null;
-  onSave: (data: Exclude<Weighing, 'id' | 'createdAt' | 'updatedAt' | 'bovineEarTag' | 'bovineUserId'>) => Promise<void>;
+  onSave: (data: any) => Promise<void>;
 };
 
-export default function WeighingHistoryBlock({ bovineData, initialWeighingData, onSave }: WeighingHistoryBlockProps) {
+// ── Custom Chart Tooltip ───────────────────────────────────────────────────
+function ChartTooltip({
+  active,
+  payload,
+  label,
+}: {
+  active?: boolean;
+  payload?: any[];
+  label?: string;
+}) {
+  if (!active || !payload || !payload.length) return null;
+  return (
+    <div className="rounded-md border bg-popover px-3 py-2 text-xs">
+      <p className="font-medium text-muted-foreground">{label}</p>
+      <p className="font-bold text-primary mt-0.5">
+        {Number(payload[0].value).toFixed(1)}
+        <span className="ml-1 font-normal text-muted-foreground">kg</span>
+      </p>
+    </div>
+  );
+}
+
+export default function WeighingHistoryBlock({
+  bovineData,
+  initialWeighingData,
+  onSave,
+}: WeighingHistoryBlockProps) {
   const [weighings, setWeighings] = useState<Weighing[]>([]);
-  const [newWeighingData, setNewWeighingData] = useState<NewWeighingData>({ date: new Date(), weightKG: '' });
+  const [newWeighingData, setNewWeighingData] = useState<NewWeighingData>({
+    date: new Date(),
+    weightKG: '',
+  });
   const [error, setError] = useState('');
+  const [dialogOpen, setDialogOpen] = useState(false);
+  const [showAll, setShowAll] = useState(false);
 
   useEffect(() => {
     if (initialWeighingData) {
-      const sortedData = [...initialWeighingData].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+      const sortedData = [...initialWeighingData].sort(
+        (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
+      );
       setWeighings(sortedData);
     } else {
       setWeighings([]);
     }
   }, [initialWeighingData]);
 
-  const handleSave = async (close: () => void) => {
+  const handleSave = async () => {
     if (!newWeighingData.date || !newWeighingData.weightKG) {
       setError('A data e o peso são obrigatórios.');
       return;
@@ -64,44 +131,61 @@ export default function WeighingHistoryBlock({ bovineData, initialWeighingData, 
 
     try {
       await onSave(dataToSaveForApi);
-
       const newWeighingForState: Weighing = {
         ...dataToSaveForApi,
         id: crypto.randomUUID(),
         date: dataToSaveForApi.date,
       };
-
-      setWeighings(prev =>
-        [...prev, newWeighingForState].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime())
+      setWeighings((prev) =>
+        [...prev, newWeighingForState].sort(
+          (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
+        ),
       );
-
       handleCancel();
-      close(); 
+      setDialogOpen(false);
     } catch (apiError) {
-      console.error("Falha ao salvar a pesagem:", apiError);
-      setError("Não foi possível salvar a pesagem. Tente novamente.");
+      console.error('Falha ao salvar a pesagem:', apiError);
+      setError('Não foi possível salvar a pesagem. Tente novamente.');
+    }
+  };
+
+  const handleDelete = async (weighingId: string) => {
+    try {
+      const res = await fetch(`/api/bovinos/pesagens?id=${weighingId}`, {
+        method: 'DELETE',
+      });
+      if (!res.ok) throw new Error('Falha ao excluir');
+      setWeighings((prev) => prev.filter((w) => w.id !== weighingId));
+      toast.success('Pesagem excluída');
+    } catch {
+      toast.error('Erro ao excluir pesagem');
     }
   };
 
   const handleCancel = () => {
     setNewWeighingData({ date: new Date(), weightKG: '' });
     setError('');
-  }
+  };
 
-  const chartData = useMemo(() => {
-    return weighings.map(w => ({
-      date: format(new Date(w.date), 'dd/MM/yy'),
-      "Peso (kg)": Number(w.weightKG),
-    }));
-  }, [weighings]);
+  const chartData = useMemo(
+    () =>
+      weighings.map((w) => ({
+        date: format(new Date(w.date), 'dd/MM/yy'),
+        peso: Number(w.weightKG),
+      })),
+    [weighings],
+  );
 
-  const recentWeighings = useMemo(() => {
-    return [...weighings].reverse().slice(0, 5);
-  }, [weighings]);
+  const displayWeighings = useMemo(() => {
+    const reversed = [...weighings].reverse();
+    return showAll ? reversed : reversed.slice(0, 10);
+  }, [weighings, showAll]);
 
   const stats = useMemo(() => {
     if (weighings.length < 2) return null;
-    const sorted = [...weighings].sort((a, b) => new Date(a.date).getTime() - new Date(b.date).getTime());
+    const sorted = [...weighings].sort(
+      (a, b) => new Date(a.date).getTime() - new Date(b.date).getTime(),
+    );
     const first = sorted[0];
     const last = sorted[sorted.length - 1];
     const days = differenceInDays(new Date(last.date), new Date(first.date));
@@ -111,36 +195,62 @@ export default function WeighingHistoryBlock({ bovineData, initialWeighingData, 
     return { gmd: gmd.toFixed(3), totalGain, count: weighings.length };
   }, [weighings]);
 
-  return (
-    <Card>
-      <CardHeader className="flex flex-row items-start justify-between">
-        <div>
-          <CardTitle className="flex items-center gap-2">
-            <BarChart3 className="h-6 w-6 text-primary" />
-            Histórico de Pesagem
-          </CardTitle>
-          <CardDescription>Evolução do peso e registros de pesagem do animal.</CardDescription>
-        </div>
+  const columns: RecordListColumn<Weighing>[] = [
+    {
+      key: 'date',
+      label: 'Data',
+      mobileVisible: true,
+      renderCell: (w) =>
+        format(new Date(w.date), "dd 'de' MMM 'de' yyyy", { locale: ptBR }),
+    },
+    {
+      key: 'weightKG',
+      label: 'Peso',
+      className: 'text-right',
+      mobileVisible: true,
+      renderCell: (w) => (
+        <span className="font-semibold tabular-nums">
+          {w.weightKG}
+          <span className="ml-1 text-xs font-normal text-muted-foreground">
+            kg
+          </span>
+        </span>
+      ),
+    },
+  ];
 
-        {/* DialogTrigger for the button */}
-        <Dialog>
+  return (
+    <Card className="overflow-hidden">
+      <CardHeader className="bg-muted/30 border-b flex flex-row items-center justify-between py-4 gap-3">
+        <CardTitle className="flex items-center gap-2 text-base">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <BarChart3 className="h-4 w-4" />
+          </div>
+          Histórico de Pesagem
+        </CardTitle>
+
+        <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
-            <Button variant="default">
-              <PlusCircle className="h-4 w-4 mr-2" /> Adicionar Pesagem
+            <Button size="sm" className="shrink-0">
+              <PlusCircle className="h-4 w-4 mr-1.5" /> Adicionar
             </Button>
           </DialogTrigger>
 
           <DialogContent className="sm:max-w-md">
             <DialogHeader>
               <DialogTitle>
-                 Pesagem do bovino de brinco {bovineData.earTag}
+                Pesagem do bovino {bovineData.earTag}
               </DialogTitle>
               <DialogDescription>
                 Insira a data e o peso do animal.
               </DialogDescription>
             </DialogHeader>
 
-            {error && <p className="text-sm text-red-500">{error}</p>}
+            {error && (
+              <p className="text-sm text-destructive bg-destructive/5 border border-destructive/20 rounded-md px-3 py-2">
+                {error}
+              </p>
+            )}
 
             <div className="grid grid-cols-1 md:grid-cols-3 gap-4 py-4">
               <div className="space-y-2 md:col-span-2 w-full">
@@ -148,20 +258,33 @@ export default function WeighingHistoryBlock({ bovineData, initialWeighingData, 
                 <Popover>
                   <PopoverTrigger asChild>
                     <Button
-                      variant={"outline"}
-                      className={cn("w-full justify-start text-left font-normal", !newWeighingData.date && "text-muted-foreground")}
+                      variant="outline"
+                      className={cn(
+                        'w-full justify-start text-left font-normal',
+                        !newWeighingData.date && 'text-muted-foreground',
+                      )}
                     >
                       <CalendarIcon className="mr-2 h-4 w-4" />
-                      {newWeighingData.date ? format(newWeighingData.date, "PPP", { locale: ptBR }) : <span>Escolha uma data</span>}
+                      {newWeighingData.date
+                        ? format(newWeighingData.date, 'PPP', { locale: ptBR })
+                        : 'Escolha uma data'}
                     </Button>
                   </PopoverTrigger>
                   <PopoverContent className="w-auto p-0">
                     <Calendar
                       mode="single"
                       selected={newWeighingData.date}
-                      onSelect={(date) => setNewWeighingData({ ...newWeighingData, date: date ?? undefined })}
+                      onSelect={(date) =>
+                        setNewWeighingData({
+                          ...newWeighingData,
+                          date: date ?? undefined,
+                        })
+                      }
                       autoFocus
-                      disabled={(date) => date > new Date() || date < new Date("1900-01-01")}
+                      disabled={(date) =>
+                        date > new Date() || date < new Date('1900-01-01')
+                      }
+                      locale={ptBR}
                     />
                   </PopoverContent>
                 </Popover>
@@ -171,106 +294,251 @@ export default function WeighingHistoryBlock({ bovineData, initialWeighingData, 
                 <Input
                   id="weightKG"
                   type="number"
-                  placeholder='Ex: 120'
+                  placeholder="Ex: 120"
                   value={newWeighingData.weightKG}
-                  onChange={e => setNewWeighingData({
-                    ...newWeighingData,
-                    weightKG: e.target.value === '' ? '' : Number(e.target.value)
-                  })}
+                  onChange={(e) =>
+                    setNewWeighingData({
+                      ...newWeighingData,
+                      weightKG:
+                        e.target.value === '' ? '' : Number(e.target.value),
+                    })
+                  }
                 />
               </div>
             </div>
 
             <DialogFooter className="flex justify-end gap-2">
-              <DialogTrigger asChild>
-                <Button variant="outline" onClick={handleCancel}>
-                  <XCircle className="h-4 w-4 mr-1" /> Cancelar
-                </Button>
-              </DialogTrigger>
-              <DialogTrigger asChild>
-                <Button onClick={(e) => {
-                  e.preventDefault();
-                  handleSave(() => { });
-                }} className="bg-green-600 hover:bg-green-700">
-                  <Save className="h-4 w-4 mr-1" /> Salvar
-                </Button>
-              </DialogTrigger>
+              <Button
+                variant="outline"
+                onClick={() => {
+                  handleCancel();
+                  setDialogOpen(false);
+                }}
+              >
+                <XCircle className="h-4 w-4 mr-1" /> Cancelar
+              </Button>
+              <Button onClick={handleSave}>
+                <Save className="h-4 w-4 mr-1" /> Salvar
+              </Button>
             </DialogFooter>
           </DialogContent>
         </Dialog>
       </CardHeader>
 
-      <CardContent className="space-y-6">
+      <CardContent className="space-y-6 pt-6">
+        {/* ── Stats Strip ────────────────────────────────────────────── */}
         {stats && (
-          <div className="grid grid-cols-3 gap-3 rounded-xl bg-muted/40 border p-4">
-            <div className="space-y-0.5">
-              <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                <TrendingUp className="h-3.5 w-3.5" /> GMD
-              </p>
-              <p className="text-lg font-bold">{stats.gmd} <span className="text-sm font-normal text-muted-foreground">kg/dia</span></p>
-            </div>
-            <div className="space-y-0.5">
-              <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                <Scale className="h-3.5 w-3.5" /> Ganho Total
-              </p>
-              <p className="text-lg font-bold">{stats.totalGain > 0 ? '+' : ''}{stats.totalGain} <span className="text-sm font-normal text-muted-foreground">kg</span></p>
-            </div>
-            <div className="space-y-0.5">
-              <p className="flex items-center gap-1 text-xs font-medium text-muted-foreground">
-                <Hash className="h-3.5 w-3.5" /> Pesagens
-              </p>
-              <p className="text-lg font-bold">{stats.count}</p>
-            </div>
+          <div className="grid grid-cols-3 gap-3">
+            <StatTile
+              icon={<TrendingUp className="h-3.5 w-3.5" />}
+              label="GMD"
+              value={stats.gmd}
+              unit="kg/dia"
+              tone="primary"
+            />
+            <StatTile
+              icon={<Scale className="h-3.5 w-3.5" />}
+              label="Ganho Total"
+              value={`${stats.totalGain > 0 ? '+' : ''}${stats.totalGain}`}
+              unit="kg"
+              tone="amber"
+            />
+            <StatTile
+              icon={<Hash className="h-3.5 w-3.5" />}
+              label="Pesagens"
+              value={String(stats.count)}
+              tone="neutral"
+            />
           </div>
         )}
 
-        {weighings.length > 1 ? (
-          <div>
-            <h3 className="text-lg font-semibold mb-4 flex items-center gap-2">
-              <LineChartIcon className="h-5 w-5 text-muted-foreground" />
-              Gráfico de Evolução do Peso
+        {/* ── Chart ────────────────────────────────────────────────── */}
+        {weighings.length > 1 && (
+          <div className="rounded-lg border bg-card p-4">
+            <h3 className="text-sm font-semibold mb-4 flex items-center gap-2 text-muted-foreground uppercase tracking-wide">
+              <LineChartIcon className="h-4 w-4" />
+              Evolução do Peso
             </h3>
-            <div style={{ width: '100%', height: 300 }}>
+            <div style={{ width: '100%', height: 260 }}>
               <ResponsiveContainer>
-                <LineChart data={chartData} margin={{ top: 5, right: 30, left: 0, bottom: 5 }}>
-                  <CartesianGrid strokeDasharray="3 3" />
-                  <XAxis dataKey="date" />
-                  <YAxis domain={['dataMin - 10', 'dataMax + 10']} />
-                  <Tooltip formatter={(value: number) => [`${value.toFixed(2)} kg`, "Peso"]} />
-                  <Legend />
-                  <Line type="monotone" dataKey="Peso (kg)" stroke="#20764a" activeDot={{ r: 8 }} />
+                <LineChart
+                  data={chartData}
+                  margin={{ top: 5, right: 16, left: -8, bottom: 0 }}
+                >
+                  <CartesianGrid
+                    strokeDasharray="3 3"
+                    stroke="var(--border)"
+                    vertical={false}
+                  />
+                  <XAxis
+                    dataKey="date"
+                    tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+                    axisLine={{ stroke: 'var(--border)' }}
+                    tickLine={false}
+                  />
+                  <YAxis
+                    domain={['dataMin - 10', 'dataMax + 10']}
+                    tick={{ fontSize: 11, fill: 'var(--muted-foreground)' }}
+                    axisLine={false}
+                    tickLine={false}
+                    width={38}
+                  />
+                  <Tooltip
+                    content={<ChartTooltip />}
+                    cursor={{
+                      stroke: 'var(--primary)',
+                      strokeWidth: 1,
+                      strokeDasharray: '3 3',
+                    }}
+                  />
+                  <Line
+                    type="monotone"
+                    dataKey="peso"
+                    stroke="var(--primary)"
+                    strokeWidth={2.5}
+                    activeDot={{
+                      r: 6,
+                      strokeWidth: 2,
+                      stroke: 'var(--card)',
+                      fill: 'var(--primary)',
+                    }}
+                    dot={{
+                      r: 3.5,
+                      fill: 'var(--primary)',
+                      stroke: 'var(--card)',
+                      strokeWidth: 1.5,
+                    }}
+                  />
                 </LineChart>
               </ResponsiveContainer>
             </div>
           </div>
-        ) : (
-          weighings.length === 0 && <p className="text-sm text-muted-foreground text-center py-4">Nenhum registro de pesagem encontrado.</p>
         )}
 
-        {weighings.length > 0 && (
-          <div>
-            <h3 className="text-lg font-semibold mb-4">Registros Recentes</h3>
-            <div className="rounded-md border">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Data</TableHead>
-                    <TableHead className="text-right">Peso</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {recentWeighings.map((weighing) => (
-                    <TableRow key={weighing.id}>
-                      <TableCell>{format(new Date(weighing.date), "dd 'de' MMMM 'de' yyyy", { locale: ptBR })}</TableCell>
-                      <TableCell className="text-right font-medium">{weighing.weightKG} kg</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
+        {/* ── Empty state ────────────────────────────────────────── */}
+        {weighings.length === 0 && (
+          <div className="flex flex-col items-center gap-3 py-10 text-center">
+            <div className="rounded-full bg-muted/50 p-4">
+              <Scale className="h-8 w-8 text-muted-foreground/40" />
             </div>
+            <div className="space-y-1">
+              <p className="text-sm font-medium text-muted-foreground">
+                Nenhuma pesagem registrada
+              </p>
+              <p className="text-xs text-muted-foreground/70">
+                Registre a primeira pesagem para começar a acompanhar a evolução.
+              </p>
+            </div>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setDialogOpen(true)}
+              className="mt-1"
+            >
+              <PlusCircle className="h-3.5 w-3.5 mr-1.5" /> Primeira pesagem
+            </Button>
+          </div>
+        )}
+
+        {/* ── List ──────────────────────────────────────────────── */}
+        {weighings.length > 0 && (
+          <div className="space-y-3">
+            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+              Registros
+            </h3>
+            <ResponsiveRecordList
+              columns={columns}
+              data={displayWeighings}
+              keyExtractor={(w) => w.id ?? crypto.randomUUID()}
+              actions={(w) => (
+                <AlertDialog>
+                  <AlertDialogTrigger asChild>
+                    <Button
+                      variant="ghost"
+                      size="icon"
+                      className="h-8 w-8 text-muted-foreground hover:text-destructive hover:bg-destructive/10"
+                      aria-label="Excluir pesagem"
+                    >
+                      <Trash2 className="h-4 w-4" />
+                    </Button>
+                  </AlertDialogTrigger>
+                  <AlertDialogContent>
+                    <AlertDialogHeader>
+                      <AlertDialogTitle>Excluir pesagem?</AlertDialogTitle>
+                      <AlertDialogDescription>
+                        Esta ação não pode ser desfeita.
+                      </AlertDialogDescription>
+                    </AlertDialogHeader>
+                    <AlertDialogFooter>
+                      <AlertDialogCancel>Cancelar</AlertDialogCancel>
+                      <AlertDialogAction
+                        className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                        onClick={() => w.id && handleDelete(w.id)}
+                      >
+                        Excluir
+                      </AlertDialogAction>
+                    </AlertDialogFooter>
+                  </AlertDialogContent>
+                </AlertDialog>
+              )}
+            />
+            {weighings.length > 10 && !showAll && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="w-full text-muted-foreground hover:text-foreground"
+                onClick={() => setShowAll(true)}
+              >
+                Ver todos ({weighings.length} registros)
+              </Button>
+            )}
           </div>
         )}
       </CardContent>
     </Card>
+  );
+}
+
+// ── Stat Tile ──────────────────────────────────────────────────────────────
+
+function StatTile({
+  icon,
+  label,
+  value,
+  unit,
+  tone,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  value: string;
+  unit?: string;
+  tone: 'primary' | 'amber' | 'neutral';
+}) {
+  const toneClass = {
+    primary:
+      'bg-primary/5 border-primary/15 text-primary dark:bg-primary/10',
+    amber:
+      'bg-amber-50 border-amber-200/60 text-amber-700 dark:bg-amber-950/30 dark:border-amber-900/40 dark:text-amber-300',
+    neutral: 'bg-muted/40 border-border text-foreground',
+  }[tone];
+
+  return (
+    <div
+      className={cn(
+        'rounded-lg border p-3 sm:p-4 transition-colors duration-200',
+        toneClass,
+      )}
+    >
+      <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider opacity-80">
+        {icon}
+        <span>{label}</span>
+      </div>
+      <p className="mt-1 text-lg sm:text-xl font-bold tabular-nums leading-tight">
+        {value}
+        {unit && (
+          <span className="ml-1 text-xs font-normal opacity-70">{unit}</span>
+        )}
+      </p>
+    </div>
   );
 }

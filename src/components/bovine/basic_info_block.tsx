@@ -1,169 +1,115 @@
 'use client';
 
-import { useState } from 'react';
-
-import { Button } from "@/components/ui/button";
-import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
-import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Textarea } from '@/components/ui/textarea';
-import { 
-    Edit, Save, XCircle, Tag, User, VenusAndMars, Activity, 
-    Info, Pencil, Dna, Loader2
-} from 'lucide-react';
+import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { InlineEditableField } from '@/components/ui/inline-editable-field';
 import { SexBadge, StatusBadge } from './bovine_badges';
 import { Bovine } from '@/lib/models/bovine';
+import {
+  Tag,
+  User,
+  VenusAndMars,
+  Activity,
+  Dna,
+  Pencil,
+  Info,
+} from 'lucide-react';
 
-export default function BasicInfoBlock({ initialData, onSave }: { initialData: Bovine, onSave: (data: Partial<Bovine>) => Promise<void> }) {
-    const [isEditing, setIsEditing] = useState(false);
-    const [saving, setSaving] = useState(false);
-    const [formData, setFormData] = useState(initialData);
+interface BasicInfoBlockProps {
+  initialData: Bovine;
+  onSave: (data: Partial<Bovine>) => Promise<void>;
+}
 
-    const handleSave = async () => {
-        setSaving(true);
-        try {
-            await onSave(formData);
-            setIsEditing(false);
-        } catch {
-            // error feedback handled by parent via toast
-        } finally {
-            setSaving(false);
-        }
+export default function BasicInfoBlock({
+  initialData,
+  onSave,
+}: BasicInfoBlockProps) {
+  const handleFieldSave =
+    (field: keyof Bovine) => async (newValue: any) => {
+      await onSave({ [field]: newValue || undefined });
     };
-    
-    const handleCancel = () => {
-        setFormData(initialData);
-        setIsEditing(false);
-    }
-    
-    // MODO DE VISUALIZAÇÃO
-    if (!isEditing) {
-        return (
-            <Card>
-                <CardHeader className="flex flex-row items-start justify-between">
-                    <div>
-                        <CardTitle className="flex items-center gap-2">
-                            <Info className="h-6 w-6 text-primary" />
-                            Informações Básicas
-                        </CardTitle>
-                        <CardDescription>Dados principais de identificação do animal.</CardDescription>
-                    </div>
-                    <Button variant="outline" size="icon" onClick={() => setIsEditing(true)}>
-                        <Edit className="h-4 w-4" />
-                    </Button>
-                </CardHeader>
-                <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-6 gap-y-5">
-                    
-                    {/* Campos com ícones */}
-                    <div className="space-y-1">
-                        <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><Tag className="h-4 w-4"/> Brinco</p>
-                        <p className="text-base font-semibold">{initialData.earTag || 'Não informado'}</p>
-                    </div>
 
-                    <div className="space-y-1">
-                        <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><User className="h-4 w-4"/> Nome</p>
-                        <p className="text-base font-semibold">{initialData.name || 'Não informado'}</p>
-                    </div>
+  return (
+    <Card className="overflow-hidden pt-0">
+      <CardHeader className="bg-muted/30 border-b py-4">
+        <CardTitle className="flex items-center gap-2 text-base">
+          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+            <Info className="h-4 w-4" />
+          </div>
+          Informações Básicas
+        </CardTitle>
+      </CardHeader>
+      <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-6 pt-6">
+        <InlineEditableField
+          label="Brinco"
+          icon={<Tag className="h-3 w-3" />}
+          value={initialData.earTag}
+          onSave={handleFieldSave('earTag')}
+          disabled
+        />
 
-                    <div className="space-y-1">
-                        <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground">
-                            <VenusAndMars className='h-4 w-4'></VenusAndMars>
-                            Sexo
-                        </p>
-                        <p className="text-base font-semibold capitalize">{initialData.sex ? <SexBadge sex={initialData.sex}></SexBadge> : 'Não informado'}</p>
-                    </div>
+        <InlineEditableField
+          label="Nome"
+          icon={<User className="h-3 w-3" />}
+          value={initialData.name ?? ''}
+          onSave={handleFieldSave('name')}
+        />
 
-                     <div className="space-y-1">
-                        <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><Activity className="h-4 w-4"/> Status</p>
-                        <StatusBadge status={initialData.status} />
-                    </div>
+        <InlineEditableField
+          label="Sexo"
+          icon={<VenusAndMars className="h-3 w-3" />}
+          value={initialData.sex}
+          onSave={handleFieldSave('sex')}
+          type="select"
+          options={[
+            { value: 'macho', label: 'Macho' },
+            { value: 'fêmea', label: 'Fêmea' },
+          ]}
+          formatDisplay={(v: string) =>
+            v ? <SexBadge sex={v as Bovine['sex']} /> : null
+          }
+        />
 
-                    <div className="space-y-1">
-                        <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><Dna className="h-4 w-4"/> Raça</p>
-                        <p className="text-base font-semibold">{initialData.breed || 'Não informado'}</p>
-                    </div>
+        <InlineEditableField
+          label="Status"
+          icon={<Activity className="h-3 w-3" />}
+          value={initialData.status}
+          onSave={handleFieldSave('status')}
+          type="select"
+          options={[
+            { value: 'ativo', label: 'Ativo' },
+            { value: 'vendido', label: 'Vendido' },
+            { value: 'morto', label: 'Morto' },
+            { value: 'finalizado', label: 'Finalizado' },
+          ]}
+          formatDisplay={(v: string) =>
+            v ? <StatusBadge status={v as Bovine['status']} /> : null
+          }
+        />
 
-                    <div className="space-y-1">
-                        <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><Pencil className="h-4 w-4"/> Marca</p>
-                        <p className="text-base font-semibold">{initialData.mark || 'Não informado'}</p>
-                    </div>
+        <InlineEditableField
+          label="Raça"
+          icon={<Dna className="h-3 w-3" />}
+          value={initialData.breed ?? ''}
+          onSave={handleFieldSave('breed')}
+        />
 
-                    <div className="space-y-1 col-span-full">
-                        <p className="flex items-center gap-2 text-sm font-medium text-muted-foreground"><Info className="h-4 w-4"/> Observação</p>
-                        <p className="text-base font-semibold text-muted-foreground italic">
-                            {initialData.observation || 'Nenhuma observação.'}
-                        </p>
-                    </div>
-                </CardContent>
-            </Card>
-        );
-    }
+        <InlineEditableField
+          label="Marca"
+          icon={<Pencil className="h-3 w-3" />}
+          value={initialData.mark ?? ''}
+          onSave={handleFieldSave('mark')}
+        />
 
-    return (
-        <Card>
-            <CardHeader className="flex flex-row items-center justify-between">
-                <div>
-                    <CardTitle className="flex items-center gap-2">
-                        <Edit className="h-6 w-6 text-primary" />
-                        Editando Informações Básicas
-                    </CardTitle>
-                    <CardDescription>Modifique os dados e clique em salvar.</CardDescription>
-                </div>
-                <div className="flex gap-2">
-                    <Button onClick={handleSave} disabled={saving} className="bg-green-600 hover:bg-green-700">
-                        {saving ? <Loader2 className="h-4 w-4 mr-2 animate-spin" /> : <Save className="h-4 w-4 mr-2" />}
-                        {saving ? 'Salvando…' : 'Salvar'}
-                    </Button>
-                    <Button variant="ghost" onClick={handleCancel} disabled={saving}>
-                        <XCircle className="h-4 w-4 mr-2" /> Cancelar
-                    </Button>
-                </div>
-            </CardHeader>
-            <CardContent className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                 <div className="space-y-2">
-                    <Label htmlFor="earTag">Brinco</Label>
-                    <Input id="earTag" value={formData.earTag} disabled />
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="name">Nome</Label>
-                    <Input id="name" value={formData.name || ''} onChange={(e) => setFormData({...formData, name: e.target.value})} />
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="sex">Sexo</Label>
-                    <Select value={formData.sex} onValueChange={(value) => setFormData({...formData, sex: value as 'macho' | 'fêmea'})}>
-                        <SelectTrigger id="sex"><SelectValue placeholder="Selecione o sexo" /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="macho">Macho</SelectItem>
-                            <SelectItem value="fêmea">Fêmea</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-                 <div className="space-y-2">
-                    <Label htmlFor="status">Status</Label>
-                    <Select value={formData.status} onValueChange={(value) => setFormData({...formData, status: value as any})}>
-                        <SelectTrigger id="status"><SelectValue placeholder="Selecione o status" /></SelectTrigger>
-                        <SelectContent>
-                            <SelectItem value="ativo">Ativo</SelectItem>
-                            <SelectItem value="vendido">Vendido</SelectItem>
-                            <SelectItem value="morto">Morto</SelectItem>
-                            <SelectItem value="finalizado">Finalizado</SelectItem>
-                        </SelectContent>
-                    </Select>
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="breed">Raça</Label>
-                    <Input id="breed" value={formData.breed || ''} onChange={(e) => setFormData({...formData, breed: e.target.value})} />
-                </div>
-                <div className="space-y-2">
-                    <Label htmlFor="mark">Marca</Label>
-                    <Input id="mark" value={formData.mark || ''} onChange={(e) => setFormData({...formData, mark: e.target.value})} />
-                </div>
-                <div className="space-y-2 col-span-full">
-                    <Label htmlFor="observation">Observação</Label>
-                    <Textarea id="observation" value={formData.observation || ''} onChange={(e) => setFormData({...formData, observation: e.target.value})} />
-                </div>
-            </CardContent>
-        </Card>
-    );
+        <InlineEditableField
+          label="Observação"
+          icon={<Info className="h-3 w-3" />}
+          value={initialData.observation ?? ''}
+          onSave={handleFieldSave('observation')}
+          type="textarea"
+          placeholder="Nenhuma observação registrada"
+          className="col-span-full"
+        />
+      </CardContent>
+    </Card>
+  );
 }
