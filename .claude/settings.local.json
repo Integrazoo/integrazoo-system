@@ -7,7 +7,9 @@
       "Read(//tmp/**)",
       "Bash(npx tsc *)",
       "Bash(npm run *)",
-      "Bash(echo \"EXIT=$?\")"
+      "Bash(echo \"EXIT=$?\")",
+      "Bash(powershell *)",
+      "Bash(npx skills *)"
     ]
   }
 }
