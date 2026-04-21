@@ -1,7 +1,9 @@
 'use client';
 
 import { useParams, useRouter } from 'next/navigation';
+import Link from 'next/link';
 import { useEffect, useState, useMemo, ReactNode } from 'react';
+import { format } from 'date-fns';
 import { toast } from 'sonner';
 
 import { Card, CardContent } from '@/components/ui/card';
@@ -243,17 +245,17 @@ export default function BovineDetailPage() {
       {/* ── Tabbed Sections ───────────────────────────────────────────── */}
       <Tabs defaultValue="identificacao" className="space-y-6">
         <div className="relative">
-          <TabsList className="flex w-full overflow-x-auto justify-start !h-auto p-1 no-scrollbar">
+          <TabsList className="!bg-card border border-border rounded-xl p-1.5 flex w-full overflow-x-auto justify-start !h-auto no-scrollbar gap-1 shadow-none">
             <TabsTrigger
               value="identificacao"
-              className="flex items-center gap-1.5 py-2 px-3 text-sm whitespace-nowrap"
+              className="group flex items-center gap-1.5 py-2 px-3 text-sm whitespace-nowrap rounded-lg text-muted-foreground data-[state=active]:!bg-primary data-[state=active]:!text-white data-[state=active]:!shadow-none data-[state=active]:!border-transparent"
             >
               <Info className="h-3.5 w-3.5 hidden sm:inline" />
               Identificação
             </TabsTrigger>
             <TabsTrigger
               value="pesagens"
-              className="flex items-center gap-1.5 py-2 px-3 text-sm whitespace-nowrap"
+              className="group flex items-center gap-1.5 py-2 px-3 text-sm whitespace-nowrap rounded-lg text-muted-foreground data-[state=active]:!bg-primary data-[state=active]:!text-white data-[state=active]:!shadow-none data-[state=active]:!border-transparent"
             >
               <BarChart3 className="h-3.5 w-3.5 hidden sm:inline" />
               Pesagens
@@ -263,14 +265,14 @@ export default function BovineDetailPage() {
             </TabsTrigger>
             <TabsTrigger
               value="genealogia"
-              className="flex items-center gap-1.5 py-2 px-3 text-sm whitespace-nowrap"
+              className="group flex items-center gap-1.5 py-2 px-3 text-sm whitespace-nowrap rounded-lg text-muted-foreground data-[state=active]:!bg-primary data-[state=active]:!text-white data-[state=active]:!shadow-none data-[state=active]:!border-transparent"
             >
               <GitBranch className="h-3.5 w-3.5 hidden sm:inline" />
               Genealogia
             </TabsTrigger>
             <TabsTrigger
               value="sanidade"
-              className="flex items-center gap-1.5 py-2 px-3 text-sm whitespace-nowrap"
+              className="group flex items-center gap-1.5 py-2 px-3 text-sm whitespace-nowrap rounded-lg text-muted-foreground data-[state=active]:!bg-primary data-[state=active]:!text-white data-[state=active]:!shadow-none data-[state=active]:!border-transparent"
             >
               <ShieldCheck className="h-3.5 w-3.5 hidden sm:inline" />
               Sanidade
@@ -278,7 +280,7 @@ export default function BovineDetailPage() {
             </TabsTrigger>
             <TabsTrigger
               value="timeline"
-              className="flex items-center gap-1.5 py-2 px-3 text-sm whitespace-nowrap"
+              className="group flex items-center gap-1.5 py-2 px-3 text-sm whitespace-nowrap rounded-lg text-muted-foreground data-[state=active]:!bg-primary data-[state=active]:!text-white data-[state=active]:!shadow-none data-[state=active]:!border-transparent"
             >
               <Clock className="h-3.5 w-3.5 hidden sm:inline" />
               Histórico
@@ -289,7 +291,7 @@ export default function BovineDetailPage() {
             {isFemale && (
               <TabsTrigger
                 value="reproducao"
-                className="flex items-center gap-1.5 py-2 px-3 text-sm whitespace-nowrap"
+                className="group flex items-center gap-1.5 py-2 px-3 text-sm whitespace-nowrap rounded-lg text-muted-foreground data-[state=active]:!bg-primary data-[state=active]:!text-white data-[state=active]:!shadow-none data-[state=active]:!border-transparent"
               >
                 <Heart className="h-3.5 w-3.5 hidden sm:inline" />
                 Reprodução
@@ -335,7 +337,13 @@ export default function BovineDetailPage() {
           value="timeline"
           className="mt-0 animate-in fade-in-0 duration-200"
         >
-          <Card className="overflow-hidden">
+          <Card className="overflow-hidden pt-0 gap-0">
+            <div className="flex items-center gap-2.5 bg-muted/30 border-b px-5 py-3.5">
+              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
+                <Clock className="h-4 w-4" />
+              </div>
+              <span className="font-semibold text-sm">Histórico de Eventos</span>
+            </div>
             <CardContent className="pt-6 px-4 sm:px-6">
               <TimelineBlock bovineEarTag={earTag} />
             </CardContent>
@@ -365,6 +373,8 @@ export default function BovineDetailPage() {
 
 // ─── Hero Card ────────────────────────────────────────────────────────────────
 
+type AccentColor = 'green' | 'amber' | 'blue' | 'pink' | 'slate';
+
 function HeroCard({
   bovine,
   weighings,
@@ -392,9 +402,34 @@ function HeroCard({
     reproStats,
   });
 
+  const lastWeighingDate =
+    weighings.length > 0
+      ? format(
+          new Date(
+            [...weighings].sort(
+              (a, b) => new Date(b.date).getTime() - new Date(a.date).getTime(),
+            )[0].date,
+          ),
+          'dd/MM/yy',
+        )
+      : null;
+
+  const gmdNum = parseFloat(gmd);
+  const gmdAccent: AccentColor = isNaN(gmdNum) ? 'slate' : gmdNum >= 0 ? 'blue' : 'pink';
+
   return (
-    <Card className="mb-6 overflow-hidden border bg-card relative">
+    <Card className="mb-6 overflow-hidden border bg-card relative !pt-0 !gap-0">
+      <div className="h-1 bg-gradient-to-r from-primary via-primary/60 to-primary/10" />
       <CardContent className="relative p-5 sm:p-6">
+        <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-3">
+          <Link href="/dashboard/rebanho" className="hover:text-foreground transition-colors">
+            Rebanho
+          </Link>
+          <span className="opacity-40">›</span>
+          <span className="text-foreground font-semibold">
+            {bovine.name || `Bovino ${bovine.earTag}`}
+          </span>
+        </div>
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div className="flex-1 min-w-0">
             <InlineEditableField
@@ -483,16 +518,21 @@ function HeroCard({
             icon={<CalendarDays className="h-3.5 w-3.5" />}
             label="Idade"
             value={age}
+            accent="green"
           />
           <MetricCard
             icon={<Weight className="h-3.5 w-3.5" />}
             label="Peso Atual"
             value={currentWeight ? `${currentWeight} kg` : 'N/A'}
+            subValue={lastWeighingDate ? `Última: ${lastWeighingDate}` : undefined}
+            accent="amber"
           />
           <MetricCard
             icon={<TrendingUp className="h-3.5 w-3.5" />}
             label="GMD"
             value={gmd}
+            subValue="Ganho médio diário"
+            accent={gmdAccent}
           />
           {isFemale && (
             <MetricCard
@@ -503,6 +543,8 @@ function HeroCard({
                   ? `${reproStats.pregnancyRate}%`
                   : 'N/A'
               }
+              subValue="Eventos reprodutivos"
+              accent="pink"
             />
           )}
         </div>
@@ -515,30 +557,65 @@ function HeroCard({
 
 function CountBadge({ value }: { value: number }) {
   return (
-    <span className="ml-1 inline-flex items-center justify-center rounded-full bg-primary/15 text-primary text-[10px] font-bold px-1.5 min-w-[18px] h-[18px] data-[state=active]:bg-primary data-[state=active]:text-primary-foreground">
+    <span className="ml-1 inline-flex items-center justify-center rounded-full text-[10px] font-bold px-1.5 min-w-[18px] h-[18px] bg-border text-muted-foreground group-data-[state=active]:bg-white/25 group-data-[state=active]:text-white transition-colors">
       {value}
     </span>
   );
 }
 
+const ACCENT_STYLES: Record<AccentColor, { bg: string; border: string; text: string }> = {
+  green: { bg: 'bg-[#d6f5e4]', border: 'border-[#b3e6ce]', text: 'text-[#008754]' },
+  amber: { bg: 'bg-[#fef3d0]', border: 'border-[#f5d87e]', text: 'text-[#a07000]' },
+  blue: { bg: 'bg-[#e0ecff]', border: 'border-[#bdd5fe]', text: 'text-[#2563eb]' },
+  pink: { bg: 'bg-[#fce8f3]', border: 'border-[#f5c0de]', text: 'text-[#b5337a]' },
+  slate: { bg: 'bg-[#f1f5f9]', border: 'border-[#cbd5e1]', text: 'text-[#475569]' },
+};
+
 function MetricCard({
   icon,
   label,
   value,
+  subValue,
+  accent = 'green',
 }: {
   icon: ReactNode;
   label: string;
   value: string;
+  subValue?: string;
+  accent?: AccentColor;
 }) {
+  const a = ACCENT_STYLES[accent];
+  const isNeg = typeof value === 'string' && value.startsWith('-');
   return (
-    <div className="group rounded-lg border bg-card p-3 sm:p-4 transition-colors duration-200 hover:border-primary/40">
-      <div className="flex items-center gap-1.5 text-[10px] sm:text-[11px] font-medium uppercase tracking-wider text-muted-foreground">
-        <span className="text-primary">{icon}</span>
-        <span className="truncate">{label}</span>
+    <div className="group rounded-xl border bg-card p-3 sm:p-4 transition-all duration-200 hover:border-primary/40 hover:shadow-sm">
+      <div className="flex items-center gap-2 mb-2">
+        <div
+          className={cn(
+            'w-7 h-7 rounded-lg flex items-center justify-center border shrink-0',
+            a.bg,
+            a.border,
+            a.text,
+          )}
+        >
+          {icon}
+        </div>
+        <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+          {label}
+        </span>
       </div>
-      <div className="mt-1 text-lg sm:text-xl font-bold tracking-tight truncate tabular-nums animate-in fade-in duration-300">
+      <div
+        className={cn(
+          'text-lg sm:text-xl font-extrabold tracking-tight truncate tabular-nums',
+          isNeg && 'text-destructive',
+        )}
+      >
         {value}
       </div>
+      {subValue && (
+        <div className="text-[11px] text-muted-foreground mt-0.5 font-medium truncate">
+          {subValue}
+        </div>
+      )}
     </div>
   );
 }
@@ -551,56 +628,34 @@ function ReproStatsCard({ reproStats }: { reproStats: any }) {
       )
     : null;
   return (
-    <Card className="overflow-hidden">
-      <CardContent className="p-0">
-        <div className="grid md:grid-cols-3 divide-y md:divide-y-0 md:divide-x">
-          <ReproStatTile
-            icon={<Heart className="h-4 w-4" />}
-            label="Taxa de Prenhez"
-            value={
-              reproStats?.pregnancyRate != null
-                ? `${reproStats.pregnancyRate}%`
-                : 'N/A'
-            }
-          />
-          <ReproStatTile
-            icon={<CalendarDays className="h-4 w-4" />}
-            label="IEP (média)"
-            value={avgIEP != null ? `${avgIEP} dias` : 'N/A'}
-          />
-          <ReproStatTile
-            icon={<Clock className="h-4 w-4" />}
-            label="IPP"
-            value={
-              reproStats?.ippDays
-                ? `${Math.round(reproStats.ippDays / 30)} meses`
-                : 'N/A'
-            }
-          />
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function ReproStatTile({
-  icon,
-  label,
-  value,
-}: {
-  icon: ReactNode;
-  label: string;
-  value: string;
-}) {
-  return (
-    <div className="p-6 space-y-2">
-      <div className="flex items-center gap-2 text-muted-foreground">
-        <span className="text-primary">{icon}</span>
-        <span className="text-xs font-medium uppercase tracking-wider">
-          {label}
-        </span>
-      </div>
-      <p className="text-3xl font-bold tabular-nums">{value}</p>
+    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+      <MetricCard
+        icon={<Heart className="h-3.5 w-3.5" />}
+        label="Taxa de Prenhez"
+        value={
+          reproStats?.pregnancyRate != null
+            ? `${reproStats.pregnancyRate}%`
+            : 'N/A'
+        }
+        subValue="Eventos reprodutivos"
+        accent="pink"
+      />
+      <MetricCard
+        icon={<CalendarDays className="h-3.5 w-3.5" />}
+        label="IEP (média)"
+        value={avgIEP != null ? `${avgIEP} dias` : 'N/A'}
+        accent="amber"
+      />
+      <MetricCard
+        icon={<Clock className="h-3.5 w-3.5" />}
+        label="IPP"
+        value={
+          reproStats?.ippDays
+            ? `${Math.round(reproStats.ippDays / 30)} meses`
+            : 'N/A'
+        }
+        accent="blue"
+      />
     </div>
   );
 }

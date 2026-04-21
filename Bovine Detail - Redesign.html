@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>Bovine Detail – Integrazoo Redesign</title>
+<link rel="preconnect" href="https://fonts.googleapis.com" />
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet" />
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root {
+    --primary: #008754;
+    --primary-light: #DFF6EA;
+    --primary-mid: #b3e6ce;
+    --secondary: #f1b42f;
+    --bg: #F3F7F6;
+    --card: #ffffff;
+    --sidebar-bg: #EFFBF5;
+    --sidebar-border: #d4eddf;
+    --foreground: #2E3E35;
+    --muted-fg: #7a9085;
+    --border: #e4ebe8;
+    --input-bg: #f7faf8;
+    --radius: 10px;
+    --radius-lg: 14px;
+    --destructive: #d63c3c;
+    --amber: #f1b42f;
+    --amber-light: #fef3d0;
+    --pink-light: #fce8f3;
+    --pink: #d6449a;
+    --blue-light: #e0ecff;
+    --blue: #2563eb;
+    --green-light: #d6f5e4;
+    --green: #008754;
+  }
+  body { font-family: 'DM Sans', sans-serif; background: var(--bg); color: var(--foreground); font-size: 14px; line-height: 1.5; }
+  ::-webkit-scrollbar { width: 5px; height: 5px; }
+  ::-webkit-scrollbar-track { background: transparent; }
+  ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 99px; }
+  button { font-family: inherit; cursor: pointer; }
+  input, textarea { font-family: inherit; }
+  /* Tweaks panel */
+  #tweaks-panel { position: fixed; bottom: 24px; right: 24px; background: var(--card); border: 1.5px solid var(--border); border-radius: var(--radius-lg); box-shadow: 0 8px 32px rgba(0,0,0,.12); z-index: 1000; width: 260px; display: none; overflow: hidden; }
+  #tweaks-panel.open { display: block; }
+  #tweaks-header { padding: 12px 16px; background: var(--primary); color: #fff; font-size: 12px; font-weight: 700; letter-spacing: .06em; text-transform: uppercase; display: flex; justify-content: space-between; align-items: center; }
+  #tweaks-body { padding: 16px; display: flex; flex-direction: column; gap: 14px; }
+  .tweak-row { display: flex; flex-direction: column; gap: 5px; }
+  .tweak-label { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .05em; color: var(--muted-fg); }
+  .tweak-options { display: flex; gap: 6px; flex-wrap: wrap; }
+  .tweak-btn { border: 1.5px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 12px; font-weight: 500; background: var(--bg); color: var(--foreground); transition: all .15s; }
+  .tweak-btn.active { border-color: var(--primary); background: var(--primary-light); color: var(--primary); }
+  .tweak-btn:hover:not(.active) { border-color: var(--primary); background: var(--bg); }
+</style>
+</head>
+<body>
+
+<div id="root"></div>
+
+<script type="text/babel">
+const { useState, useCallback } = React;
+
+/* ─── Mock data ─────────────────────────────────────────────────── */
+const BOVINE = {
+  name: 'Boizin7',
+  earTag: '333',
+  sex: 'fêmea',
+  status: 'ativo',
+  breed: 'Nelore',
+  mark: null,
+  observation: null,
+  age: '6a 9m',
+  currentWeight: 311,
+  gmd: -6.286,
+  pregnancyRate: null,
+  dateOfBirth: '14/07/2018',
+  weightAtBirth: 32,
+};
+
+const WEIGHINGS = [
+  { id: 1, date: '10/04/2025', weight: 311 },
+  { id: 2, date: '10/01/2025', weight: 318 },
+  { id: 3, date: '10/10/2024', weight: 324 },
+  { id: 4, date: '10/07/2024', weight: 329 },
+  { id: 5, date: '10/04/2024', weight: 322 },
+];
+
+const HEALTH = [
+  { id: 1, date: '15/03/2025', type: 'Vacinação', product: 'Aftosa', notes: 'Vacinação obrigatória' },
+  { id: 2, date: '01/11/2024', type: 'Vermifugação', product: 'Ivermectina 1%', notes: '' },
+  { id: 3, date: '20/07/2024', type: 'Vacinação', product: 'Brucelose', notes: 'Dose única' },
+];
+
+const TIMELINE = [
+  { id: 1, date: '10/04/2025', type: 'pesagem', desc: 'Pesagem registrada: 311 kg' },
+  { id: 2, date: '15/03/2025', type: 'saude', desc: 'Vacinação – Aftosa' },
+  { id: 3, date: '10/01/2025', type: 'pesagem', desc: 'Pesagem registrada: 318 kg' },
+  { id: 4, date: '01/11/2024', type: 'saude', desc: 'Vermifugação – Ivermectina' },
+  { id: 5, date: '10/10/2024', type: 'pesagem', desc: 'Pesagem registrada: 324 kg' },
+];
+
+const REPRO = [
+  { id: 1, date: '10/02/2025', type: 'Monta', result: 'Positivo', notes: '' },
+  { id: 2, date: '01/08/2024', type: 'IA', result: 'Negativo', notes: '' },
+  { id: 3, date: '10/01/2024', type: 'Monta', result: 'Positivo', notes: 'Parto em 10/10/2024' },
+];
+
+/* ─── Design tokens ──────────────────────────────────────────────── */
+const C = {
+  primary: '#008754',
+  primaryLight: '#DFF6EA',
+  secondary: '#f1b42f',
+  bg: '#F3F7F6',
+  card: '#ffffff',
+  border: '#e4ebe8',
+  fg: '#2E3E35',
+  muted: '#7a9085',
+  destructive: '#d63c3c',
+};
+
+/* ─── Tiny components ────────────────────────────────────────────── */
+function Badge({ children, color = 'default', size = 'sm' }) {
+  const configs = {
+    default: { bg: '#f0f0f0', fg: '#555', border: '#ddd' },
+    green:   { bg: '#d6f5e4', fg: '#008754', border: '#b3e6ce' },
+    pink:    { bg: '#fce8f3', fg: '#b5337a', border: '#f5c0de' },
+    amber:   { bg: '#fef3d0', fg: '#a07000', border: '#f5d87e' },
+    blue:    { bg: '#e0ecff', fg: '#2563eb', border: '#bdd5fe' },
+    red:     { bg: '#ffe5e5', fg: '#c53030', border: '#ffc5c5' },
+    slate:   { bg: '#f1f5f9', fg: '#475569', border: '#cbd5e1' },
+    indigo:  { bg: '#eef2ff', fg: '#4f46e5', border: '#c7d2fe' },
+  };
+  const c = configs[color] || configs.default;
+  const px = size === 'sm' ? '8px 10px' : '4px 8px';
+  return (
+    <span style={{ display:'inline-flex', alignItems:'center', gap:4, padding: px, fontSize: size==='xs'?11:12, fontWeight:600, borderRadius:99, background:c.bg, color:c.fg, border:`1.5px solid ${c.border}`, lineHeight:1, whiteSpace:'nowrap' }}>
+      {children}
+    </span>
+  );
+}
+
+function Icon({ name, size = 14, color = 'currentColor' }) {
+  const icons = {
+    tag: <><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></>,
+    venus: <><circle cx="12" cy="8" r="6"/><line x1="12" y1="14" x2="12" y2="22"/><line x1="9" y1="19" x2="15" y2="19"/></>,
+    check: <><polyline points="20 6 9 13 4 10"/></>,
+    dots: <><circle cx="12" cy="5" r="1"/><circle cx="12" cy="12" r="1"/><circle cx="12" cy="19" r="1"/></>,
+    calendar: <><rect x="3" y="4" width="18" height="18" rx="2" ry="2"/><line x1="16" y1="2" x2="16" y2="6"/><line x1="8" y1="2" x2="8" y2="6"/><line x1="3" y1="10" x2="21" y2="10"/></>,
+    weight: <><path d="M6 19V9a6 6 0 0112 0v10"/><line x1="2" y1="19" x2="22" y2="19"/></>,
+    trending: <><polyline points="22 7 13.5 15.5 8.5 10.5 2 17"/><polyline points="16 7 22 7 22 13"/></>,
+    heart: <><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></>,
+    info: <><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></>,
+    baby: <><path d="M9 12h.01M15 12h.01M10 16c.5.3 1.2.5 2 .5s1.5-.2 2-.5"/><path d="M19 6.3a9 9 0 011.8 3.9 2 2 0 010 3.6 9 9 0 01-17.6 0 2 2 0 010-3.6A9 9 0 0112 3c2 0 3.5 1.1 3.5 2.5s-.9 2.5-2 3"/></>,
+    dna: <><path d="M2 15c6.667-6 13.333 0 20-6"/><path d="M9 22c1.798-1.998 2.518-3.995 2.807-5.993"/><path d="M15 2c-1.798 1.998-2.518 3.995-2.807 5.993"/><path d="M17 6l-2.5-2.5M14.5 8.5L12 6M7 18l2.5 2.5M9.5 15.5L12 18"/></>,
+    pencil: <><line x1="18" y1="2" x2="22" y2="6"/><path d="M7.5 20.5L19 9l-4-4L3.5 16.5 2 22z"/></>,
+    gitbranch: <><line x1="6" y1="3" x2="6" y2="15"/><circle cx="18" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M18 9a9 9 0 01-9 9"/></>,
+    barchart: <><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></>,
+    shield: <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></>,
+    clock: <><circle cx="12" cy="12" r="10"/><polyline points="12 6 12 12 16 14"/></>,
+    back: <><polyline points="15 18 9 12 15 6"/></>,
+    activity: <><polyline points="22 12 18 12 15 21 9 3 6 12 2 12"/></>,
+    scale: <><line x1="12" y1="3" x2="12" y2="21"/><path d="M3 9l9-3 9 3m-9 12l-9-3 9-3 9 3"/></>,
+    filedwn: <><path d="M14 2H6a2 2 0 00-2 2v16a2 2 0 002 2h12a2 2 0 002-2V8z"/><polyline points="14 2 14 8 20 8"/><line x1="12" y1="18" x2="12" y2="12"/><polyline points="9 15 12 18 15 15"/></>,
+    trash: <><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></>,
+    plus: <><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></>,
+    syringe: <><path d="M18 2l4 4"/><path d="M17 7l-10.5 10.5-4 .5.5-4L14 3.5z"/><line x1="7" y1="13" x2="11" y2="9"/></>,
+    drop: <><path d="M12 2.69l5.66 5.66a8 8 0 11-11.31 0z"/></>,
+    trendingdown: <><polyline points="22 17 13.5 8.5 8.5 13.5 2 7"/><polyline points="16 17 22 17 22 11"/></>,
+  };
+  return (
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke={color} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+      {icons[name]}
+    </svg>
+  );
+}
+
+/* ─── Sidebar ────────────────────────────────────────────────────── */
+function Sidebar() {
+  const [active, setActive] = useState('rebanho');
+  const items = [
+    { id:'relatorios', label:'Relatórios', icon:'barchart' },
+    { id:'rebanho', label:'Rebanho', icon:'tag' },
+    { id:'cadastrar', label:'Cadastrar Animal', icon:'plus' },
+    { id:'pesagens', label:'Pesagens', icon:'weight' },
+    { id:'reproducao', label:'Reprodução', icon:'heart' },
+    { id:'saidas', label:'Saídas', icon:'filedwn' },
+  ];
+  return (
+    <aside style={{ width:220, flexShrink:0, background:'#EFFBF5', borderRight:`1px solid #d4eddf`, display:'flex', flexDirection:'column', height:'100vh', position:'sticky', top:0 }}>
+      <div style={{ padding:'20px 20px 8px', borderBottom:'1px solid #d4eddf' }}>
+        <div style={{ fontWeight:800, fontSize:18, color:'#008754', letterSpacing:'-0.03em' }}>INTEGRAZOO</div>
+        <div style={{ fontSize:10, color:'#7a9085', marginTop:2, letterSpacing:'.06em', textTransform:'uppercase', fontWeight:600 }}>Escrituração Zootécnica</div>
+      </div>
+      <nav style={{ flex:1, padding:'12px 10px', display:'flex', flexDirection:'column', gap:2 }}>
+        {items.map(item => (
+          <button key={item.id} onClick={() => setActive(item.id)} style={{ display:'flex', alignItems:'center', gap:10, padding:'9px 12px', borderRadius:8, border:'none', background: active===item.id ? '#DFF6EA' : 'transparent', color: active===item.id ? '#008754' : '#4a6059', fontWeight: active===item.id ? 600 : 500, fontSize:13.5, cursor:'pointer', transition:'all .15s', textAlign:'left' }}>
+            <Icon name={item.icon} size={15} color={active===item.id ? '#008754' : '#7a9085'} />
+            {item.label}
+          </button>
+        ))}
+      </nav>
+      <div style={{ padding:16, borderTop:'1px solid #d4eddf' }}>
+        <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+          <div style={{ width:32, height:32, borderRadius:'50%', background:'#008754', color:'#fff', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700, fontSize:13 }}>N</div>
+          <div>
+            <div style={{ fontWeight:600, fontSize:13 }}>Admin</div>
+            <div style={{ fontSize:11, color:'#7a9085' }}>Fazenda Boa Vista</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+/* ─── Metric Card ────────────────────────────────────────────────── */
+function MetricCard({ icon, label, value, subValue, accent }) {
+  const accentMap = {
+    green: { bg:'#d6f5e4', icon:'#008754', border:'#b3e6ce' },
+    amber: { bg:'#fef3d0', icon:'#a07000', border:'#f5d87e' },
+    blue:  { bg:'#e0ecff', icon:'#2563eb', border:'#bdd5fe' },
+    pink:  { bg:'#fce8f3', icon:'#b5337a', border:'#f5c0de' },
+    slate: { bg:'#f1f5f9', icon:'#475569', border:'#cbd5e1' },
+  };
+  const a = accentMap[accent] || accentMap.green;
+  const isNeg = typeof value === 'string' && value.startsWith('-');
+  return (
+    <div style={{ background:'#fff', border:`1.5px solid var(--border)`, borderRadius:12, padding:'14px 18px', flex:1, minWidth:0, transition:'border-color .15s, box-shadow .15s' }}
+      onMouseEnter={e => { e.currentTarget.style.borderColor = '#b3e6ce'; e.currentTarget.style.boxShadow = '0 2px 12px rgba(0,135,84,.08)'; }}
+      onMouseLeave={e => { e.currentTarget.style.borderColor = 'var(--border)'; e.currentTarget.style.boxShadow = 'none'; }}>
+      <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:8 }}>
+        <div style={{ width:28, height:28, borderRadius:8, background:a.bg, border:`1px solid ${a.border}`, display:'flex', alignItems:'center', justifyContent:'center' }}>
+          <Icon name={icon} size={13} color={a.icon} />
+        </div>
+        <span style={{ fontSize:10.5, fontWeight:700, textTransform:'uppercase', letterSpacing:'.06em', color:'#7a9085' }}>{label}</span>
+      </div>
+      <div style={{ fontSize:22, fontWeight:800, letterSpacing:'-0.03em', color: isNeg ? '#d63c3c' : '#2E3E35', lineHeight:1 }}>
+        {value}
+      </div>
+      {subValue && <div style={{ fontSize:11, color:'#7a9085', marginTop:4, fontWeight:500 }}>{subValue}</div>}
+    </div>
+  );
+}
+
+/* ─── Hero Card ──────────────────────────────────────────────────── */
+function HeroCard({ bovine }) {
+  const [menuOpen, setMenuOpen] = useState(false);
+  return (
+    <div style={{ background:'#fff', border:'1.5px solid var(--border)', borderRadius:var_radius_lg, overflow:'hidden', marginBottom:20, boxShadow:'0 1px 6px rgba(0,0,0,.04)' }}>
+      {/* Top accent stripe */}
+      <div style={{ height:4, background:'linear-gradient(90deg, #008754 0%, #29c87b 60%, #DFF6EA 100%)' }} />
+      <div style={{ padding:'22px 28px 24px' }}>
+        <div style={{ display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:16 }}>
+          {/* Left: Identity */}
+          <div style={{ flex:1, minWidth:0 }}>
+            {/* Breadcrumb */}
+            <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:10, fontSize:12, color:'#7a9085' }}>
+              <Icon name="tag" size={12} color="#7a9085" />
+              <span>Rebanho</span>
+              <span style={{ opacity:.5 }}>›</span>
+              <span style={{ color:'#008754', fontWeight:600 }}>Boizin7</span>
+            </div>
+            {/* Name */}
+            <div style={{ display:'flex', alignItems:'center', gap:12, flexWrap:'wrap' }}>
+              <h1 style={{ fontSize:32, fontWeight:800, letterSpacing:'-0.04em', color:'#1a2e25', lineHeight:1 }}>{bovine.name}</h1>
+              <StatusBadgeInline status={bovine.status} />
+            </div>
+            {/* Badges row */}
+            <div style={{ display:'flex', flexWrap:'wrap', gap:8, marginTop:10 }}>
+              <span style={{ display:'inline-flex', alignItems:'center', gap:5, padding:'5px 10px', fontSize:12, fontWeight:600, borderRadius:6, background:'#f0f8f4', border:'1.5px solid #c8e8d8', color:'#2E3E35', fontFamily:'DM Mono, monospace', letterSpacing:'.03em' }}>
+                <Icon name="tag" size={12} color="#7a9085" />#{bovine.earTag}
+              </span>
+              <Badge color="pink"><Icon name="venus" size={11} />Fêmea</Badge>
+              <Badge color="default"><Icon name="dna" size={11} />{bovine.breed}</Badge>
+              {bovine.breeding && <Badge color="indigo"><Icon name="drop" size={11} />{bovine.breeding}</Badge>}
+            </div>
+          </div>
+          {/* Right: Actions */}
+          <div style={{ position:'relative' }}>
+            <button onClick={() => setMenuOpen(o => !o)} style={{ width:36, height:36, borderRadius:8, border:'1.5px solid var(--border)', background:'#fff', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', transition:'all .15s' }}
+              onMouseEnter={e => e.currentTarget.style.background='#f3f7f6'}
+              onMouseLeave={e => e.currentTarget.style.background='#fff'}>
+              <Icon name="dots" size={16} color="#7a9085" />
+            </button>
+            {menuOpen && (
+              <div onClick={() => setMenuOpen(false)} style={{ position:'absolute', top:44, right:0, background:'#fff', border:'1.5px solid var(--border)', borderRadius:10, boxShadow:'0 8px 24px rgba(0,0,0,.1)', minWidth:180, zIndex:100, overflow:'hidden' }}>
+                <MenuBtn icon="filedwn">Exportar PDF</MenuBtn>
+                <div style={{ height:1, background:'var(--border)', margin:'3px 0' }}/>
+                <MenuBtn icon="trash" danger>Excluir bovino</MenuBtn>
+              </div>
+            )}
+          </div>
+        </div>
+
+        {/* Metrics strip */}
+        <div style={{ display:'grid', gridTemplateColumns:'repeat(4, 1fr)', gap:12, marginTop:22 }}>
+          <MetricCard icon="calendar" label="Idade" value={bovine.age} accent="green" />
+          <MetricCard icon="weight" label="Peso Atual" value={`${bovine.currentWeight} kg`} subValue="Última pesagem: 10/04/25" accent="amber" />
+          <MetricCard icon="trending" label="GMD" value={`${bovine.gmd} kg/dia`} subValue="Ganho médio diário" accent={bovine.gmd >= 0 ? 'blue' : 'pink'} />
+          <MetricCard icon="heart" label="Taxa Prenhez" value={bovine.pregnancyRate != null ? `${bovine.pregnancyRate}%` : 'N/A'} subValue="Eventos reprodutivos" accent="pink" />
+        </div>
+      </div>
+    </div>
+  );
+}
+
+const var_radius_lg = '16px';
+
+function MenuBtn({ icon, danger, children, onClick }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <button onClick={onClick} onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)}
+      style={{ width:'100%', display:'flex', alignItems:'center', gap:8, padding:'9px 14px', border:'none', background: hov ? (danger?'#fff5f5':'#f7faf8') : 'transparent', color: danger ? '#d63c3c' : '#2E3E35', fontWeight:500, fontSize:13, cursor:'pointer', textAlign:'left' }}>
+      <Icon name={icon} size={14} color={danger ? '#d63c3c' : '#7a9085'} />{children}
+    </button>
+  );
+}
+
+function StatusBadgeInline({ status }) {
+  const cfg = { ativo: { label:'Ativo', bg:'#d6f5e4', fg:'#008754', border:'#b3e6ce' }, vendido: { label:'Vendido', bg:'#fef3d0', fg:'#a07000', border:'#f5d87e' }, morto: { label:'Morto', bg:'#ffe5e5', fg:'#c53030', border:'#ffc5c5' } };
+  const c = cfg[status] || cfg.ativo;
+  return (
+    <span style={{ display:'inline-flex', alignItems:'center', gap:5, padding:'4px 10px', fontSize:12, fontWeight:700, borderRadius:99, background:c.bg, color:c.fg, border:`1.5px solid ${c.border}` }}>
+      <span style={{ width:6, height:6, borderRadius:'50%', background:c.fg, display:'inline-block' }} />
+      {c.label}
+    </span>
+  );
+}
+
+/* ─── Tabs ───────────────────────────────────────────────────────── */
+function Tabs({ tabs, active, onChange }) {
+  return (
+    <div style={{ display:'flex', gap:0, borderBottom:`2px solid var(--border)`, marginBottom:20, overflowX:'auto' }}>
+      {tabs.map(tab => {
+        const isActive = active === tab.id;
+        return (
+          <button key={tab.id} onClick={() => onChange(tab.id)} style={{ display:'flex', alignItems:'center', gap:6, padding:'10px 16px', border:'none', borderBottom: isActive ? '2px solid #008754' : '2px solid transparent', marginBottom:'-2px', background:'transparent', color: isActive ? '#008754' : '#7a9085', fontWeight: isActive ? 700 : 500, fontSize:13.5, cursor:'pointer', whiteSpace:'nowrap', transition:'all .15s' }}>
+            <Icon name={tab.icon} size={14} color={isActive ? '#008754' : '#9aafa9'} />
+            {tab.label}
+            {tab.count > 0 && (
+              <span style={{ background: isActive ? '#008754' : '#e4ebe8', color: isActive ? '#fff' : '#7a9085', borderRadius:99, fontSize:10, fontWeight:700, padding:'2px 6px', lineHeight:1 }}>{tab.count}</span>
+            )}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+/* ─── Card shell ─────────────────────────────────────────────────── */
+function CardShell({ icon, title, accent, action, children }) {
+  return (
+    <div style={{ background:'#fff', border:'1.5px solid var(--border)', borderRadius:14, overflow:'hidden', boxShadow:'0 1px 4px rgba(0,0,0,.03)' }}>
+      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'14px 20px', borderBottom:'1px solid var(--border)', background:'#fafcfb' }}>
+        <div style={{ display:'flex', alignItems:'center', gap:10 }}>
+          <div style={{ width:30, height:30, borderRadius:8, background:'#DFF6EA', display:'flex', alignItems:'center', justifyContent:'center' }}>
+            <Icon name={icon} size={14} color="#008754" />
+          </div>
+          <span style={{ fontWeight:700, fontSize:14, color:'#2E3E35' }}>{title}</span>
+        </div>
+        {action}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+/* ─── Field grid item ────────────────────────────────────────────── */
+function FieldItem({ label, value, icon, colSpan, empty }) {
+  return (
+    <div style={{ gridColumn: colSpan ? `span ${colSpan}` : 'span 1', display:'flex', flexDirection:'column', gap:5 }}>
+      <div style={{ display:'flex', alignItems:'center', gap:5, fontSize:10.5, fontWeight:700, textTransform:'uppercase', letterSpacing:'.06em', color:'#7a9085' }}>
+        {icon && <Icon name={icon} size={11} color="#7a9085" />}
+        {label}
+      </div>
+      <div style={{ fontSize:14, fontWeight:600, color: empty ? '#afc9be' : '#2E3E35', fontStyle: empty ? 'italic' : 'normal' }}>
+        {value || <span style={{ color:'#afc9be', fontStyle:'italic', fontWeight:400 }}>Não informado</span>}
+      </div>
+    </div>
+  );
+}
+
+/* ─── Identification Tab ─────────────────────────────────────────── */
+function IdentificationTab({ bovine }) {
+  return (
+    <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
+      <CardShell icon="info" title="Informações Básicas">
+        <div style={{ padding:'20px 24px', display:'grid', gridTemplateColumns:'repeat(3, 1fr)', gap:'18px 32px' }}>
+          <FieldItem label="Brinco" icon="tag" value={<span style={{ fontFamily:'DM Mono, monospace', letterSpacing:'.04em' }}>{bovine.earTag}</span>} />
+          <FieldItem label="Nome" icon="pencil" value={bovine.name} />
+          <FieldItem label="Sexo" icon="venus" value={<Badge color="pink"><Icon name="venus" size={11} />Fêmea</Badge>} />
+          <FieldItem label="Status" icon="activity" value={<StatusBadgeInline status={bovine.status} />} />
+          <FieldItem label="Raça" icon="dna" value={bovine.breed} />
+          <FieldItem label="Marca" icon="pencil" value={bovine.mark} empty={!bovine.mark} />
+          <div style={{ gridColumn:'span 3', borderTop:'1px solid #f0f5f2', paddingTop:16, marginTop:4 }}>
+            <FieldItem label="Observação" icon="info" value={bovine.observation} empty={!bovine.observation} />
+          </div>
+        </div>
+      </CardShell>
+
+      <CardShell icon="baby" title="Informações de Nascimento">
+        <div style={{ padding:'20px 24px', display:'grid', gridTemplateColumns:'repeat(3, 1fr)', gap:'18px 32px' }}>
+          <FieldItem label="Data de Nascimento" icon="calendar" value={
+            <div>
+              <div>{bovine.dateOfBirth}</div>
+              <div style={{ fontSize:11, color:'#008754', fontWeight:700, marginTop:2 }}>{bovine.age}</div>
+            </div>
+          } />
+          <FieldItem label="Peso ao Nascer" icon="weight" value={bovine.weightAtBirth ? <span>{bovine.weightAtBirth} <span style={{ fontSize:12, fontWeight:400, color:'#7a9085' }}>kg</span></span> : null} empty={!bovine.weightAtBirth} />
+        </div>
+      </CardShell>
+    </div>
+  );
+}
+
+/* ─── Weighing Tab ───────────────────────────────────────────────── */
+function WeighingTab({ bovine, weighings }) {
+  const totalGain = weighings[0].weight - weighings[weighings.length - 1].weight;
+  return (
+    <CardShell icon="barchart" title="Histórico de Pesagens" action={
+      <AddBtn>+ Adicionar</AddBtn>
+    }>
+      <div style={{ padding:'16px 20px', display:'flex', gap:12, borderBottom:'1px solid var(--border)' }}>
+        <StatPill icon="trending" label="GMD" value={`${bovine.gmd} kg/dia`} color={bovine.gmd >= 0 ? 'green' : 'red'} />
+        <StatPill icon="scale" label="Ganho Total" value={`${totalGain > 0 ? '+':''} ${totalGain} kg`} color="amber" />
+        <StatPill icon="barchart" label="Pesagens" value={`${weighings.length}`} color="slate" />
+      </div>
+      {/* Mini chart bars */}
+      <div style={{ padding:'16px 20px', borderBottom:'1px solid var(--border)' }}>
+        <div style={{ fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:'.06em', color:'#7a9085', marginBottom:12 }}>Evolução do Peso</div>
+        <MiniChart weighings={weighings} />
+      </div>
+      {/* Table */}
+      <div>
+        <div style={{ display:'grid', gridTemplateColumns:'1fr 120px 44px', padding:'8px 20px', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:'.06em', color:'#7a9085', borderBottom:'1px solid #f0f5f2' }}>
+          <span>Data</span><span style={{ textAlign:'right' }}>Peso</span><span />
+        </div>
+        {weighings.map((w, i) => {
+          const diff = i < weighings.length - 1 ? w.weight - weighings[i+1].weight : null;
+          return (
+            <div key={w.id} style={{ display:'grid', gridTemplateColumns:'1fr 120px 44px', padding:'11px 20px', borderBottom:'1px solid #f7faf8', alignItems:'center' }}
+              onMouseEnter={e => e.currentTarget.style.background='#fafcfb'}
+              onMouseLeave={e => e.currentTarget.style.background='transparent'}>
+              <span style={{ fontSize:13.5, fontWeight:500 }}>{w.date}</span>
+              <span style={{ textAlign:'right', fontWeight:700, fontSize:14, fontFamily:'DM Mono, monospace' }}>
+                {w.weight} <span style={{ fontSize:11, fontWeight:400, color:'#7a9085' }}>kg</span>
+                {diff !== null && <span style={{ fontSize:10, marginLeft:6, color: diff >= 0 ? '#008754' : '#d63c3c', fontWeight:600 }}>{diff > 0 ? '+':''}{diff}</span>}
+              </span>
+              <div style={{ display:'flex', justifyContent:'flex-end' }}>
+                <button style={{ width:28, height:28, borderRadius:6, border:'1px solid transparent', background:'transparent', display:'flex', alignItems:'center', justifyContent:'center', cursor:'pointer', color:'#afc9be' }}
+                  onMouseEnter={e => { e.currentTarget.style.background='#fff0f0'; e.currentTarget.style.color='#d63c3c'; }}
+                  onMouseLeave={e => { e.currentTarget.style.background='transparent'; e.currentTarget.style.color='#afc9be'; }}>
+                  <Icon name="trash" size={13} color="currentColor" />
+                </button>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </CardShell>
+  );
+}
+
+function MiniChart({ weighings }) {
+  const vals = [...weighings].reverse().map(w => w.weight);
+  const min = Math.min(...vals) - 10;
+  const max = Math.max(...vals) + 10;
+  const W = 600, H = 80;
+  const xStep = W / (vals.length - 1);
+  const pts = vals.map((v, i) => [i * xStep, H - ((v - min) / (max - min)) * H]);
+  const pathD = pts.map((p, i) => `${i===0?'M':'L'}${p[0].toFixed(1)},${p[1].toFixed(1)}`).join(' ');
+  const areaD = pathD + ` L${pts[pts.length-1][0]},${H} L0,${H} Z`;
+  const dates = [...weighings].reverse().map(w => w.date.slice(3));
+  return (
+    <div style={{ position:'relative', height:90 }}>
+      <svg viewBox={`0 0 ${W} ${H}`} preserveAspectRatio="none" style={{ width:'100%', height:80 }}>
+        <defs>
+          <linearGradient id="cg" x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#008754" stopOpacity=".15" />
+            <stop offset="100%" stopColor="#008754" stopOpacity="0" />
+          </linearGradient>
+        </defs>
+        <path d={areaD} fill="url(#cg)" />
+        <path d={pathD} fill="none" stroke="#008754" strokeWidth="2.5" strokeLinejoin="round" strokeLinecap="round" />
+        {pts.map((p, i) => <circle key={i} cx={p[0]} cy={p[1]} r="4" fill="#008754" stroke="#fff" strokeWidth="2" />)}
+      </svg>
+      <div style={{ display:'flex', justifyContent:'space-between', marginTop:4 }}>
+        {dates.map((d, i) => <span key={i} style={{ fontSize:10, color:'#7a9085', fontWeight:500 }}>{d}</span>)}
+      </div>
+    </div>
+  );
+}
+
+function StatPill({ icon, label, value, color }) {
+  const cmap = { green:['#d6f5e4','#008754'], amber:['#fef3d0','#a07000'], red:['#ffe5e5','#c53030'], slate:['#f1f5f9','#475569'] };
+  const [bg, fg] = cmap[color] || cmap.slate;
+  return (
+    <div style={{ display:'flex', alignItems:'center', gap:8, padding:'8px 14px', borderRadius:9, background:bg, flex:1 }}>
+      <Icon name={icon} size={14} color={fg} />
+      <div>
+        <div style={{ fontSize:10, fontWeight:700, textTransform:'uppercase', letterSpacing:'.06em', color:fg, opacity:.7 }}>{label}</div>
+        <div style={{ fontSize:14, fontWeight:800, color:fg }}>{value}</div>
+      </div>
+    </div>
+  );
+}
+
+function AddBtn({ children, onClick }) {
+  const [hov, setHov] = useState(false);
+  return (
+    <button onClick={onClick} onMouseEnter={()=>setHov(true)} onMouseLeave={()=>setHov(false)}
+      style={{ display:'flex', alignItems:'center', gap:6, padding:'7px 14px', borderRadius:8, border:'none', background: hov?'#006e43':'#008754', color:'#fff', fontWeight:700, fontSize:12.5, cursor:'pointer', transition:'background .15s' }}>
+      {children}
+    </button>
+  );
+}
+
+/* ─── Genealogy Tab ──────────────────────────────────────────────── */
+function GenealogyTab({ bovine }) {
+  return (
+    <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:16 }}>
+      <CardShell icon="gitbranch" title="Pai">
+        <div style={{ padding:'20px 24px', display:'flex', flexDirection:'column', gap:14 }}>
+          <FieldItem label="Brinco do Pai" icon="tag" value={bovine.fatherEarTag} empty={!bovine.fatherEarTag} />
+          <FieldItem label="Nome do Pai" icon="pencil" value={bovine.fatherName} empty={!bovine.fatherName} />
+          <FieldItem label="Raça do Pai" icon="dna" value={bovine.fatherBreed} empty={!bovine.fatherBreed} />
+        </div>
+      </CardShell>
+      <CardShell icon="heart" title="Mãe">
+        <div style={{ padding:'20px 24px', display:'flex', flexDirection:'column', gap:14 }}>
+          <FieldItem label="Brinco da Mãe" icon="tag" value={bovine.motherEarTag} empty={!bovine.motherEarTag} />
+          <FieldItem label="Nome da Mãe" icon="pencil" value={bovine.motherName} empty={!bovine.motherName} />
+          <FieldItem label="Raça da Mãe" icon="dna" value={bovine.motherBreed} empty={!bovine.motherBreed} />
+        </div>
+      </CardShell>
+    </div>
+  );
+}
+
+/* ─── Health Tab ─────────────────────────────────────────────────── */
+function HealthTab() {
+  return (
+    <CardShell icon="shield" title="Eventos de Saúde" action={<AddBtn>+ Adicionar</AddBtn>}>
+      <div>
+        <div style={{ display:'grid', gridTemplateColumns:'100px 1fr 160px 1fr', padding:'8px 20px', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:'.06em', color:'#7a9085', borderBottom:'1px solid #f0f5f2' }}>
+          <span>Data</span><span>Tipo</span><span>Produto</span><span>Observações</span>
+        </div>
+        {HEALTH.map(h => (
+          <div key={h.id} style={{ display:'grid', gridTemplateColumns:'100px 1fr 160px 1fr', padding:'12px 20px', borderBottom:'1px solid #f7faf8', alignItems:'center', fontSize:13.5 }}
+            onMouseEnter={e => e.currentTarget.style.background='#fafcfb'}
+            onMouseLeave={e => e.currentTarget.style.background='transparent'}>
+            <span style={{ fontWeight:600 }}>{h.date}</span>
+            <span>
+              <Badge color={h.type==='Vacinação'?'blue':'amber'}>
+                <Icon name={h.type==='Vacinação'?'syringe':'drop'} size={10} />
+                {h.type}
+              </Badge>
+            </span>
+            <span style={{ fontWeight:500 }}>{h.product}</span>
+            <span style={{ color:'#7a9085', fontSize:12 }}>{h.notes || '—'}</span>
+          </div>
+        ))}
+      </div>
+    </CardShell>
+  );
+}
+
+/* ─── Timeline Tab ───────────────────────────────────────────────── */
+function TimelineTab() {
+  const typeConfig = {
+    pesagem: { icon:'weight', bg:'#e0ecff', color:'#2563eb' },
+    saude:   { icon:'shield', bg:'#d6f5e4', color:'#008754' },
+    repro:   { icon:'heart', bg:'#fce8f3', color:'#b5337a' },
+  };
+  return (
+    <CardShell icon="clock" title="Histórico de Eventos">
+      <div style={{ padding:'20px 24px', display:'flex', flexDirection:'column', gap:0 }}>
+        {TIMELINE.map((t, i) => {
+          const cfg = typeConfig[t.type] || typeConfig.pesagem;
+          return (
+            <div key={t.id} style={{ display:'flex', gap:16, paddingBottom: i < TIMELINE.length-1 ? 20 : 0, position:'relative' }}>
+              {/* Line */}
+              {i < TIMELINE.length-1 && <div style={{ position:'absolute', left:17, top:36, bottom:0, width:2, background:'#f0f5f2' }} />}
+              {/* Icon */}
+              <div style={{ width:34, height:34, borderRadius:10, background:cfg.bg, display:'flex', alignItems:'center', justifyContent:'center', flexShrink:0, zIndex:1 }}>
+                <Icon name={cfg.icon} size={15} color={cfg.color} />
+              </div>
+              {/* Content */}
+              <div style={{ flex:1, paddingTop:6 }}>
+                <div style={{ fontSize:13.5, fontWeight:600 }}>{t.desc}</div>
+                <div style={{ fontSize:11.5, color:'#7a9085', marginTop:2 }}>{t.date}</div>
+              </div>
+            </div>
+          );
+        })}
+      </div>
+    </CardShell>
+  );
+}
+
+/* ─── Repro Tab ──────────────────────────────────────────────────── */
+function ReproTab() {
+  return (
+    <div style={{ display:'flex', flexDirection:'column', gap:16 }}>
+      {/* Stats */}
+      <div style={{ display:'grid', gridTemplateColumns:'repeat(3, 1fr)', gap:12 }}>
+        <MetricCard icon="heart" label="Taxa de Prenhez" value="67%" accent="pink" />
+        <MetricCard icon="calendar" label="IEP Médio" value="N/A" accent="amber" />
+        <MetricCard icon="clock" label="IPP" value="N/A" accent="blue" />
+      </div>
+      <CardShell icon="heart" title="Eventos Reprodutivos" action={<AddBtn>+ Adicionar</AddBtn>}>
+        <div>
+          <div style={{ display:'grid', gridTemplateColumns:'100px 80px 1fr 1fr', padding:'8px 20px', fontSize:11, fontWeight:700, textTransform:'uppercase', letterSpacing:'.06em', color:'#7a9085', borderBottom:'1px solid #f0f5f2' }}>
+            <span>Data</span><span>Tipo</span><span>Resultado</span><span>Notas</span>
+          </div>
+          {REPRO.map(r => (
+            <div key={r.id} style={{ display:'grid', gridTemplateColumns:'100px 80px 1fr 1fr', padding:'12px 20px', borderBottom:'1px solid #f7faf8', alignItems:'center', fontSize:13.5 }}
+              onMouseEnter={e => e.currentTarget.style.background='#fafcfb'}
+              onMouseLeave={e => e.currentTarget.style.background='transparent'}>
+              <span style={{ fontWeight:600 }}>{r.date}</span>
+              <Badge color={r.type==='Monta'?'pink':'indigo'}>{r.type}</Badge>
+              <Badge color={r.result==='Positivo'?'green':'slate'}>{r.result}</Badge>
+              <span style={{ color:'#7a9085', fontSize:12 }}>{r.notes || '—'}</span>
+            </div>
+          ))}
+        </div>
+      </CardShell>
+    </div>
+  );
+}
+
+/* ─── Tweaks Panel ───────────────────────────────────────────────── */
+const TWEAK_DEFAULS = /*EDITMODE-BEGIN*/{
+  "heroBg": "stripe",
+  "metricLayout": "2x2",
+  "tabStyle": "pill"
+}/*EDITMODE-END*/;
+
+function TweaksPanel({ tweaks, setTweaks, open }) {
+  const opt = (key, val) => (
+    <button onClick={() => { const n = {...tweaks, [key]:val}; setTweaks(n); window.parent.postMessage({type:'__edit_mode_set_keys', edits: n}, '*'); }}
+      className={`tweak-btn ${tweaks[key]===val?'active':''}`}>{val}</button>
+  );
+  return (
+    <div id="tweaks-panel" className={open?'open':''}>
+      <div id="tweaks-header">Tweaks <span style={{opacity:.6,fontWeight:400}}>Boizin7</span></div>
+      <div id="tweaks-body">
+        <div className="tweak-row">
+          <div className="tweak-label">Fundo do Hero</div>
+          <div className="tweak-options">
+            {opt('heroBg','stripe')}{opt('heroBg','solid')}{opt('heroBg','none')}
+          </div>
+        </div>
+        <div className="tweak-row">
+          <div className="tweak-label">Layout Métricas</div>
+          <div className="tweak-options">
+            {opt('metricLayout','4col')}{opt('metricLayout','2x2')}
+          </div>
+        </div>
+        <div className="tweak-row">
+          <div className="tweak-label">Estilo Tabs</div>
+          <div className="tweak-options">
+            {opt('tabStyle','underline')}{opt('tabStyle','pill')}
+          </div>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* ─── Main App ───────────────────────────────────────────────────── */
+function App() {
+  const [activeTab, setActiveTab] = useState('identificacao');
+  const [tweaksOpen, setTweaksOpen] = useState(false);
+  const [tweaks, setTweaks] = useState(TWEAK_DEFAULS);
+
+  React.useEffect(() => {
+    window.addEventListener('message', e => {
+      if (e.data?.type === '__activate_edit_mode') setTweaksOpen(true);
+      if (e.data?.type === '__deactivate_edit_mode') setTweaksOpen(false);
+    });
+    window.parent.postMessage({type:'__edit_mode_available'}, '*');
+  }, []);
+
+  const tabList = [
+    { id:'identificacao', icon:'info', label:'Identificação', count:0 },
+    { id:'pesagens', icon:'barchart', label:'Pesagens', count:WEIGHINGS.length },
+    { id:'genealogia', icon:'gitbranch', label:'Genealogia', count:0 },
+    { id:'sanidade', icon:'shield', label:'Sanidade', count:HEALTH.length },
+    { id:'timeline', icon:'clock', label:'Histórico', count:TIMELINE.length },
+    { id:'reproducao', icon:'heart', label:'Reprodução', count:0 },
+  ];
+
+  /* Hero accent variant */
+  const heroBorderTop = tweaks.heroBg === 'stripe'
+    ? '4px solid transparent'
+    : tweaks.heroBg === 'solid'
+    ? '4px solid #008754'
+    : 'none';
+
+  return (
+    <div style={{ display:'flex', minHeight:'100vh', fontFamily:"'DM Sans', sans-serif" }}>
+      <Sidebar />
+      <div style={{ flex:1, display:'flex', flexDirection:'column', overflow:'auto' }}>
+        {/* Top header */}
+        <header style={{ background:'#fff', borderBottom:'1px solid var(--border)', padding:'0 32px', height:52, display:'flex', alignItems:'center', justifyContent:'space-between', flexShrink:0 }}>
+          <div style={{ fontSize:12, color:'#7a9085', display:'flex', gap:6, alignItems:'center' }}>
+            <Icon name="tag" size={12} color="#7a9085" />Rebanho
+            <span style={{opacity:.4}}>›</span>
+            <span style={{ color:'#2E3E35', fontWeight:600 }}>Boizin7 #333</span>
+          </div>
+          <div style={{ display:'flex', gap:10, alignItems:'center' }}>
+            <span style={{ fontSize:13, color:'#7a9085', fontWeight:500 }}>Admin</span>
+            <button style={{ padding:'7px 16px', borderRadius:8, border:'none', background:'#008754', color:'#fff', fontWeight:700, fontSize:12.5, cursor:'pointer' }}>
+              Painel de Gestão
+            </button>
+            <div style={{ width:32, height:32, borderRadius:'50%', background:'#DFF6EA', display:'flex', alignItems:'center', justifyContent:'center', fontWeight:700, fontSize:13, color:'#008754', border:'2px solid #b3e6ce' }}>N</div>
+          </div>
+        </header>
+
+        {/* Page content */}
+        <main style={{ flex:1, padding:'28px 32px 60px', maxWidth:1060, width:'100%', margin:'0 auto', boxSizing:'border-box' }}>
+          <HeroCard bovine={BOVINE} tweaks={tweaks} />
+
+          {/* Tabs */}
+          {tweaks.tabStyle === 'pill' ? (
+            <div style={{ display:'flex', gap:6, marginBottom:20, flexWrap:'wrap', padding:'8px', background:'#fff', borderRadius:12, border:'1.5px solid var(--border)' }}>
+              {tabList.map(tab => {
+                const isA = activeTab === tab.id;
+                return (
+                  <button key={tab.id} onClick={() => setActiveTab(tab.id)} style={{ display:'flex', alignItems:'center', gap:6, padding:'8px 14px', borderRadius:8, border:'none', background: isA?'#008754':'transparent', color: isA?'#fff':'#7a9085', fontWeight: isA?700:500, fontSize:13, cursor:'pointer', transition:'all .15s' }}>
+                    <Icon name={tab.icon} size={13} color={isA?'#fff':'#7a9085'} />
+                    {tab.label}
+                    {tab.count > 0 && <span style={{ background: isA?'rgba(255,255,255,.25)':'#e4ebe8', color: isA?'#fff':'#7a9085', borderRadius:99, fontSize:10, fontWeight:700, padding:'1px 6px' }}>{tab.count}</span>}
+                  </button>
+                );
+              })}
+            </div>
+          ) : (
+            <Tabs tabs={tabList} active={activeTab} onChange={setActiveTab} />
+          )}
+
+          {/* Tab content */}
+          {activeTab === 'identificacao' && <IdentificationTab bovine={BOVINE} />}
+          {activeTab === 'pesagens' && <WeighingTab bovine={BOVINE} weighings={WEIGHINGS} />}
+          {activeTab === 'genealogia' && <GenealogyTab bovine={BOVINE} />}
+          {activeTab === 'sanidade' && <HealthTab />}
+          {activeTab === 'timeline' && <TimelineTab />}
+          {activeTab === 'reproducao' && <ReproTab />}
+        </main>
+      </div>
+
+      <TweaksPanel tweaks={tweaks} setTweaks={setTweaks} open={tweaksOpen} />
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App />);
+</script>
+</body>
+</html>

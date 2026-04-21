@@ -1,4 +1,4 @@
-import { Check, DollarSign, X, Venus, Mars, Heart, Beaker } from "lucide-react";
+import { DollarSign, X, Venus, Mars, Heart, Beaker } from "lucide-react";
 import { Badge } from "../ui/badge";
 import { cn } from "@/lib/utils";
 import { Bovine } from "@/lib/models/bovine";
@@ -8,23 +8,19 @@ export const StatusBadge = ({ status }: { status: Bovine['status'] }) => {
     const statusConfig = {
         ativo: {
             label: "Ativo",
-            icon: <Check className="h-3.5 w-3.5" />,
-            className: "bg-green-100 text-green-800 border-green-200",
+            className: "bg-[#d6f5e4] text-[#008754] border-[#b3e6ce]",
         },
         vendido: {
             label: "Vendido",
-            icon: <DollarSign className="h-3.5 w-3.5" />,
-            className: "bg-amber-100 text-amber-800 border-amber-200",
+            className: "bg-[#fef3d0] text-[#a07000] border-[#f5d87e]",
         },
         finalizado: {
             label: "Finalizado",
-            icon: <X className="h-3.5 w-3.5" />,
-            className: "bg-slate-100 text-slate-800 border-slate-200",
+            className: "bg-slate-100 text-slate-600 border-slate-200",
         },
         morto: {
             label: "Morto",
-            icon: <X className="h-3.5 w-3.5" />,
-            className: "bg-red-100 text-red-800 border-red-200",
+            className: "bg-[#ffe5e5] text-[#c53030] border-[#ffc5c5]",
         },
     };
 
@@ -33,8 +29,8 @@ export const StatusBadge = ({ status }: { status: Bovine['status'] }) => {
     if (!config) return null;
 
     return (
-        <Badge variant="outline" className={cn("flex items-center gap-1.5 w-fit text-sm font-semibold capitalize", config.className)}>
-            {config.icon}
+        <Badge variant="outline" className={cn("flex items-center gap-1.5 w-fit text-xs font-bold capitalize rounded-full px-2.5 py-1", config.className)}>
+            <span className="w-1.5 h-1.5 rounded-full bg-current inline-block shrink-0" />
             {config.label}
         </Badge>
     );
@@ -45,13 +41,13 @@ export const SexBadge = ({ sex }: { sex: Bovine['sex'] }) => {
     const sexConfig = {
         macho: {
             label: "Macho",
-            icon: <Mars className="h-3.5 w-3.5" />,
-            className: "bg-blue-100 text-blue-800 border-blue-200",
+            icon: <Mars className="h-3 w-3" />,
+            className: "bg-[#e0ecff] text-[#2563eb] border-[#bdd5fe]",
         },
         fêmea: {
             label: "Fêmea",
-            icon: <Venus className="h-3.5 w-3.5" />,
-            className: "bg-pink-100 text-pink-800 border-pink-200",
+            icon: <Venus className="h-3 w-3" />,
+            className: "bg-[#fce8f3] text-[#b5337a] border-[#f5c0de]",
         },
     };
 
@@ -60,7 +56,7 @@ export const SexBadge = ({ sex }: { sex: Bovine['sex'] }) => {
     if (!config) return null;
 
     return (
-        <Badge variant="outline" className={cn("flex items-center gap-1.5 w-fit text-sm font-semibold capitalize", config.className)}>
+        <Badge variant="outline" className={cn("flex items-center gap-1.5 w-fit text-xs font-bold capitalize rounded-full px-2.5 py-1", config.className)}>
             {config.icon}
             {config.label}
         </Badge>

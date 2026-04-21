@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -220,14 +220,14 @@ export default function WeighingHistoryBlock({
   ];
 
   return (
-    <Card className="overflow-hidden">
-      <CardHeader className="bg-muted/30 border-b flex flex-row items-center justify-between py-4 gap-3">
-        <CardTitle className="flex items-center gap-2 text-base">
+    <Card className="overflow-hidden pt-0 gap-0">
+      <div className="flex items-center justify-between gap-3 bg-muted/30 border-b px-5 py-3.5">
+        <div className="flex items-center gap-2.5">
           <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
             <BarChart3 className="h-4 w-4" />
           </div>
-          Histórico de Pesagem
-        </CardTitle>
+          <span className="font-semibold text-sm">Histórico de Pesagem</span>
+        </div>
 
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
@@ -323,7 +323,7 @@ export default function WeighingHistoryBlock({
             </DialogFooter>
           </DialogContent>
         </Dialog>
-      </CardHeader>
+      </div>
 
       <CardContent className="space-y-6 pt-6">
         {/* ── Stats Strip ────────────────────────────────────────────── */}
@@ -515,11 +515,9 @@ function StatTile({
   tone: 'primary' | 'amber' | 'neutral';
 }) {
   const toneClass = {
-    primary:
-      'bg-primary/5 border-primary/15 text-primary dark:bg-primary/10',
-    amber:
-      'bg-amber-50 border-amber-200/60 text-amber-700 dark:bg-amber-950/30 dark:border-amber-900/40 dark:text-amber-300',
-    neutral: 'bg-muted/40 border-border text-foreground',
+    primary: 'bg-[#d6f5e4] border-[#b3e6ce] text-[#008754]',
+    amber: 'bg-[#fef3d0] border-[#f5d87e] text-[#a07000]',
+    neutral: 'bg-[#f1f5f9] border-[#cbd5e1] text-[#475569]',
   }[tone];
 
   return (
@@ -529,14 +527,14 @@ function StatTile({
         toneClass,
       )}
     >
-      <div className="flex items-center gap-1.5 text-[11px] font-medium uppercase tracking-wider opacity-80">
+      <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider opacity-75">
         {icon}
         <span>{label}</span>
       </div>
-      <p className="mt-1 text-lg sm:text-xl font-bold tabular-nums leading-tight">
+      <p className="mt-1 text-lg sm:text-xl font-extrabold tabular-nums leading-tight">
         {value}
         {unit && (
-          <span className="ml-1 text-xs font-normal opacity-70">{unit}</span>
+          <span className="ml-1 text-xs font-normal opacity-60">{unit}</span>
         )}
       </p>
     </div>

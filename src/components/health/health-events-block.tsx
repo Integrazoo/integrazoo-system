@@ -6,7 +6,7 @@ import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent } from '@/components/ui/card';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -75,12 +75,12 @@ const EVENT_TYPE_ICONS: Record<HealthEventType, React.ReactNode> = {
 };
 
 const EVENT_TYPE_COLORS: Record<HealthEventType, string> = {
-  'vacinação': 'bg-blue-100 text-blue-800 dark:bg-blue-900/40 dark:text-blue-300',
-  'vermifugação': 'bg-amber-100 text-amber-800 dark:bg-amber-900/40 dark:text-amber-300',
-  'tratamento': 'bg-rose-100 text-rose-800 dark:bg-rose-900/40 dark:text-rose-300',
-  'exame': 'bg-purple-100 text-purple-800 dark:bg-purple-900/40 dark:text-purple-300',
-  'consulta veterinária': 'bg-teal-100 text-teal-800 dark:bg-teal-900/40 dark:text-teal-300',
-  'outro': 'bg-zinc-100 text-zinc-700 dark:bg-zinc-800 dark:text-zinc-300',
+  'vacinação': 'bg-[#e0ecff] text-[#2563eb]',
+  'vermifugação': 'bg-[#fef3d0] text-[#a07000]',
+  'tratamento': 'bg-[#ffe5e5] text-[#c53030]',
+  'exame': 'bg-[#fce8f3] text-[#b5337a]',
+  'consulta veterinária': 'bg-[#d6f5e4] text-[#008754]',
+  'outro': 'bg-[#f1f5f9] text-[#475569]',
 };
 
 function EventTypeBadge({ type }: { type: HealthEventType }) {
@@ -235,19 +235,19 @@ export default function HealthEventsBlock({ bovineEarTag }: HealthEventsBlockPro
 
   return (
     <>
-      <Card className="overflow-hidden">
-        <CardHeader className="bg-muted/30 border-b flex flex-row items-center justify-between py-4 gap-3">
-          <CardTitle className="flex items-center gap-2 text-base">
+      <Card className="overflow-hidden pt-0 gap-0">
+        <div className="flex items-center justify-between gap-3 bg-muted/30 border-b px-5 py-3.5">
+          <div className="flex items-center gap-2.5">
             <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
               <ShieldCheck className="h-4 w-4" />
             </div>
-            Sanidade
-          </CardTitle>
+            <span className="font-semibold text-sm">Sanidade</span>
+          </div>
           <Button size="sm" className="shrink-0" onClick={openAdd}>
             <Plus className="h-4 w-4 mr-1.5" />
             Registrar
           </Button>
-        </CardHeader>
+        </div>
 
         <CardContent className="pt-6">
           {isLoading ? (

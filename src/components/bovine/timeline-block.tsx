@@ -11,7 +11,7 @@ import {
   LogOut,
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Badge } from '@/components/ui/badge';
+import { cn } from '@/lib/utils';
 import { timelineResponseSchema, TimelineEvent, TimelineEventCategory } from '@/lib/models/timeline';
 
 // ─── Category config ──────────────────────────────────────────────────────────
@@ -20,44 +20,50 @@ const categoryConfig: Record<
   TimelineEventCategory,
   {
     icon: React.ElementType;
-    dotColor: string;
+    bg: string;
+    iconColor: string;
     badgeClass: string;
-    lineColor: string;
+    label: string;
   }
 > = {
   birth: {
     icon: Leaf,
-    dotColor: 'bg-emerald-500',
-    badgeClass: 'bg-emerald-100 text-emerald-800 border-emerald-200',
-    lineColor: 'border-emerald-300',
+    bg: 'bg-[#d6f5e4]',
+    iconColor: 'text-[#008754]',
+    badgeClass: 'bg-[#d6f5e4] text-[#008754] border-[#b3e6ce]',
+    label: 'Nascimento',
   },
   weighing: {
     icon: Weight,
-    dotColor: 'bg-blue-500',
-    badgeClass: 'bg-blue-100 text-blue-800 border-blue-200',
-    lineColor: 'border-blue-300',
+    bg: 'bg-[#e0ecff]',
+    iconColor: 'text-[#2563eb]',
+    badgeClass: 'bg-[#e0ecff] text-[#2563eb] border-[#bdd5fe]',
+    label: 'Pesagem',
   },
   reproductive: {
     icon: Heart,
-    dotColor: 'bg-rose-500',
-    badgeClass: 'bg-rose-100 text-rose-800 border-rose-200',
-    lineColor: 'border-rose-300',
+    bg: 'bg-[#fce8f3]',
+    iconColor: 'text-[#b5337a]',
+    badgeClass: 'bg-[#fce8f3] text-[#b5337a] border-[#f5c0de]',
+    label: 'Reprodução',
   },
   health: {
     icon: ShieldCheck,
-    dotColor: 'bg-amber-500',
-    badgeClass: 'bg-amber-100 text-amber-800 border-amber-200',
-    lineColor: 'border-amber-300',
+    bg: 'bg-[#fef3d0]',
+    iconColor: 'text-[#a07000]',
+    badgeClass: 'bg-[#fef3d0] text-[#a07000] border-[#f5d87e]',
+    label: 'Sanidade',
   },
   disposal: {
     icon: LogOut,
-    dotColor: 'bg-slate-500',
-    badgeClass: 'bg-slate-100 text-slate-700 border-slate-200',
-    lineColor: 'border-slate-300',
+    bg: 'bg-[#f1f5f9]',
+    iconColor: 'text-[#475569]',
+    badgeClass: 'bg-[#f1f5f9] text-[#475569] border-[#cbd5e1]',
+    label: 'Saída',
   },
 };
 
-// ─── Metadata rendering ───────────────────────────────────────────────────────
+// ─── Metadata chips ───────────────────────────────────────────────────────────
 
 function MetadataChips({ category, metadata }: { category: TimelineEventCategory; metadata: Record<string, unknown> }) {
   const chips: { label: string; value: string }[] = [];
@@ -119,37 +125,24 @@ function TimelineRow({ event, isLast }: { event: TimelineEvent; isLast: boolean 
 
       {/* Center – connector */}
       <div className="flex flex-col items-center">
-        <div
-          className={`flex items-center justify-center w-6 h-6 rounded-full ring-4 ring-background ${cfg.dotColor}`}
-        >
-          <Icon className="h-3 w-3 text-white" />
+        <div className={cn('flex items-center justify-center w-8 h-8 rounded-lg shrink-0', cfg.bg, cfg.iconColor)}>
+          <Icon className="h-4 w-4" />
         </div>
         {!isLast && (
-          <div className="w-px flex-1 mt-1 bg-border min-h-8" />
+          <div className="w-px flex-1 mt-1 bg-border/60 min-h-8" />
         )}
       </div>
 
       {/* Right – content card */}
       <div className="flex-1 pb-7">
-        <div className="rounded-lg border bg-card p-3.5 transition-colors duration-200 hover:border-primary/40">
+        <div className="rounded-lg border bg-card p-3.5 transition-all duration-200 hover:border-primary/40 hover:shadow-sm">
           <div className="flex items-center justify-between gap-2 flex-wrap">
             <span className="font-semibold text-sm leading-tight text-foreground">
               {event.title}
             </span>
-            <Badge
-              variant="outline"
-              className={`text-[10px] px-2 py-0.5 font-medium ${cfg.badgeClass}`}
-            >
-              {event.category === 'birth'
-                ? 'Nascimento'
-                : event.category === 'weighing'
-                  ? 'Pesagem'
-                  : event.category === 'reproductive'
-                    ? 'Reprodução'
-                    : event.category === 'health'
-                      ? 'Sanidade'
-                      : 'Saída'}
-            </Badge>
+            <span className={cn('inline-flex items-center rounded-full text-[10px] font-bold px-2 py-0.5 border', cfg.badgeClass)}>
+              {cfg.label}
+            </span>
           </div>
           {event.description && (
             <p className="mt-1 text-sm text-muted-foreground leading-relaxed">
@@ -169,12 +162,9 @@ function YearDivider({ year }: { year: number }) {
   return (
     <div className="flex items-center gap-3 my-3">
       <div className="w-24 shrink-0" />
-      <Badge
-        variant="outline"
-        className="bg-primary/10 text-primary border-primary/20 dark:bg-primary/15 text-[10px] font-bold tracking-widest uppercase px-2.5 py-0.5"
-      >
+      <span className="inline-flex items-center rounded-full bg-primary/10 text-primary border border-primary/20 text-[10px] font-bold tracking-widest uppercase px-2.5 py-0.5">
         {year}
-      </Badge>
+      </span>
     </div>
   );
 }
@@ -209,8 +199,8 @@ export default function TimelineBlock({ bovineEarTag }: { bovineEarTag: string }
               <Skeleton className="h-4 w-12 rounded" />
               <Skeleton className="h-3 w-8 rounded" />
             </div>
-            <Skeleton className="h-6 w-6 rounded-full shrink-0" />
-            <Skeleton className="h-16 flex-1 rounded-xl" />
+            <Skeleton className="h-8 w-8 rounded-lg shrink-0" />
+            <Skeleton className="h-16 flex-1 rounded-lg" />
           </div>
         ))}
       </div>
@@ -243,7 +233,7 @@ export default function TimelineBlock({ bovineEarTag }: { bovineEarTag: string }
     );
   }
 
-  // Group events by year for divider rendering
+  // Group events by year
   const rows: Array<{ type: 'year'; year: number } | { type: 'event'; event: TimelineEvent; index: number }> = [];
   let lastYear: number | null = null;
   events.forEach((event, index) => {
