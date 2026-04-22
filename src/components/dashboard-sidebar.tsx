@@ -1,7 +1,7 @@
-'use client'
+"use client";
 
-import Link from 'next/link'
-import { Users, PlusCircle,  Home, Weight, SquareX} from "lucide-react"
+import Link from "next/link";
+import { Users, PlusCircle, Home, Weight, SquareX, Heart, BarChart2 } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -11,48 +11,59 @@ import {
   SidebarMenu,
   SidebarMenuItem,
   SidebarMenuButton,
-} from "@/components/ui/sidebar"
+  SidebarFooter,
+} from "@/components/ui/sidebar";
 
-import { DashboardPages } from '@/app/dashboard/layout'
+import { DashboardPages } from "@/app/dashboard/layout";
+import { NavUser } from "./sidebar-user";
 
 const menuItems = [
-  { id: 'default', label: 'Relatórios', icon: Home },
-  { id: 'rebanho', label: 'Rebanho', icon: Users },
-  { id: 'cadastrar', label: 'Cadastrar Animal', icon: PlusCircle },
-  { id: 'pesagens', label: 'Pesagens', icon: Weight },
-  { id: 'reproducao', label: 'Reprodução', icon: Users },
-  { id: 'saidas', label: 'Saídas', icon: SquareX },
-]
+  { id: "default",    label: "Relatórios",       icon: BarChart2  },
+  { id: "rebanho",    label: "Rebanho",           icon: Users      },
+  { id: "cadastrar",  label: "Cadastrar Animal",  icon: PlusCircle },
+  { id: "pesagens",   label: "Pesagens",          icon: Weight     },
+  { id: "reproducao", label: "Reprodução",        icon: Heart      },
+  { id: "saidas",     label: "Saídas",            icon: SquareX    },
+];
 
-export function DashboardSidebar({ selectedPage }: { selectedPage: DashboardPages }) {
-
+export function DashboardSidebar({
+  selectedPage,
+}: {
+  selectedPage: DashboardPages;
+}) {
   return (
-    <Sidebar className="pt-15" >
+    <Sidebar className="pt-15 border-r border-[#d4eddf]">
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel>Escrituração Zootécnica</SidebarGroupLabel>
+          <SidebarGroupLabel className="text-[10px] font-semibold uppercase tracking-widest text-[#7a9085]">
+            Escrituração Zootécnica
+          </SidebarGroupLabel>
           <SidebarGroupContent>
             <SidebarMenu>
               {menuItems.map((item) => {
+                const isActive = selectedPage === item.id;
                 return (
-                  <SidebarMenuItem key={item.id} >
+                  <SidebarMenuItem key={item.id}>
                     <SidebarMenuButton
                       asChild
+                      isActive={isActive}
+                      className="rounded-lg text-[#4a6059] font-medium hover:bg-[#e4f5ec] hover:text-[#1e3129] data-[active=true]:bg-[#DFF6EA] data-[active=true]:text-[#008754] data-[active=true]:font-semibold"
                     >
                       <Link href={`/dashboard?pagina=${item.id}`}>
-                        <div className=" flex justify-start gap-2 align-middle items-center">
-                          <item.icon className="h-4 w-4 text-base" />
-                          <span className="text-base font-semibold">{item.label}</span>
-                        </div>
+                        <item.icon className="h-4 w-4 shrink-0" />
+                        <span className="text-[13.5px]">{item.label}</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
-                )
+                );
               })}
             </SidebarMenu>
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
+      <SidebarFooter className="border-t border-[#d4eddf]">
+        <NavUser />
+      </SidebarFooter>
     </Sidebar>
-  )
+  );
 }

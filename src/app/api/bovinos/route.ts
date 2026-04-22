@@ -146,7 +146,25 @@ export async function GET(request: NextRequest) {
     const data = filteredData.slice(offset, offset + limit);
     const totalItems = filteredData.length;
     const totalPages = Math.ceil(totalItems / limit);
-    
+
+    // Aggregate unfiltered counts for stat pills
+    const statsRows = await db
+      .select({ status: bovine.status, sex: bovine.sex, count: count() })
+      .from(bovine)
+      .where(eq(bovine.userId, session.user.id))
+      .groupBy(bovine.status, bovine.sex);
+
+    const stats = { total: 0, ativo: 0, vendido: 0, morto: 0, finalizado: 0, femea: 0 };
+    for (const row of statsRows) {
+      const c = row.count;
+      stats.total += c;
+      if (row.status === 'ativo') stats.ativo += c;
+      else if (row.status === 'vendido') stats.vendido += c;
+      else if (row.status === 'morto') stats.morto += c;
+      else if (row.status === 'finalizado') stats.finalizado += c;
+      if (row.sex === 'fêmea') stats.femea += c;
+    }
+
     const response = {
       data: data,
       pagination: {
@@ -157,6 +175,7 @@ export async function GET(request: NextRequest) {
         hasNextPage: page < totalPages,
         hasPreviousPage: page > 1,
       },
+      stats,
     };
 
     return NextResponse.json(response, { status: 200 });

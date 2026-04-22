@@ -88,14 +88,14 @@
   --chart-5: oklch(0.769 0.188 70.08);
 
   --sidebar: #EFFBF5;
-  --sidebar-background: oklch(1 0 0);
-  --sidebar-foreground: oklch(0.3163 0.035 259.38);
-  --sidebar-primary: oklch(0.503 0.106 156.63);
-  --sidebar-primary-foreground: oklch(1 0 0);
-  --sidebar-accent: oklch(0.9639 0.019 257.5);
-  --sidebar-accent-foreground: oklch(0.3163 0.035 259.38);
-  --sidebar-border: oklch(0.9205 0.021 259.04);
-  --sidebar-ring: oklch(0.503 0.106 156.63);
+  --sidebar-background: #EFFBF5;
+  --sidebar-foreground: #4a6059;
+  --sidebar-primary: #008754;
+  --sidebar-primary-foreground: #ffffff;
+  --sidebar-accent: #DFF6EA;
+  --sidebar-accent-foreground: #008754;
+  --sidebar-border: #d4eddf;
+  --sidebar-ring: #008754;
 }
 
 .dark {
