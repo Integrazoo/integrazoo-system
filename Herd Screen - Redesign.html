@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Rebanho – Redesign</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"/>
+<link href="https://fonts.googleapis.com/css2?family=DM+Sans:wght@400;500;600;700;800&family=DM+Mono:wght@400;500&display=swap" rel="stylesheet"/>
+<script src="https://unpkg.com/react@18.3.1/umd/react.development.js" integrity="sha384-hD6/rw4ppMLGNu3tX5cjIb+uRZ7UkRJ6BPkLpg4hAu/6onKUg4lLsHAs9EBPT82L" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/react-dom@18.3.1/umd/react-dom.development.js" integrity="sha384-u6aeetuaXnQ38mYT8rp6sbXaQe3NL9t+IBXmnYxwkUI2Hw4bsp2Wvmx4yRQF1uAm" crossorigin="anonymous"></script>
+<script src="https://unpkg.com/@babel/standalone@7.29.0/babel.min.js" integrity="sha384-m08KidiNqLdpJqLq95G/LEi8Qvjl/xUYll3QILypMoQ65QorJ9Lvtp2RXYGBFj1y" crossorigin="anonymous"></script>
+<style>
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0;}
+:root{
+  --primary:#008754;--primary-hover:#006e43;--primary-light:#DFF6EA;--primary-mid:#b3e6ce;
+  --secondary:#f1b42f;
+  --bg:#F3F7F6;--card:#fff;--border:#e4ebe8;
+  --fg:#1e3129;--fg-muted:#6b857c;--fg-light:#a8bfb8;
+  --destructive:#d63c3c;
+  --radius:10px;--radius-lg:14px;
+}
+body{font-family:'DM Sans',sans-serif;background:var(--bg);color:var(--fg);font-size:14px;}
+button{font-family:inherit;cursor:pointer;}
+input,select{font-family:inherit;}
+::-webkit-scrollbar{width:5px;height:5px;}
+::-webkit-scrollbar-track{background:transparent;}
+::-webkit-scrollbar-thumb{background:var(--border);border-radius:99px;}
+
+/* Sidebar */
+.sidebar{width:220px;flex-shrink:0;background:#EFFBF5;border-right:1px solid #d4eddf;display:flex;flex-direction:column;height:100vh;position:sticky;top:0;}
+.sidebar-logo{padding:20px 20px 10px;border-bottom:1px solid #d4eddf;}
+.brand{font-weight:800;font-size:18px;color:#008754;letter-spacing:-.03em;}
+.brand-sub{font-size:10px;color:#7a9085;margin-top:2px;letter-spacing:.06em;text-transform:uppercase;font-weight:600;}
+.sidebar-nav{flex:1;padding:12px 10px;display:flex;flex-direction:column;gap:2px;}
+.nav-item{display:flex;align-items:center;gap:10px;padding:9px 12px;border-radius:8px;border:none;background:transparent;color:#4a6059;font-weight:500;font-size:13.5px;cursor:pointer;text-align:left;transition:all .15s;width:100%;}
+.nav-item:hover{background:#e4f5ec;}
+.nav-item.active{background:#DFF6EA;color:#008754;font-weight:600;}
+.sidebar-footer{padding:14px 16px;border-top:1px solid #d4eddf;}
+
+/* Tweaks */
+#tweaks-panel{position:fixed;bottom:24px;right:24px;background:#fff;border:1.5px solid var(--border);border-radius:var(--radius-lg);box-shadow:0 8px 32px rgba(0,0,0,.12);z-index:1000;width:260px;display:none;overflow:hidden;}
+#tweaks-panel.open{display:block;}
+#tweaks-header{padding:12px 16px;background:var(--primary);color:#fff;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;}
+#tweaks-body{padding:16px;display:flex;flex-direction:column;gap:14px;}
+.tweak-row{display:flex;flex-direction:column;gap:6px;}
+.tweak-label{font-size:11px;font-weight:700;text-transform:uppercase;letter-spacing:.05em;color:var(--fg-muted);}
+.tweak-options{display:flex;gap:6px;flex-wrap:wrap;}
+.tweak-btn{border:1.5px solid var(--border);border-radius:7px;padding:5px 11px;font-size:12px;font-weight:500;background:var(--bg);color:var(--fg);cursor:pointer;transition:all .12s;}
+.tweak-btn.active{border-color:var(--primary);background:var(--primary-light);color:var(--primary);font-weight:700;}
+</style>
+</head>
+<body>
+<div id="root"></div>
+<script type="text/babel">
+const { useState, useMemo, useEffect } = React;
+
+/* ── Mock data ────────────────────────────────────────────────── */
+const ALL_BOVINES = [
+  { earTag:'3122', name:null,      status:'ativo',    sex:'macho', breeding:null,                    dateOfBirth:null,         breed:'Nelore'    },
+  { earTag:'111',  name:null,      status:'vendido',  sex:'macho', breeding:null,                    dateOfBirth:null,         breed:'Nelore'    },
+  { earTag:'333',  name:'Boizin7', status:'ativo',    sex:'fêmea', breeding:'monta',                 dateOfBirth:'2018-07-01', breed:'Nelore'    },
+  { earTag:'312',  name:null,      status:'ativo',    sex:'macho', breeding:'inseminação artificial', dateOfBirth:'2026-01-08', breed:'Angus'     },
+  { earTag:'132',  name:null,      status:'vendido',  sex:'macho', breeding:null,                    dateOfBirth:null,         breed:'Asda'      },
+  { earTag:'201',  name:'Mimosa',  status:'ativo',    sex:'fêmea', breeding:'monta',                 dateOfBirth:'2020-03-12', breed:'Brahman'   },
+  { earTag:'404',  name:null,      status:'morto',    sex:'macho', breeding:null,                    dateOfBirth:'2019-05-20', breed:'Nelore'    },
+  { earTag:'505',  name:'Bonita',  status:'ativo',    sex:'fêmea', breeding:'inseminação artificial', dateOfBirth:'2021-11-30', breed:'Simental'  },
+  { earTag:'600',  name:null,      status:'finalizado',sex:'macho',breeding:null,                    dateOfBirth:'2017-08-14', breed:'Nelore'    },
+  { earTag:'701',  name:'Estrela', status:'ativo',    sex:'fêmea', breeding:'monta',                 dateOfBirth:'2022-02-18', breed:'Gir'       },
+];
+
+/* ── Icon ─────────────────────────────────────────────────────── */
+function Ico({ n, s=15, c='currentColor' }) {
+  const p = {
+    search: <><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></>,
+    plus:   <><line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/></>,
+    tag:    <><path d="M20.59 13.41l-7.17 7.17a2 2 0 01-2.83 0L2 12V2h10l8.59 8.59a2 2 0 010 2.82z"/><line x1="7" y1="7" x2="7.01" y2="7"/></>,
+    trash:  <><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 01-2 2H7a2 2 0 01-2-2V6m3 0V4a2 2 0 012-2h4a2 2 0 012 2v2"/></>,
+    arrowr: <><line x1="5" y1="12" x2="19" y2="12"/><polyline points="12 5 19 12 12 19"/></>,
+    arrowl: <><line x1="19" y1="12" x2="5" y2="12"/><polyline points="12 19 5 12 12 5"/></>,
+    chevr:  <><polyline points="9 18 15 12 9 6"/></>,
+    sort:   <><polyline points="8 9 12 5 16 9"/><polyline points="16 15 12 19 8 15"/></>,
+    sortup: <><polyline points="8 15 12 19 16 15"/></>,
+    sortdn: <><polyline points="8 9 12 5 16 9"/></>,
+    filter: <><polygon points="22 3 2 3 10 12.46 10 19 14 21 14 12.46 22 3"/></>,
+    x:      <><line x1="18" y1="6" x2="6" y2="18"/><line x1="6" y1="6" x2="18" y2="18"/></>,
+    venus:  <><circle cx="12" cy="8" r="6"/><line x1="12" y1="14" x2="12" y2="22"/><line x1="9" y1="19" x2="15" y2="19"/></>,
+    mars:   <><circle cx="10" cy="14" r="6"/><line x1="14.3" y1="9.7" x2="20" y2="4"/><polyline points="15 4 20 4 20 9"/></>,
+    heart:  <><path d="M20.84 4.61a5.5 5.5 0 00-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 00-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 000-7.78z"/></>,
+    beaker: <><path d="M9 3h6v11l3.5 5H5.5L9 14z"/><line x1="6.5" y1="14" x2="17.5" y2="14"/></>,
+    weight: <><path d="M6 19V9a6 6 0 0112 0v10"/><line x1="2" y1="19" x2="22" y2="19"/></>,
+    barchart:<><line x1="12" y1="20" x2="12" y2="10"/><line x1="18" y1="20" x2="18" y2="4"/><line x1="6" y1="20" x2="6" y2="16"/></>,
+    shield: <><path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"/></>,
+    check:  <><polyline points="20 6 9 13 4 10"/></>,
+  };
+  return <svg width={s} height={s} viewBox="0 0 24 24" fill="none" stroke={c} strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">{p[n]}</svg>;
+}
+
+/* ── Sidebar ──────────────────────────────────────────────────── */
+function Sidebar() {
+  const items = [
+    {id:'relatorios',label:'Relatórios',icon:'barchart'},
+    {id:'rebanho',   label:'Rebanho',   icon:'tag'},
+    {id:'cadastrar', label:'Cadastrar Animal',icon:'plus'},
+    {id:'pesagens',  label:'Pesagens',  icon:'weight'},
+    {id:'reproducao',label:'Reprodução',icon:'heart'},
+    {id:'saidas',    label:'Saídas',    icon:'shield'},
+  ];
+  return (
+    <aside className="sidebar">
+      <div className="sidebar-logo">
+        <div className="brand">INTEGRAZOO</div>
+        <div className="brand-sub">Escrituração Zootécnica</div>
+      </div>
+      <nav className="sidebar-nav">
+        {items.map(i => (
+          <button key={i.id} className={`nav-item ${i.id==='rebanho'?'active':''}`}>
+            <Ico n={i.icon} s={15} c={i.id==='rebanho'?'#008754':'#7a9085'} />
+            {i.label}
+          </button>
+        ))}
+      </nav>
+      <div className="sidebar-footer">
+        <div style={{display:'flex',alignItems:'center',gap:10}}>
+          <div style={{width:32,height:32,borderRadius:'50%',background:'#008754',color:'#fff',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:700,fontSize:13}}>N</div>
+          <div>
+            <div style={{fontWeight:600,fontSize:13}}>Admin</div>
+            <div style={{fontSize:11,color:'#7a9085'}}>Fazenda Boa Vista</div>
+          </div>
+        </div>
+      </div>
+    </aside>
+  );
+}
+
+/* ── Badges ───────────────────────────────────────────────────── */
+function StatusBadge({ status }) {
+  const cfg = {
+    ativo:      {label:'Ativo',      bg:'#d6f5e4',fg:'#008754',border:'#b3e6ce',dot:'#008754'},
+    vendido:    {label:'Vendido',    bg:'#fef3d0',fg:'#a07000',border:'#f5d87e',dot:'#f1b42f'},
+    morto:      {label:'Morto',      bg:'#ffe5e5',fg:'#c53030',border:'#ffc5c5',dot:'#d63c3c'},
+    finalizado: {label:'Finalizado', bg:'#f1f5f9',fg:'#475569',border:'#cbd5e1',dot:'#94a3b8'},
+  };
+  const c = cfg[status] || cfg.ativo;
+  return (
+    <span style={{display:'inline-flex',alignItems:'center',gap:5,padding:'3px 9px',fontSize:12,fontWeight:600,borderRadius:99,background:c.bg,color:c.fg,border:`1.5px solid ${c.border}`,whiteSpace:'nowrap'}}>
+      <span style={{width:6,height:6,borderRadius:'50%',background:c.dot,flexShrink:0}}/>
+      {c.label}
+    </span>
+  );
+}
+
+function SexBadge({ sex }) {
+  const isMale = sex === 'macho';
+  return (
+    <span style={{display:'inline-flex',alignItems:'center',gap:4,padding:'3px 9px',fontSize:12,fontWeight:600,borderRadius:99,background:isMale?'#e0ecff':'#fce8f3',color:isMale?'#2563eb':'#b5337a',border:`1.5px solid ${isMale?'#bdd5fe':'#f5c0de'}`,whiteSpace:'nowrap'}}>
+      <Ico n={isMale?'mars':'venus'} s={11} c={isMale?'#2563eb':'#b5337a'}/>{isMale?'Macho':'Fêmea'}
+    </span>
+  );
+}
+
+function BreedingBadge({ breeding }) {
+  if (!breeding) return <span style={{color:'#c5d8d0',fontSize:13}}>·</span>;
+  const isMonta = breeding === 'monta';
+  return (
+    <span style={{display:'inline-flex',alignItems:'center',gap:4,padding:'3px 9px',fontSize:12,fontWeight:600,borderRadius:99,background:isMonta?'#fce8f3':'#eef2ff',color:isMonta?'#b5337a':'#4f46e5',border:`1.5px solid ${isMonta?'#f5c0de':'#c7d2fe'}`,whiteSpace:'nowrap'}}>
+      <Ico n={isMonta?'heart':'beaker'} s={10} c={isMonta?'#b5337a':'#4f46e5'}/>{isMonta?'Monta':'IA'}
+    </span>
+  );
+}
+
+/* ── Stat pill ────────────────────────────────────────────────── */
+function StatPill({ label, value, color, active, onClick }) {
+  const colors = {
+    green: {bg: active?'#008754':'#d6f5e4', fg: active?'#fff':'#008754', border: active?'#008754':'#b3e6ce'},
+    amber: {bg: active?'#f1b42f':'#fef3d0', fg: active?'#fff':'#a07000', border: active?'#f1b42f':'#f5d87e'},
+    red:   {bg: active?'#d63c3c':'#ffe5e5', fg: active?'#fff':'#c53030', border: active?'#d63c3c':'#ffc5c5'},
+    slate: {bg: active?'#475569':'#f1f5f9', fg: active?'#fff':'#475569', border: active?'#475569':'#cbd5e1'},
+    default:{bg: active?'#1e3129':'#f3f7f6', fg: active?'#fff':'#1e3129', border: active?'#1e3129':'#d4e4de'},
+  };
+  const c = colors[color] || colors.default;
+  return (
+    <button onClick={onClick} style={{display:'inline-flex',alignItems:'center',gap:6,padding:'6px 12px',borderRadius:99,border:`1.5px solid ${c.border}`,background:c.bg,color:c.fg,fontWeight:600,fontSize:13,cursor:'pointer',transition:'all .15s'}}>
+      <span style={{fontSize:15,fontWeight:800,fontVariantNumeric:'tabular-nums'}}>{value}</span>
+      <span style={{fontSize:11,fontWeight:600,opacity:.8,textTransform:'uppercase',letterSpacing:'.04em'}}>{label}</span>
+    </button>
+  );
+}
+
+/* ── Sort header ──────────────────────────────────────────────── */
+function SortTh({ label, col, sorting, onSort, align='left' }) {
+  const dir = sorting.col === col ? sorting.dir : null;
+  return (
+    <th style={{padding:'10px 14px',textAlign:align,whiteSpace:'nowrap',fontWeight:700,fontSize:11.5,textTransform:'uppercase',letterSpacing:'.06em',color:'#6b857c',userSelect:'none'}}>
+      <button onClick={() => onSort(col)} style={{display:'inline-flex',alignItems:'center',gap:5,border:'none',background:'transparent',cursor:'pointer',color:'inherit',fontWeight:'inherit',fontSize:'inherit',letterSpacing:'inherit',textTransform:'inherit',padding:0}}>
+        {label}
+        <span style={{opacity: dir ? 1 : .35}}>
+          <Ico n={dir === 'asc' ? 'sortup' : dir === 'desc' ? 'sortdn' : 'sort'} s={12} c={dir?'#008754':'currentColor'}/>
+        </span>
+      </button>
+    </th>
+  );
+}
+
+/* ── Filter chip ──────────────────────────────────────────────── */
+function FilterChip({ label, onRemove }) {
+  return (
+    <span style={{display:'inline-flex',alignItems:'center',gap:5,padding:'4px 10px',borderRadius:99,background:'#DFF6EA',border:'1.5px solid #b3e6ce',color:'#008754',fontSize:12,fontWeight:600}}>
+      {label}
+      <button onClick={onRemove} style={{border:'none',background:'transparent',cursor:'pointer',display:'flex',alignItems:'center',padding:0,color:'#008754',opacity:.7}}>
+        <Ico n="x" s={11} c="currentColor"/>
+      </button>
+    </span>
+  );
+}
+
+/* ── Main App ─────────────────────────────────────────────────── */
+const TWEAK_DEFAULS = /*EDITMODE-BEGIN*/{
+  "layout": "sidebar",
+  "rowStyle": "comfortable",
+  "showStatBar": "yes"
+}/*EDITMODE-END*/;
+
+function App() {
+  const [search, setSearch]         = useState('');
+  const [statusFilter, setStatus]   = useState('all');
+  const [sexFilter, setSex]         = useState('all');
+  const [ageFilter, setAge]         = useState('all');
+  const [sorting, setSorting]       = useState({ col: null, dir: null });
+  const [page, setPage]             = useState(1);
+  const [tweaksOpen, setTweaksOpen] = useState(false);
+  const [tweaks, setTweaks]         = useState(TWEAK_DEFAULS);
+  const [hoveredRow, setHoveredRow] = useState(null);
+  const [selectedAnimal, setSelectedAnimal] = useState(null);
+
+  const PER_PAGE = tweaks.rowStyle === 'compact' ? 10 : 8;
+
+  useEffect(() => {
+    window.addEventListener('message', e => {
+      if (e.data?.type === '__activate_edit_mode') setTweaksOpen(true);
+      if (e.data?.type === '__deactivate_edit_mode') setTweaksOpen(false);
+    });
+    window.parent.postMessage({ type:'__edit_mode_available' }, '*');
+  }, []);
+
+  const handleSort = col => {
+    setSorting(s => s.col === col
+      ? { col, dir: s.dir === 'asc' ? 'desc' : s.dir === 'desc' ? null : 'asc' }
+      : { col, dir: 'asc' }
+    );
+  };
+
+  const computeAge = dob => {
+    if (!dob) return null;
+    const d = new Date(dob);
+    const now = new Date();
+    const months = (now.getFullYear() - d.getFullYear()) * 12 + (now.getMonth() - d.getMonth());
+    if (months < 18) return 'bezerro';
+    if (months < 36) return 'novilha';
+    return 'vaca';
+  };
+
+  const filtered = useMemo(() => {
+    let data = ALL_BOVINES.filter(b => {
+      if (search) {
+        const q = search.toLowerCase();
+        if (!b.earTag.toLowerCase().includes(q) && !(b.name||'').toLowerCase().includes(q)) return false;
+      }
+      if (statusFilter !== 'all' && b.status !== statusFilter) return false;
+      if (sexFilter !== 'all' && b.sex !== sexFilter) return false;
+      if (ageFilter !== 'all' && computeAge(b.dateOfBirth) !== ageFilter) return false;
+      return true;
+    });
+    if (sorting.col && sorting.dir) {
+      data = [...data].sort((a, b) => {
+        const va = a[sorting.col] ?? '';
+        const vb = b[sorting.col] ?? '';
+        const cmp = String(va).localeCompare(String(vb), 'pt-BR', { numeric: true });
+        return sorting.dir === 'asc' ? cmp : -cmp;
+      });
+    }
+    return data;
+  }, [search, statusFilter, sexFilter, ageFilter, sorting]);
+
+  const totalPages = Math.max(1, Math.ceil(filtered.length / PER_PAGE));
+  const safePage = Math.min(page, totalPages);
+  const paged = filtered.slice((safePage-1)*PER_PAGE, safePage*PER_PAGE);
+
+  const counts = useMemo(() => ({
+    total: ALL_BOVINES.length,
+    ativo: ALL_BOVINES.filter(b => b.status === 'ativo').length,
+    vendido: ALL_BOVINES.filter(b => b.status === 'vendido').length,
+    morto: ALL_BOVINES.filter(b => b.status === 'morto').length,
+    fêmea: ALL_BOVINES.filter(b => b.sex === 'fêmea').length,
+  }), []);
+
+  const activeFilters = [
+    statusFilter !== 'all' && { key:'status', label: statusFilter.charAt(0).toUpperCase()+statusFilter.slice(1), clear:()=>setStatus('all') },
+    sexFilter !== 'all' && { key:'sex', label: sexFilter === 'macho' ? 'Macho' : 'Fêmea', clear:()=>setSex('all') },
+    ageFilter !== 'all' && { key:'age', label: ageFilter.charAt(0).toUpperCase()+ageFilter.slice(1), clear:()=>setAge('all') },
+  ].filter(Boolean);
+
+  const tweakOpt = (k, v) => (
+    <button onClick={() => { const n={...tweaks,[k]:v}; setTweaks(n); window.parent.postMessage({type:'__edit_mode_set_keys',edits:n},'*'); }}
+      className={`tweak-btn ${tweaks[k]===v?'active':''}`}>{v}</button>
+  );
+
+  const rowPad = tweaks.rowStyle === 'compact' ? '9px 14px' : '13px 14px';
+
+  return (
+    <div style={{display:'flex',minHeight:'100vh',fontFamily:"'DM Sans',sans-serif"}}>
+      {tweaks.layout !== 'fullpage' && <Sidebar />}
+
+      <div style={{flex:1,display:'flex',flexDirection:'column',overflow:'auto'}}>
+        {/* Top bar */}
+        <header style={{background:'#fff',borderBottom:'1px solid #e4ebe8',padding:'0 32px',height:52,display:'flex',alignItems:'center',justifyContent:'space-between',flexShrink:0}}>
+          <div style={{fontSize:12,color:'#7a9085',display:'flex',gap:6,alignItems:'center'}}>
+            <Ico n="tag" s={12} c="#7a9085"/>Rebanho
+          </div>
+          <div style={{display:'flex',gap:10,alignItems:'center'}}>
+            <span style={{fontSize:13,color:'#7a9085'}}>Admin</span>
+            <div style={{width:32,height:32,borderRadius:'50%',background:'#DFF6EA',display:'flex',alignItems:'center',justifyContent:'center',fontWeight:700,fontSize:13,color:'#008754',border:'2px solid #b3e6ce'}}>N</div>
+          </div>
+        </header>
+
+        <main style={{flex:1,padding:'28px 32px 60px'}}>
+
+          {/* Page title + CTA */}
+          <div style={{display:'flex',alignItems:'flex-start',justifyContent:'space-between',gap:16,marginBottom:20}}>
+            <div>
+              <h1 style={{fontSize:26,fontWeight:800,letterSpacing:'-.03em',color:'#1e3129',lineHeight:1}}>Rebanho</h1>
+              <p style={{fontSize:13,color:'#7a9085',marginTop:4}}>{counts.total} animais registrados · Fazenda Boa Vista</p>
+            </div>
+            <button style={{display:'flex',alignItems:'center',gap:7,padding:'9px 18px',borderRadius:10,border:'none',background:'#008754',color:'#fff',fontWeight:700,fontSize:13.5,cursor:'pointer',flexShrink:0,transition:'background .15s'}}
+              onMouseEnter={e=>e.currentTarget.style.background='#006e43'}
+              onMouseLeave={e=>e.currentTarget.style.background='#008754'}>
+              <Ico n="plus" s={15} c="#fff"/> Cadastrar Animal
+            </button>
+          </div>
+
+          {/* Stat bar */}
+          {tweaks.showStatBar === 'yes' && (
+            <div style={{display:'flex',gap:8,marginBottom:20,flexWrap:'wrap'}}>
+              <StatPill label="Total" value={counts.total} color="default" active={statusFilter==='all' && sexFilter==='all'} onClick={()=>{setStatus('all');setSex('all');setAge('all');}} />
+              <StatPill label="Ativos" value={counts.ativo} color="green" active={statusFilter==='ativo'} onClick={()=>{setStatus('ativo');setPage(1);}} />
+              <StatPill label="Vendidos" value={counts.vendido} color="amber" active={statusFilter==='vendido'} onClick={()=>{setStatus('vendido');setPage(1);}} />
+              <StatPill label="Mortos" value={counts.morto} color="red" active={statusFilter==='morto'} onClick={()=>{setStatus('morto');setPage(1);}} />
+              <StatPill label="Fêmeas" value={counts.fêmea} color="slate" active={sexFilter==='fêmea'} onClick={()=>{setSex('fêmea');setPage(1);}} />
+            </div>
+          )}
+
+          {/* Toolbar */}
+          <div style={{background:'#fff',border:'1.5px solid var(--border)',borderRadius:12,padding:'14px 16px',marginBottom:16,display:'flex',gap:12,flexWrap:'wrap',alignItems:'center'}}>
+            {/* Search */}
+            <div style={{position:'relative',flex:'1',minWidth:200}}>
+              <span style={{position:'absolute',left:10,top:'50%',transform:'translateY(-50%)',pointerEvents:'none'}}>
+                <Ico n="search" s={14} c="#a8bfb8"/>
+              </span>
+              <input
+                type="text"
+                placeholder="Buscar por brinco ou nome…"
+                value={search}
+                onChange={e=>{setSearch(e.target.value);setPage(1);}}
+                style={{width:'100%',padding:'9px 12px 9px 32px',border:'1.5px solid #e4ebe8',borderRadius:8,fontSize:14,color:'#1e3129',outline:'none',transition:'border-color .15s',background:'#fafcfb'}}
+                onFocus={e=>e.target.style.borderColor='#008754'}
+                onBlur={e=>e.target.style.borderColor='#e4ebe8'}
+              />
+            </div>
+
+            {/* Divider */}
+            <div style={{width:1,height:28,background:'#e4ebe8'}}/>
+
+            {/* Status select */}
+            <SelectFilter value={statusFilter} onChange={v=>{setStatus(v);setPage(1);}} options={[
+              {value:'all',label:'Todos os Status'},
+              {value:'ativo',label:'Ativo'},
+              {value:'vendido',label:'Vendido'},
+              {value:'morto',label:'Morto'},
+              {value:'finalizado',label:'Finalizado'},
+            ]} />
+
+            <SelectFilter value={sexFilter} onChange={v=>{setSex(v);setPage(1);}} options={[
+              {value:'all',label:'Todos os Sexos'},
+              {value:'macho',label:'Macho'},
+              {value:'fêmea',label:'Fêmea'},
+            ]} />
+
+            <SelectFilter value={ageFilter} onChange={v=>{setAge(v);setPage(1);}} options={[
+              {value:'all',label:'Todas as Idades'},
+              {value:'bezerro',label:'Bezerro (0–18m)'},
+              {value:'novilha',label:'Novilha (18–36m)'},
+              {value:'vaca',label:'Vaca (36m+)'},
+            ]} />
+
+            {/* Active filter chips */}
+            {activeFilters.length > 0 && (
+              <>
+                <div style={{width:1,height:28,background:'#e4ebe8'}}/>
+                <div style={{display:'flex',gap:6,flexWrap:'wrap'}}>
+                  {activeFilters.map(f => <FilterChip key={f.key} label={f.label} onRemove={f.clear} />)}
+                </div>
+              </>
+            )}
+          </div>
+
+          {/* Results summary */}
+          <div style={{fontSize:12,color:'#7a9085',marginBottom:10,display:'flex',justifyContent:'space-between',alignItems:'center'}}>
+            <span>
+              {filtered.length === ALL_BOVINES.length
+                ? `Mostrando todos os ${filtered.length} animais`
+                : `${filtered.length} animais encontrados`
+              }
+              {activeFilters.length > 0 && ' com filtros aplicados'}
+            </span>
+            {filtered.length > PER_PAGE && (
+              <span>Página {safePage} de {totalPages}</span>
+            )}
+          </div>
+
+          {/* Table */}
+          <div style={{background:'#fff',border:'1.5px solid var(--border)',borderRadius:12,overflow:'hidden',boxShadow:'0 1px 4px rgba(0,0,0,.04)'}}>
+            <table style={{width:'100%',borderCollapse:'collapse'}}>
+              <thead>
+                <tr style={{borderBottom:'2px solid #f0f5f2',background:'#fafcfb'}}>
+                  <SortTh label="Brinco"      col="earTag"      sorting={sorting} onSort={handleSort} align="left" />
+                  <SortTh label="Nome"        col="name"        sorting={sorting} onSort={handleSort} align="left" />
+                  <SortTh label="Status"      col="status"      sorting={sorting} onSort={handleSort} align="center" />
+                  <SortTh label="Sexo"        col="sex"         sorting={sorting} onSort={handleSort} align="center" />
+                  <SortTh label="Reprodução"  col="breeding"    sorting={sorting} onSort={handleSort} align="center" />
+                  <SortTh label="Nascimento"  col="dateOfBirth" sorting={sorting} onSort={handleSort} align="left" />
+                  <SortTh label="Raça"        col="breed"       sorting={sorting} onSort={handleSort} align="left" />
+                  <th style={{width:44}}/>
+                </tr>
+              </thead>
+              <tbody>
+                {paged.length === 0 ? (
+                  <tr>
+                    <td colSpan={8} style={{padding:'56px 24px',textAlign:'center',color:'#7a9085'}}>
+                      <div style={{display:'flex',flexDirection:'column',alignItems:'center',gap:10}}>
+                        <div style={{width:44,height:44,borderRadius:'50%',background:'#f3f8f6',display:'flex',alignItems:'center',justifyContent:'center'}}>
+                          <Ico n="search" s={20} c="#a8bfb8"/>
+                        </div>
+                        <div>
+                          <p style={{fontWeight:600,fontSize:14}}>Nenhum animal encontrado</p>
+                          <p style={{fontSize:12,marginTop:3,opacity:.8}}>Tente ajustar os filtros ou o termo de busca.</p>
+                        </div>
+                      </div>
+                    </td>
+                  </tr>
+                ) : paged.map((b, idx) => {
+                  const isHov = hoveredRow === b.earTag;
+                  const dob = b.dateOfBirth ? new Date(b.dateOfBirth+'T00:00:00').toLocaleDateString('pt-BR') : null;
+                  return (
+                    <tr key={b.earTag}
+                      onClick={() => setSelectedAnimal(b.earTag)}
+                      onMouseEnter={() => setHoveredRow(b.earTag)}
+                      onMouseLeave={() => setHoveredRow(null)}
+                      style={{
+                        borderBottom: idx < paged.length-1 ? '1px solid #f3f8f5' : 'none',
+                        background: isHov ? '#f7fdf9' : 'transparent',
+                        cursor:'pointer',
+                        transition:'background .12s',
+                        borderLeft: `3px solid ${isHov ? '#008754' : 'transparent'}`,
+                      }}>
+                      {/* Brinco */}
+                      <td style={{padding:rowPad,paddingLeft:isHov?11:14}}>
+                        <span style={{fontFamily:"'DM Mono',monospace",fontSize:13.5,fontWeight:600,color:'#008754',letterSpacing:'.03em'}}>
+                          #{b.earTag}
+                        </span>
+                      </td>
+                      {/* Nome */}
+                      <td style={{padding:rowPad}}>
+                        {b.name
+                          ? <span style={{fontWeight:600,fontSize:14}}>{b.name}</span>
+                          : <span style={{color:'#d4e4de',fontSize:13,fontStyle:'italic'}}>Sem nome</span>
+                        }
+                      </td>
+                      {/* Status */}
+                      <td style={{padding:rowPad,textAlign:'center'}}>
+                        <StatusBadge status={b.status}/>
+                      </td>
+                      {/* Sexo */}
+                      <td style={{padding:rowPad,textAlign:'center'}}>
+                        <SexBadge sex={b.sex}/>
+                      </td>
+                      {/* Reprodução */}
+                      <td style={{padding:rowPad,textAlign:'center'}}>
+                        <BreedingBadge breeding={b.breeding}/>
+                      </td>
+                      {/* Nascimento */}
+                      <td style={{padding:rowPad}}>
+                        {dob
+                          ? <span style={{fontSize:13.5,fontWeight:500,fontVariantNumeric:'tabular-nums'}}>{dob}</span>
+                          : <span style={{color:'#d4e4de',fontSize:13}}>·</span>
+                        }
+                      </td>
+                      {/* Raça */}
+                      <td style={{padding:rowPad}}>
+                        <span style={{fontSize:13.5,fontWeight:500}}>{b.breed || <span style={{color:'#d4e4de'}}>·</span>}</span>
+                      </td>
+                      {/* Actions */}
+                      <td style={{padding:'0 10px 0 0',width:44}}>
+                        <div style={{display:'flex',alignItems:'center',justifyContent:'flex-end',gap:4,opacity:isHov?1:0,transition:'opacity .15s'}}>
+                          <button
+                            onClick={e=>{e.stopPropagation();}}
+                            style={{width:30,height:30,borderRadius:7,border:'1.5px solid #ffc5c5',background:'#fff5f5',display:'flex',alignItems:'center',justifyContent:'center',cursor:'pointer',color:'#d63c3c'}}
+                            title="Excluir">
+                            <Ico n="trash" s={13} c="#d63c3c"/>
+                          </button>
+                          <div style={{width:20,height:20,display:'flex',alignItems:'center',justifyContent:'center'}}>
+                            <Ico n="chevr" s={14} c="#008754"/>
+                          </div>
+                        </div>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+
+          {/* Pagination */}
+          {totalPages > 1 && (
+            <div style={{display:'flex',alignItems:'center',justifyContent:'space-between',marginTop:16}}>
+              <span style={{fontSize:12.5,color:'#7a9085'}}>
+                <b style={{color:'#1e3129'}}>{(safePage-1)*PER_PAGE+1}–{Math.min(safePage*PER_PAGE,filtered.length)}</b> de <b style={{color:'#1e3129'}}>{filtered.length}</b> animais
+              </span>
+              <div style={{display:'flex',gap:6,alignItems:'center'}}>
+                <PageBtn disabled={safePage===1} onClick={()=>setPage(p=>p-1)}>
+                  <Ico n="arrowl" s={14}/> Anterior
+                </PageBtn>
+                {Array.from({length:totalPages},(_,i)=>i+1).map(p=>(
+                  <button key={p} onClick={()=>setPage(p)} style={{width:32,height:32,borderRadius:8,border:`1.5px solid ${p===safePage?'#008754':'#e4ebe8'}`,background:p===safePage?'#008754':'#fff',color:p===safePage?'#fff':'#6b857c',fontWeight:p===safePage?700:500,fontSize:13,cursor:'pointer',transition:'all .15s'}}>
+                    {p}
+                  </button>
+                ))}
+                <PageBtn disabled={safePage===totalPages} onClick={()=>setPage(p=>p+1)}>
+                  Próximo <Ico n="arrowr" s={14}/>
+                </PageBtn>
+              </div>
+            </div>
+          )}
+
+          {/* Toast on row click */}
+          {selectedAnimal && (
+            <div style={{position:'fixed',bottom:28,left:'50%',transform:'translateX(-50%)',background:'#1e3129',color:'#fff',padding:'12px 20px',borderRadius:12,fontWeight:600,fontSize:14,boxShadow:'0 8px 28px rgba(0,0,0,.18)',zIndex:200,display:'flex',alignItems:'center',gap:10,animation:'fadeup .3s ease'}}>
+              <div style={{width:22,height:22,borderRadius:'50%',background:'#29c87b',display:'flex',alignItems:'center',justifyContent:'center',flexShrink:0}}>
+                <Ico n="chevr" s={12} c="#fff"/>
+              </div>
+              Abrindo bovino <b style={{fontFamily:"'DM Mono',monospace"}}>#{selectedAnimal}</b>…
+              <button onClick={()=>setSelectedAnimal(null)} style={{border:'none',background:'transparent',color:'#fff',cursor:'pointer',opacity:.6,marginLeft:4}}><Ico n="x" s={13} c="#fff"/></button>
+            </div>
+          )}
+        </main>
+      </div>
+
+      {/* Tweaks */}
+      <div id="tweaks-panel" className={tweaksOpen?'open':''}>
+        <div id="tweaks-header">Tweaks — Rebanho</div>
+        <div id="tweaks-body">
+          <div className="tweak-row">
+            <div className="tweak-label">Layout</div>
+            <div className="tweak-options">{tweakOpt('layout','sidebar')}{tweakOpt('layout','fullpage')}</div>
+          </div>
+          <div className="tweak-row">
+            <div className="tweak-label">Densidade</div>
+            <div className="tweak-options">{tweakOpt('rowStyle','comfortable')}{tweakOpt('rowStyle','compact')}</div>
+          </div>
+          <div className="tweak-row">
+            <div className="tweak-label">Barra de Stats</div>
+            <div className="tweak-options">{tweakOpt('showStatBar','yes')}{tweakOpt('showStatBar','no')}</div>
+          </div>
+        </div>
+      </div>
+
+      <style>{`
+        @keyframes fadeup { from{opacity:0;transform:translateX(-50%) translateY(16px)} to{opacity:1;transform:translateX(-50%) translateY(0)} }
+      `}</style>
+    </div>
+  );
+}
+
+function PageBtn({ children, disabled, onClick }) {
+  return (
+    <button onClick={onClick} disabled={disabled}
+      style={{display:'flex',alignItems:'center',gap:5,padding:'7px 12px',borderRadius:8,border:'1.5px solid #e4ebe8',background:'#fff',color: disabled?'#c5d8d0':'#6b857c',fontWeight:600,fontSize:13,cursor:disabled?'not-allowed':'pointer',transition:'all .15s',opacity:disabled?.5:1}}>
+      {children}
+    </button>
+  );
+}
+
+function SelectFilter({ value, onChange, options }) {
+  return (
+    <select value={value} onChange={e=>onChange(e.target.value)}
+      style={{padding:'8px 30px 8px 11px',border:'1.5px solid #e4ebe8',borderRadius:8,background:`#fafcfb url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='11' height='11' viewBox='0 0 24 24' fill='none' stroke='%236b857c' stroke-width='2.5' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpolyline points='6 9 12 15 18 9'/%3E%3C/svg%3E") no-repeat right 10px center`,
+      fontSize:13.5,color: value!=='all'?'#008754':'#6b857c',fontWeight: value!=='all'?700:500,cursor:'pointer',outline:'none',WebkitAppearance:'none',transition:'border-color .15s'}}>
+      {options.map(o=><option key={o.value} value={o.value}>{o.label}</option>)}
+    </select>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById('root')).render(<App/>);
+</script>
+</body>
+</html>

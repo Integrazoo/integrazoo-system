@@ -9,7 +9,8 @@
       "Bash(npm run *)",
       "Bash(echo \"EXIT=$?\")",
       "Bash(powershell *)",
-      "Bash(npx skills *)"
+      "Bash(npx skills *)",
+      "Bash(node *)"
     ]
   }
 }

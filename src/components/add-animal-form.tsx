@@ -1,23 +1,28 @@
-// components/add-animal-form.tsx
-
 "use client";
 
 import { useEffect, useState, useCallback } from "react";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
-import { CalendarIcon, ArrowLeft, ArrowRight, User, Dna, Baby, Check, Loader2 } from "lucide-react";
-import { UseFormReturn } from 'react-hook-form';
+import {
+    CalendarIcon, ArrowLeft, ArrowRight,
+    User, Dna, Baby, Check, Loader2,
+    Tag, Pencil, Activity, GitBranch, Heart, Info,
+    Mars, Venus, Save,
+} from "lucide-react";
+import { UseFormReturn } from "react-hook-form";
 
 import { cn } from "@/lib/utils";
 import { Button } from "@/components/ui/button";
 import { Calendar } from "@/components/ui/calendar";
-import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
 import { Form, FormControl, FormField, FormItem, FormLabel, FormMessage } from "@/components/ui/form";
 import { Input } from "@/components/ui/input";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import { Separator } from "@/components/ui/separator";
 import { Textarea } from "@/components/ui/textarea";
+import { Stepper, type StepperStep } from "@/components/ui/stepper";
+import { SexPicker } from "@/components/ui/sex-picker";
+import { SectionHead } from "@/components/ui/section-head";
+import { SummaryChip } from "@/components/ui/summary-chip";
 import { BovineForm } from "@/lib/models/bovine";
 
 type FieldName = keyof BovineForm;
@@ -26,28 +31,29 @@ interface AddAnimalFormProps {
     onSubmit: (data: BovineForm) => Promise<void>;
     isSubmitting: boolean;
     form: UseFormReturn<BovineForm>;
-    resetSteps: boolean,
-    setResetSteps: (reset: boolean) => void
+    resetSteps: boolean;
+    setResetSteps: (reset: boolean) => void;
 }
 
-const steps = [
-    { id: 1, name: 'Informações Básicas', icon: User },
-    { id: 2, name: 'Genealogia', icon: Dna },
-    { id: 3, name: 'Nascimento', icon: Baby },
+const STEPS: StepperStep[] = [
+    { id: 1, label: "Identificação", sub: "Brinco, nome, sexo", icon: User },
+    { id: 2, label: "Genealogia",    sub: "Raça e parentesco",  icon: Dna  },
+    { id: 3, label: "Nascimento",    sub: "Data e peso",        icon: Baby },
 ];
+
+// Uppercase field label applied to every FormLabel in this form
+const FL = "text-[11px] font-bold text-muted-foreground uppercase tracking-[.05em]";
 
 export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setResetSteps }: AddAnimalFormProps) {
     const [step, setStep] = useState(1);
-
-
     const [isCheckingEarTag, setIsCheckingEarTag] = useState(false);
     const [earTagStatus, setEarTagStatus] = useState<{ message: string; available: boolean | null }>({
-        message: '',
+        message: "",
         available: null,
     });
 
-    // "Observa" o valor do campo 'earTag' do formulário
-    const earTagValue = form.watch('earTag');
+    const earTagValue  = form.watch("earTag");
+    const watchedValues = form.watch();
 
     useEffect(() => {
         if (resetSteps) {
@@ -56,285 +62,279 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
         }
     }, [resetSteps, setResetSteps]);
 
-    // Função de verificação com useCallback para otimização
     const checkEarTagAvailability = useCallback(async (tag: string) => {
         setIsCheckingEarTag(true);
-        setEarTagStatus({ message: 'Verificando...', available: null });
-
+        setEarTagStatus({ message: "Verificando...", available: null });
         try {
             const response = await fetch(`/api/bovinos/verificar-brinco/${tag}`);
             const data = await response.json();
-
             if (data.disponivel) {
-                setEarTagStatus({ message: 'Brinco disponível!', available: true });
-                form.clearErrors('earTag');
+                setEarTagStatus({ message: "Brinco disponível!", available: true });
+                form.clearErrors("earTag");
             } else {
-                setEarTagStatus({ message: 'Este brinco já está em uso.', available: false });
-                form.setError('earTag', {
-                    type: 'manual',
-                    message: 'Este brinco já está em uso.',
-                });
+                setEarTagStatus({ message: "Este brinco já está em uso.", available: false });
+                form.setError("earTag", { type: "manual", message: "Este brinco já está em uso." });
             }
-        } catch (error) {
-            setEarTagStatus({ message: 'Erro ao verificar brinco.', available: null });
+        } catch {
+            setEarTagStatus({ message: "Erro ao verificar brinco.", available: null });
         } finally {
             setIsCheckingEarTag(false);
         }
     }, [form]);
 
-    // Efeito com Debounce para chamar a verificação
     useEffect(() => {
-        setEarTagStatus({ message: '', available: null });
-        form.clearErrors('earTag');
-
-        if (!earTagValue || earTagValue.length < 1) {
-            return;
-        }
-
-        const handler = setTimeout(() => {
-            checkEarTagAvailability(earTagValue);
-        }, 800);
-
-        return () => {
-            clearTimeout(handler);
-        };
+        setEarTagStatus({ message: "", available: null });
+        form.clearErrors("earTag");
+        if (!earTagValue || earTagValue.length < 1) return;
+        const handler = setTimeout(() => { checkEarTagAvailability(earTagValue); }, 800);
+        return () => clearTimeout(handler);
     }, [earTagValue, checkEarTagAvailability, form]);
 
-    const handleNext = async () => {
+    const handleNext = useCallback(async () => {
         let fieldsToValidate: FieldName[] = [];
-        if (step === 1) {
-            fieldsToValidate = ['earTag', 'sex'];
-        }
-        if (step === 2) {
-            fieldsToValidate = ['breed'];
-        }
-
+        if (step === 1) fieldsToValidate = ["earTag", "sex"];
+        if (step === 2) fieldsToValidate = ["breed"];
         const isValid = await form.trigger(fieldsToValidate);
+        if (isValid) setStep(prev => prev + 1);
+    }, [step, form]);
 
-        if (isValid) {
-            setStep(prev => prev + 1);
-        }
-    };
+    const handleBack = () => setStep(prev => prev - 1);
 
-    const handleBack = () => {
-        setStep(prev => prev - 1);
-    };
+    const submitDisabled = isSubmitting || isCheckingEarTag || earTagStatus.available === false;
 
     return (
-        <Card className="w-full">
-            <Form {...form}>
-                <form className="flex flex-col gap-4" onSubmit={form.handleSubmit(onSubmit)}>
-                    <CardHeader>
-                        <div className="">
-                            <div className="flex justify-center items-center mb-6">
-                                {steps.map((s, index) => (
-                                    <div key={s.id} className={cn("flex items-center", steps.length - 1 == index ? "" : "w-full")}>
-                                        <div className="flex flex-col items-center">
-                                            <div className={cn("w-10 h-10 rounded-full flex items-center justify-center transition-all duration-300", step > s.id && "bg-primary text-primary-foreground", step === s.id && "bg-primary text-primary-foreground border-2 border-primary-foreground ring-2 ring-primary", step < s.id && "bg-muted-foreground/30 text-muted-foreground")}>
-                                                {step > s.id ? <Check className="w-6 h-6" /> : <s.icon className="w-5 h-5" />}
-                                            </div>
-                                            <p className={cn("text-sm mt-2 text-center", step === s.id ? "font-semibold text-primary" : "text-muted-foreground")}>{s.name}</p>
-                                        </div>
-                                        {index < steps.length - 1 && (<div className={cn("flex-1 h-1 mx-4 transition-colors duration-300", step > s.id ? "bg-primary" : "bg-muted-foreground/30")} />)}
-                                    </div>
-                                ))}
-                            </div>
-                        </div>
-                        <Separator />
-                        <CardTitle className="pt-4">Etapa {step}: {steps[step - 1].name}</CardTitle>
-                        <CardDescription>Preencha as informações abaixo.</CardDescription>
-                    </CardHeader>
+        <Form {...form}>
+            <form onSubmit={form.handleSubmit(onSubmit)}>
+                <div className="w-full bg-white border border-border rounded-2xl shadow-sm overflow-hidden">
 
-                    <CardContent className="space-y-8 min-h-[350px]">
+                    {/* ── Card header ────────────────────────────── */}
+                    <div className="px-7 pt-[18px] pb-[18px] border-b border-[#f0f5f2] bg-[#fafcfb]">
+                        <Stepper steps={STEPS} current={step} />
+                    </div>
+
+                    {/* ── Form body ──────────────────────────────── */}
+                    <div className="px-7 py-6 min-h-[350px]">
+
+                        {/* Step 1 — Identificação */}
                         {step === 1 && (
-                            <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4">
-                                <FormField control={form.control} name="earTag" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Nº do Brinco *</FormLabel>
-                                        <FormControl><Input placeholder="Ex: 1234" {...field} /></FormControl>
-                                        <div className="min-h-[1.25rem]">
-                                            {isCheckingEarTag ? ( // Se estiver verificando...
-                                                <p className="text-sm text-muted-foreground flex items-center">
-                                                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                                                    Verificando...
-                                                </p>
-                                            ) : earTagStatus.available === true ? ( // Se estiver disponível (sucesso)...
-                                                <p className="text-sm text-green-600">
-                                                    {earTagStatus.message}
-                                                </p>
-                                            ) : (
-                                                // Se for um erro (available === false) ou estado inicial (null),
-                                                // não mostramos nada aqui e deixamos o <FormMessage /> fazer o trabalho.
-                                                <FormMessage />
-                                            )}
-                                        </div>
-                                    </FormItem>
-                                )} />
-                                {/* O resto dos campos do passo 1 */}
-                                <FormField control={form.control} name="name" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Nome</FormLabel>
-                                        <FormControl><Input placeholder="Ex: Mimosa" {...field} /></FormControl>
-                                        <div className="min-h-[1.25rem]"><FormMessage /></div>
-                                    </FormItem>
-                                )} />
-                                <FormField control={form.control} name="sex" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Sexo *</FormLabel>
-                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                            <FormControl className="w-full"><SelectTrigger><SelectValue placeholder="Selecione o sexo" /></SelectTrigger></FormControl>
-                                            <SelectContent>
-                                                <SelectItem value="macho">Macho</SelectItem>
-                                                <SelectItem value="fêmea">Fêmea</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                        <div className="min-h-[1.25rem]"><FormMessage /></div>
-                                    </FormItem>
-                                )} />
-                                <FormField control={form.control} name="status" render={({ field }) => (
-                                    <FormItem className="">
-                                        <FormLabel>Status</FormLabel>
-                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                            <FormControl className="w-full"><SelectTrigger><SelectValue placeholder="Selecione o status" /></SelectTrigger></FormControl>
-                                            <SelectContent>
-                                                <SelectItem value="ativo">Ativo</SelectItem>
-                                                <SelectItem value="vendido">Vendido</SelectItem>
-                                                <SelectItem value="finalizado">Finalizado</SelectItem>
-                                                <SelectItem value="morto">Morto</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                        <div className="min-h-[1.25rem]"><FormMessage /></div>
-                                    </FormItem>
-                                )} />
-                                <FormField control={form.control} name="breeding" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Reprodução</FormLabel>
-                                        <Select onValueChange={field.onChange} defaultValue={field.value}>
-                                            <FormControl className="w-full"><SelectTrigger><SelectValue placeholder="Selecione a aptidão" /></SelectTrigger></FormControl>
-                                            <SelectContent>
-                                                <SelectItem value="monta">Monta</SelectItem>
-                                                <SelectItem value="inseminação artificial">Inseminação artificial</SelectItem>
-                                            </SelectContent>
-                                        </Select>
-                                        <div className="min-h-[1.25rem]"><FormMessage /></div>
-                                    </FormItem>
-                                )} />
-                                <FormField control={form.control} name="mark" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Marca ou Sinal</FormLabel>
-                                        <FormControl><Input placeholder="Ex: Marca da fazenda" {...field} /></FormControl>
-                                        <div className="min-h-[1.25rem]"><FormMessage /></div>
-                                    </FormItem>
-                                )} />
-                                <div className="md:col-span-3">
-                                    <FormField control={form.control} name="observation" render={({ field }) => (
+                            <div className="flex flex-col gap-0">
+                                <SectionHead icon={User} title="Identificação" sub="Dados obrigatórios para registrar o animal" />
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 mb-5">
+                                    <FormField control={form.control} name="earTag" render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel>Observações</FormLabel>
-                                            <FormControl><Textarea placeholder="Qualquer observação relevante sobre o animal..." {...field} /></FormControl>
+                                            <FormLabel className={FL}>Nº do Brinco <span className="text-primary normal-case">*</span></FormLabel>
+                                            <FormControl>
+                                                <Input placeholder="Ex: 1234" {...field} className="font-mono tracking-[.04em]" />
+                                            </FormControl>
+                                            <div className="min-h-[1.25rem]">
+                                                {isCheckingEarTag ? (
+                                                    <p className="text-sm text-muted-foreground flex items-center">
+                                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Verificando...
+                                                    </p>
+                                                ) : earTagStatus.available === true ? (
+                                                    <p className="text-sm text-green-600">{earTagStatus.message}</p>
+                                                ) : (
+                                                    <FormMessage />
+                                                )}
+                                            </div>
+                                        </FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="name" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel className={FL}>Nome</FormLabel>
+                                            <FormControl><Input placeholder="Ex: Mimosa" {...field} /></FormControl>
+                                            <div className="min-h-[1.25rem]"><FormMessage /></div>
+                                        </FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="sex" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel className={FL}>Sexo <span className="text-primary normal-case">*</span></FormLabel>
+                                            <SexPicker value={field.value ?? ""} onChange={field.onChange} />
+                                            <div className="min-h-[1.25rem]"><FormMessage /></div>
+                                        </FormItem>
+                                    )} />
+                                </div>
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 mb-5">
+                                    <FormField control={form.control} name="status" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel className={FL}>Status</FormLabel>
+                                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                <FormControl className="w-full">
+                                                    <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+                                                </FormControl>
+                                                <SelectContent>
+                                                    <SelectItem value="ativo">Ativo</SelectItem>
+                                                    <SelectItem value="vendido">Vendido</SelectItem>
+                                                    <SelectItem value="finalizado">Finalizado</SelectItem>
+                                                    <SelectItem value="morto">Morto</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                            <div className="min-h-[1.25rem]"><FormMessage /></div>
+                                        </FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="breeding" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel className={FL}>Reprodução</FormLabel>
+                                            <Select onValueChange={field.onChange} defaultValue={field.value}>
+                                                <FormControl className="w-full">
+                                                    <SelectTrigger><SelectValue placeholder="Selecione a aptidão" /></SelectTrigger>
+                                                </FormControl>
+                                                <SelectContent>
+                                                    <SelectItem value="monta">Monta Natural</SelectItem>
+                                                    <SelectItem value="inseminação artificial">Inseminação Artificial</SelectItem>
+                                                </SelectContent>
+                                            </Select>
+                                            <div className="min-h-[1.25rem]"><FormMessage /></div>
+                                        </FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="mark" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel className={FL}>Marca ou Sinal</FormLabel>
+                                            <FormControl><Input placeholder="Ex: Marca da fazenda" {...field} /></FormControl>
+                                            <div className="min-h-[1.25rem]"><FormMessage /></div>
+                                        </FormItem>
+                                    )} />
+                                </div>
+                                <FormField control={form.control} name="observation" render={({ field }) => (
+                                    <FormItem>
+                                        <FormLabel className={FL}>Observações</FormLabel>
+                                        <FormControl>
+                                            <Textarea placeholder="Qualquer observação relevante sobre o animal…" {...field} />
+                                        </FormControl>
+                                        <div className="min-h-[1.25rem]"><FormMessage /></div>
+                                    </FormItem>
+                                )} />
+                            </div>
+                        )}
+
+                        {/* Step 2 — Genealogia */}
+                        {step === 2 && (
+                            <div>
+                                <SectionHead icon={Dna} title="Raça" sub="Informe a raça do animal" />
+                                <div className="mb-6">
+                                    <FormField control={form.control} name="breed" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel className={FL}>Raça <span className="text-primary normal-case">*</span></FormLabel>
+                                            <FormControl><Input placeholder="Ex: Nelore" {...field} /></FormControl>
+                                            <div className="min-h-[1.25rem]"><FormMessage /></div>
+                                        </FormItem>
+                                    )} />
+                                </div>
+                                <SectionHead icon={Mars} title="Informações do Pai" sub="Opcional — deixe em branco se não souber" accentBg="bg-[#e0ecff]" />
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 mb-6">
+                                    <FormField control={form.control} name="fatherEarTag" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel className={FL}>Brinco do Pai</FormLabel>
+                                            <FormControl><Input placeholder="Brinco do reprodutor" {...field} className="font-mono tracking-[.04em]" /></FormControl>
+                                            <div className="min-h-[1.25rem]"><FormMessage /></div>
+                                        </FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="fatherName" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel className={FL}>Nome do Pai</FormLabel>
+                                            <FormControl><Input placeholder="Nome do reprodutor" {...field} /></FormControl>
+                                            <div className="min-h-[1.25rem]"><FormMessage /></div>
+                                        </FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="fatherBreed" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel className={FL}>Raça do Pai</FormLabel>
+                                            <FormControl><Input placeholder="Raça do reprodutor" {...field} /></FormControl>
+                                            <div className="min-h-[1.25rem]"><FormMessage /></div>
+                                        </FormItem>
+                                    )} />
+                                </div>
+                                <SectionHead icon={Venus} title="Informações da Mãe" sub="Opcional — deixe em branco se não souber" accentBg="bg-[#fce8f3]" />
+                                <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4">
+                                    <FormField control={form.control} name="motherEarTag" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel className={FL}>Brinco da Mãe</FormLabel>
+                                            <FormControl><Input placeholder="Brinco da matriz" {...field} className="font-mono tracking-[.04em]" /></FormControl>
+                                            <div className="min-h-[1.25rem]"><FormMessage /></div>
+                                        </FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="motherName" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel className={FL}>Nome da Mãe</FormLabel>
+                                            <FormControl><Input placeholder="Nome da matriz" {...field} /></FormControl>
+                                            <div className="min-h-[1.25rem]"><FormMessage /></div>
+                                        </FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="motherBreed" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel className={FL}>Raça da Mãe</FormLabel>
+                                            <FormControl><Input placeholder="Raça da matriz" {...field} /></FormControl>
                                             <div className="min-h-[1.25rem]"><FormMessage /></div>
                                         </FormItem>
                                     )} />
                                 </div>
                             </div>
                         )}
-                        {step === 2 && (
-                            <div className="space-y-6">
-                                <FormField control={form.control} name="breed" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Raça *</FormLabel>
-                                        <FormControl><Input placeholder="Ex: Nelore" {...field} /></FormControl>
-                                        <div className="min-h-[1.25rem]"><FormMessage /></div>
-                                    </FormItem>
-                                )} />
-                                <Separator />
-                                <div className="space-y-2">
-                                    <h3 className="text-md font-medium">Informações do Pai</h3>
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4">
-                                        <FormField control={form.control} name="fatherEarTag" render={({ field }) => (
-                                            <FormItem>
-                                                <FormLabel>Brinco do Pai</FormLabel>
-                                                <FormControl><Input placeholder="Brinco do reprodutor" {...field} /></FormControl>
-                                                <div className="min-h-[1.25rem]"><FormMessage /></div>
-                                            </FormItem>
-                                        )} />
-                                        <FormField control={form.control} name="fatherName" render={({ field }) => (
-                                            <FormItem>
-                                                <FormLabel>Nome do Pai</FormLabel>
-                                                <FormControl><Input placeholder="Nome do reprodutor" {...field} /></FormControl>
-                                                <div className="min-h-[1.25rem]"><FormMessage /></div>
-                                            </FormItem>
-                                        )} />
-                                        <FormField control={form.control} name="fatherBreed" render={({ field }) => (
-                                            <FormItem>
-                                                <FormLabel>Raça do Pai</FormLabel>
-                                                <FormControl><Input placeholder="Raça do reprodutor" {...field} /></FormControl>
-                                                <div className="min-h-[1.25rem]"><FormMessage /></div>
-                                            </FormItem>
-                                        )} />
-                                    </div>
-                                </div>
-                                <Separator />
-                                <div className="space-y-2">
-                                    <h3 className="text-md font-medium">Informações da Mãe</h3>
-                                    <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4">
-                                        <FormField control={form.control} name="motherEarTag" render={({ field }) => (
-                                            <FormItem>
-                                                <FormLabel>Brinco da Mãe</FormLabel>
-                                                <FormControl><Input placeholder="Brinco da matriz" {...field} /></FormControl>
-                                                <div className="min-h-[1.25rem]"><FormMessage /></div>
-                                            </FormItem>
-                                        )} />
-                                        <FormField control={form.control} name="motherName" render={({ field }) => (
-                                            <FormItem>
-                                                <FormLabel>Nome da Mãe</FormLabel>
-                                                <FormControl><Input placeholder="Nome da matriz" {...field} /></FormControl>
-                                                <div className="min-h-[1.25rem]"><FormMessage /></div>
-                                            </FormItem>
-                                        )} />
-                                        <FormField control={form.control} name="motherBreed" render={({ field }) => (
-                                            <FormItem>
-                                                <FormLabel>Raça da Mãe</FormLabel>
-                                                <FormControl><Input placeholder="Raça da matriz" {...field} /></FormControl>
-                                                <div className="min-h-[1.25rem]"><FormMessage /></div>
-                                            </FormItem>
-                                        )} />
-                                    </div>
-                                </div>
-                            </div>
-                        )}
-                        {step === 3 && (
-                            <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4">
-                                <FormField control={form.control} name="dateOfBirth" render={({ field }) => (
-                                    <FormItem className="flex flex-col">
-                                        <FormLabel className="mb-1">Data de Nascimento</FormLabel>
-                                        <Popover>
-                                            <PopoverTrigger asChild>
-                                                <FormControl>
-                                                    <Button variant={"outline"} className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
-                                                        {field.value ? (format(field.value, "PPP", { locale: ptBR })) : (<span>Escolha uma data</span>)}
-                                                        <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
-                                                    </Button>
-                                                </FormControl>
-                                            </PopoverTrigger>
-                                            <PopoverContent className="w-auto p-0" align="start">
-                                                <Calendar  captionLayout="dropdown" mode="single" selected={field.value || undefined} onSelect={field.onChange} disabled={(date) => date > new Date() || date < new Date("1900-01-01")} initialFocus />
-                                            </PopoverContent>
-                                        </Popover>
-                                        <div className="min-h-[1.25rem] mt-1"><FormMessage /></div>
-                                    </FormItem>
-                                )} />
-                                <FormField control={form.control} name="weightInBirthKG" render={({ field }) => (
-                                    <FormItem>
-                                        <FormLabel>Peso ao Nascer (kg)</FormLabel>
-                                        <FormControl><Input type="number" placeholder="Ex: 35" {...field} value={field.value ?? ''} /></FormControl>
-                                        <div className="min-h-[1.25rem]"><FormMessage /></div>
-                                    </FormItem>
-                                )} />
-                            </div>
-                        )}
-                    </CardContent>
 
-                    <CardFooter className="flex justify-between">
+                        {/* Step 3 — Nascimento */}
+                        {step === 3 && (
+                            <div>
+                                <SectionHead icon={Baby} title="Nascimento" sub="Data de nascimento e peso ao nascer" />
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 mb-7">
+                                    <FormField control={form.control} name="dateOfBirth" render={({ field }) => (
+                                        <FormItem className="flex flex-col">
+                                            <FormLabel className={cn(FL, "mb-1")}>Data de Nascimento</FormLabel>
+                                            <Popover>
+                                                <PopoverTrigger asChild>
+                                                    <FormControl>
+                                                        <Button variant="outline" className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                                                            {field.value ? format(field.value, "PPP", { locale: ptBR }) : <span>Escolha uma data</span>}
+                                                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                                        </Button>
+                                                    </FormControl>
+                                                </PopoverTrigger>
+                                                <PopoverContent className="w-auto p-0" align="start">
+                                                    <Calendar captionLayout="dropdown" mode="single" selected={field.value || undefined} onSelect={field.onChange} disabled={(date) => date > new Date() || date < new Date("1900-01-01")} initialFocus />
+                                                </PopoverContent>
+                                            </Popover>
+                                            <div className="min-h-[1.25rem] mt-1"><FormMessage /></div>
+                                        </FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="weightInBirthKG" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel className={FL}>Peso ao Nascer (kg)</FormLabel>
+                                            <div className="relative">
+                                                <FormControl>
+                                                    <Input type="number" placeholder="Ex: 35" {...field} value={field.value ?? ""} className="pr-10" />
+                                                </FormControl>
+                                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-semibold text-muted-foreground/50 pointer-events-none">kg</span>
+                                            </div>
+                                            <div className="min-h-[1.25rem]"><FormMessage /></div>
+                                        </FormItem>
+                                    )} />
+                                </div>
+
+                                {/* Summary of previous steps */}
+                                <div className="bg-[#f7faf9] border border-[#e0ede8] rounded-xl px-[18px] py-4">
+                                    <div className="flex items-center gap-1.5 text-[11.5px] font-bold uppercase tracking-[.05em] text-[#7a9085] mb-3">
+                                        <Info className="w-[13px] h-[13px]" />
+                                        Resumo do cadastro
+                                    </div>
+                                    <div className="grid grid-cols-[repeat(auto-fill,minmax(160px,1fr))] gap-2">
+                                        <SummaryChip icon={Tag}     label="Brinco" value={watchedValues.earTag || "—"} />
+                                        <SummaryChip icon={Pencil}  label="Nome"   value={watchedValues.name} />
+                                        <SummaryChip
+                                            icon={watchedValues.sex === "macho" ? Mars : Venus}
+                                            label="Sexo"
+                                            value={watchedValues.sex === "macho" ? "Macho" : watchedValues.sex === "fêmea" ? "Fêmea" : ""}
+                                        />
+                                        <SummaryChip icon={Activity}  label="Status" value={watchedValues.status} />
+                                        <SummaryChip icon={Dna}       label="Raça"   value={watchedValues.breed} />
+                                        {watchedValues.fatherName && <SummaryChip icon={GitBranch} label="Pai" value={watchedValues.fatherName} />}
+                                        {watchedValues.motherName && <SummaryChip icon={Heart}     label="Mãe" value={watchedValues.motherName} />}
+                                    </div>
+                                </div>
+                            </div>
+                        )}
+                    </div>
+
+                    {/* ── Footer ─────────────────────────────────── */}
+                    <div className="px-7 py-3.5 border-t border-[#f0f5f2] flex items-center justify-between bg-[#fafcfb]">
                         <div>
                             {step > 1 && (
                                 <Button type="button" variant="outline" onClick={handleBack} disabled={isSubmitting}>
@@ -342,34 +342,39 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                                 </Button>
                             )}
                         </div>
-                        <div className="flex gap-4">
+                        <div className="flex gap-2.5 items-center">
                             {step === 1 && (
                                 <Button
                                     type="submit"
-                                    variant="outline"
-                                    disabled={isSubmitting || isCheckingEarTag || earTagStatus.available === false}
+                                    variant="ghost"
+                                    className="text-muted-foreground font-medium"
+                                    disabled={submitDisabled}
                                 >
                                     {isSubmitting ? "Salvando..." : "Salvar e Pular"}
                                 </Button>
                             )}
                             {step < 3 && (
-                                <Button
-                                    type="button"
-                                    onClick={handleNext}
-                                    disabled={isSubmitting || isCheckingEarTag || earTagStatus.available === false}
-                                >
+                                <Button type="button" onClick={handleNext} disabled={submitDisabled}>
                                     Próximo <ArrowRight className="ml-2 h-4 w-4" />
                                 </Button>
                             )}
                             {step === 3 && (
-                                <Button type="submit" disabled={isSubmitting}>
-                                    {isSubmitting ? "Salvando..." : "Salvar Animal"}
+                                <Button
+                                    type="submit"
+                                    disabled={isSubmitting}
+                                    className="px-7 bg-gradient-to-br from-primary to-[#00a866] hover:opacity-90"
+                                >
+                                    {isSubmitting
+                                        ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Salvando...</>
+                                        : <><Save className="mr-2 h-4 w-4" /> Salvar Animal</>
+                                    }
                                 </Button>
                             )}
                         </div>
-                    </CardFooter>
-                </form>
-            </Form>
-        </Card>
+                    </div>
+
+                </div>
+            </form>
+        </Form>
     );
 }
