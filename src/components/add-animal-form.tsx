@@ -24,6 +24,7 @@ import { SexPicker } from "@/components/ui/sex-picker";
 import { SectionHead } from "@/components/ui/section-head";
 import { SummaryChip } from "@/components/ui/summary-chip";
 import { BovineForm } from "@/lib/models/bovine";
+import { BovineParentPicker, type ParentAnimal } from "@/components/ui/bovine-parent-picker";
 
 type FieldName = keyof BovineForm;
 
@@ -52,12 +53,42 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
         available: null,
     });
 
+    const [linkedFather, setLinkedFather] = useState<ParentAnimal | null>(null);
+    const [linkedMother, setLinkedMother] = useState<ParentAnimal | null>(null);
+
+    const handleSelectFather = (animal: ParentAnimal) => {
+        setLinkedFather(animal);
+        form.setValue("fatherEarTag", animal.earTag);
+        form.setValue("fatherName", animal.name ?? "");
+        form.setValue("fatherBreed", animal.breed ?? "");
+    };
+    const handleClearFather = () => {
+        setLinkedFather(null);
+        form.setValue("fatherEarTag", "");
+        form.setValue("fatherName", "");
+        form.setValue("fatherBreed", "");
+    };
+    const handleSelectMother = (animal: ParentAnimal) => {
+        setLinkedMother(animal);
+        form.setValue("motherEarTag", animal.earTag);
+        form.setValue("motherName", animal.name ?? "");
+        form.setValue("motherBreed", animal.breed ?? "");
+    };
+    const handleClearMother = () => {
+        setLinkedMother(null);
+        form.setValue("motherEarTag", "");
+        form.setValue("motherName", "");
+        form.setValue("motherBreed", "");
+    };
+
     const earTagValue  = form.watch("earTag");
     const watchedValues = form.watch();
 
     useEffect(() => {
         if (resetSteps) {
             setStep(1);
+            setLinkedFather(null);
+            setLinkedMother(null);
             setResetSteps(false);
         }
     }, [resetSteps, setResetSteps]);
@@ -221,6 +252,12 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                                     )} />
                                 </div>
                                 <SectionHead icon={Mars} title="Informações do Pai" sub="Opcional — deixe em branco se não souber" accentBg="bg-[#e0ecff]" />
+                                <BovineParentPicker
+                                    sex="macho"
+                                    linked={linkedFather}
+                                    onSelect={handleSelectFather}
+                                    onClear={handleClearFather}
+                                />
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 mb-6">
                                     <FormField control={form.control} name="fatherEarTag" render={({ field }) => (
                                         <FormItem>
@@ -245,6 +282,12 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                                     )} />
                                 </div>
                                 <SectionHead icon={Venus} title="Informações da Mãe" sub="Opcional — deixe em branco se não souber" accentBg="bg-[#fce8f3]" />
+                                <BovineParentPicker
+                                    sex="fêmea"
+                                    linked={linkedMother}
+                                    onSelect={handleSelectMother}
+                                    onClear={handleClearMother}
+                                />
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4">
                                     <FormField control={form.control} name="motherEarTag" render={({ field }) => (
                                         <FormItem>
@@ -302,7 +345,7 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                                                 <FormControl>
                                                     <Input type="number" placeholder="Ex: 35" {...field} value={field.value ?? ""} className="pr-10" />
                                                 </FormControl>
-                                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-semibold text-muted-foreground/50 pointer-events-none">kg</span>
+                                                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-semibold text-muted-foreground pointer-events-none">kg</span>
                                             </div>
                                             <div className="min-h-[1.25rem]"><FormMessage /></div>
                                         </FormItem>
@@ -343,16 +386,6 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                             )}
                         </div>
                         <div className="flex gap-2.5 items-center">
-                            {step === 1 && (
-                                <Button
-                                    type="submit"
-                                    variant="ghost"
-                                    className="text-muted-foreground font-medium"
-                                    disabled={submitDisabled}
-                                >
-                                    {isSubmitting ? "Salvando..." : "Salvar e Pular"}
-                                </Button>
-                            )}
                             {step < 3 && (
                                 <Button type="button" onClick={handleNext} disabled={submitDisabled}>
                                     Próximo <ArrowRight className="ml-2 h-4 w-4" />
@@ -362,7 +395,7 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                                 <Button
                                     type="submit"
                                     disabled={isSubmitting}
-                                    className="px-7 bg-gradient-to-br from-primary to-[#00a866] hover:opacity-90"
+                                    className="px-7"
                                 >
                                     {isSubmitting
                                         ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Salvando...</>
