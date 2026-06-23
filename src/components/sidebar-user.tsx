@@ -21,12 +21,24 @@ import {
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
 
-function UserAvatar({ name, image, className }: { name?: string; image?: string; className?: string }) {
+function UserAvatar({
+  name,
+  image,
+  className,
+}: {
+  name?: string;
+  image?: string;
+  className?: string;
+}) {
   return (
     <Avatar className={className}>
       {image && <AvatarImage src={image} alt={name ?? "User"} />}
       <AvatarFallback className="rounded-lg bg-[#008754] text-white font-bold text-xs">
-        {name ? name.substring(0, 2).toUpperCase() : <User className="h-4 w-4" />}
+        {name ? (
+          name.substring(0, 2).toUpperCase()
+        ) : (
+          <User className="h-4 w-4" />
+        )}
       </AvatarFallback>
     </Avatar>
   );
@@ -56,10 +68,18 @@ export function NavUser({}) {
               size="lg"
               className="rounded-lg hover:bg-[#e4f5ec] data-[state=open]:bg-[#DFF6EA] data-[state=open]:text-[#008754]"
             >
-              <UserAvatar name={user?.name} image={user?.image ?? undefined} className="h-8 w-8 rounded-lg" />
+              <UserAvatar
+                name={user?.name}
+                image={user?.image ?? undefined}
+                className="h-8 w-8 rounded-lg"
+              />
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold text-[#1e3129]">{user?.name}</span>
-                <span className="truncate text-xs text-[#7a9085]">{user?.email}</span>
+                <span className="truncate font-semibold text-[#1e3129]">
+                  {user?.name}
+                </span>
+                <span className="truncate text-xs text-[#7a9085]">
+                  {user?.email}
+                </span>
               </div>
               <ChevronsUpDown className="ml-auto size-4 text-[#7a9085]" />
             </SidebarMenuButton>
@@ -72,10 +92,16 @@ export function NavUser({}) {
           >
             <DropdownMenuLabel className="p-0 font-normal">
               <div className="flex items-center gap-2 px-1 py-1.5 text-left text-sm">
-                <UserAvatar name={user?.name} image={user?.image ?? undefined} className="h-8 w-8 rounded-lg" />
+                <UserAvatar
+                  name={user?.name}
+                  image={user?.image ?? undefined}
+                  className="h-8 w-8 rounded-lg"
+                />
                 <div className="grid flex-1 text-left text-sm leading-tight">
                   <span className="truncate font-semibold">{user?.name}</span>
-                  <span className="truncate text-xs text-muted-foreground">{user?.email}</span>
+                  <span className="truncate text-xs text-muted-foreground">
+                    {user?.email}
+                  </span>
                 </div>
               </div>
             </DropdownMenuLabel>
@@ -87,7 +113,10 @@ export function NavUser({}) {
               </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
-            <DropdownMenuItem onClick={handleSignOut} className="text-destructive focus:text-destructive">
+            <DropdownMenuItem
+              onClick={handleSignOut}
+              className="text-destructive focus:text-destructive"
+            >
               <LogOut className="h-4 w-4" />
               Sair
             </DropdownMenuItem>

@@ -14,6 +14,8 @@ npx drizzle-kit migrate    # Apply migrations to database
 npx drizzle-kit studio     # Open Drizzle Studio (DB browser)
 ```
 
+There is no test runner or lint script configured.
+
 ## Environment
 
 Requires a `.env` file with:
@@ -31,51 +33,62 @@ Requires a `.env` file with:
 
 ```
 src/
-  app/                   # Next.js App Router
-    api/                 # API route handlers
-      auth/              # better-auth endpoint
-      bovinos/           # Cattle CRUD
-      pesagens/          # Weighing records
-      reproducao/        # Reproductive events
-      saude/             # Health events
-      saidas/            # Disposal/exit records
-      admin/             # Admin endpoints
-    (dashboard)/         # Protected dashboard layout
-      rebanho/           # Herd management page
-      pesagens/          # Weighings page
-      reproducao/        # Reproduction page
-      saidas/            # Exits/disposals page
-      relatorios/        # Reports page
-      cadastrar/         # Registration page
-      admin/             # Admin panel
-    login/ signup/       # Auth pages
-  components/            # Shared React components
-    ui/                  # Radix-based primitive components
+  app/
+    api/                   # Route handlers (auth, bovinos, pesagens, reproducao, saude, saidas, admin, dashboard)
+    (dashboard)/           # Protected area
+      dashboard/           # Main dashboard with parallel routes + bovino detail
+      admin/               # Admin panel (role-gated)
+    login/ signup/         # Auth pages
+  components/
+    ui/                    # Radix-based primitive components (shadcn)
+    bovine/                # Bovine detail blocks and actions
+    weighing/              # Weighing modals and charts
+    disposal/              # Disposal modals
+    reproductive-event/    # Reproductive event modals
+    health/                # Health event blocks
   db/
-    index.ts             # Neon DB connection + Drizzle client
-    schema.ts            # Full database schema (single source of truth)
+    index.ts               # Neon DB connection + Drizzle client
+    schema.ts              # Full database schema (single source of truth)
   lib/
-    auth.ts              # better-auth server config
-    auth-client.ts       # better-auth browser client
-    models/              # Business logic helpers
+    auth.ts                # better-auth server config (isAdmin, requireAdmin helpers)
+    auth-client.ts         # better-auth browser client
+    models/                # Zod schemas and TypeScript types per entity
+    utils/                 # Shared utilities (bovine-calculations, etc.)
 ```
 
-### Database schema
+### Dashboard navigation pattern
 
-Key tables in `src/db/schema.ts`:
-- `user` / `session` / `account` / `verification` — better-auth managed
-- `bovine` — cattle records with genealogy, sex, status, reproduction type
-- `weighing` — weight measurements linked to bovines
-- `reproductive_event` — breeding events (inseminação, monta, diagnóstico, parto)
-- `health_event` — health records (vacinação, vermifugação, tratamento, exame, etc.)
-- `disposal` — exit records (venda, finalizado, morte)
+The dashboard uses Next.js parallel routes (`@rebanho`, `@pesagens`, `@reproducao`, `@saidas`, `@relatorios`, `@cadastrar`) but page switching is **not** done via URL path navigation. Instead, `src/app/dashboard/layout.tsx` is a client component that reads `?pagina=<slot>` from `useSearchParams` and manually renders the matching parallel route slot. All `default.tsx` files in the parallel route folders export `null`. Navigate between sections by setting `?pagina=rebanho`, `?pagina=pesagens`, etc.
 
-All schema changes must go through Drizzle migrations (`generate` → `migrate`).
+The bovine detail page lives at `src/app/dashboard/bovino/[earTag]/page.tsx` (a real nested route, not a parallel slot).
+
+### Data ownership & composite primary key
+
+The `bovine` table has a **composite primary key** of `(earTag, userId)` — ear tags are unique per user, not globally. All related tables (`weighing`, `disposal`, `reproductive_event`, `health_event`) reference both `bovineEarTag` and `bovineUserId`. Every DB query must filter by the session user's `userId`. The API pattern is:
+
+```ts
+const session = await auth.api.getSession({ headers: await headers() });
+if (!session?.user?.id) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+// then always .where(and(eq(table.field, value), eq(table.userId, session.user.id)))
+```
+
+### Zod schema convention
+
+Each entity in `src/lib/models/` defines **two schemas**:
+- `*ZodSchema` — for API route validation; date fields accept `string` and transform to `Date`
+- `*FormSchema` — for React Hook Form; date fields accept native `Date` objects
+
+Both export TypeScript types via `z.infer`.
 
 ### Auth & roles
 
-Authentication uses `better-auth`. Two roles: `USER` and `ADMIN`. Admin routes check role server-side. The auth client (`src/lib/auth-client.ts`) is used in client components; the server config (`src/lib/auth.ts`) is used in API routes and server components.
+Two roles: `USER` (default) and `ADMIN`. Middleware (`src/middleware.ts`) guards `/dashboard` (requires any session) and `/admin` (requires ADMIN role). The `isAdmin()` and `requireAdmin()` helpers are in `src/lib/auth.ts`. Admin routes also re-check the role server-side in their route handlers.
 
-### Path alias
+### Database schema
 
-`@/*` maps to `./src/*` (configured in `tsconfig.json`).
+All schema changes must go through Drizzle migrations (`generate` → `migrate`). Key enums defined in `schema.ts`:
+- `bovineSexEnum`: `macho | fêmea`
+- `bovineStatusEnum`: `ativo | vendido | finalizado | morto`
+- `eventTypeEnum`: `inseminação | monta | diagnóstico de gestação | parto`
+- `healthEventTypeEnum`: `vacinação | vermifugação | tratamento | exame | consulta veterinária | outro`
+- `disposalReasonEnum`: `venda | finalizado | morte`

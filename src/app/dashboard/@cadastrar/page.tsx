@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
+import { Plus } from 'lucide-react';
 import { AddAnimalForm } from '@/components/add-animal-form';
 import { BovineForm, bovineFormSchema } from '@/lib/models/bovine';
 
@@ -48,9 +49,6 @@ export default function AdicionarAnimalPage() {
                     : data.dateOfBirth
             };
 
-            console.log('Submitting payload:', payload);
-            console.log('dateOfBirth type:', typeof payload.dateOfBirth, payload.dateOfBirth);
-
             const response = await fetch('/api/bovinos', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -81,10 +79,8 @@ export default function AdicionarAnimalPage() {
     return (
         <div className="w-full mx-auto p-6 md:p-10">
             <div className="flex items-center gap-2.5 mb-6">
-                <div className="w-[38px] h-[38px] rounded-[10px] bg-[#DFF6EA] border border-[#b3e6ce] flex items-center justify-center flex-shrink-0">
-                    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="#008754" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                        <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-                    </svg>
+                <div className="w-[38px] h-[38px] rounded-[10px] bg-primary-light border border-primary/15 flex items-center justify-center flex-shrink-0">
+                    <Plus className="w-[18px] h-[18px] text-primary" strokeWidth={2.5} />
                 </div>
                 <div>
                     <h1 className="text-[22px] font-extrabold tracking-tight text-foreground leading-tight">Adicionar Novo Animal</h1>

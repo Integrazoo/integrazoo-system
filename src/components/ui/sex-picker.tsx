@@ -20,7 +20,8 @@ export function SexPicker({ value, onChange }: SexPickerProps) {
                         key={o.val}
                         type="button"
                         onClick={() => onChange(o.val)}
-                        className="flex-1 flex items-center gap-2 px-3.5 py-2.5 rounded-[10px] transition-all duration-150 cursor-pointer text-[13.5px]"
+                        aria-pressed={sel}
+                        className="flex-1 flex items-center gap-2 px-3.5 py-2.5 rounded-[10px] transition-all duration-150 cursor-pointer text-[13.5px] outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50"
                         style={{
                             border:     `2px solid ${sel ? o.border : "#e4ebe8"}`,
                             background: sel ? o.bg : "#fff",
