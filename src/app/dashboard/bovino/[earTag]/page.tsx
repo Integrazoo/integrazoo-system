@@ -50,6 +50,7 @@ import {
   Trash2,
   Loader2,
   Dna,
+  Plus,
 } from 'lucide-react';
 import HealthEventsBlock from '@/components/health/health-events-block';
 import TimelineBlock from '@/components/bovine/timeline-block';
@@ -72,6 +73,18 @@ export default function BovineDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [activeTab, setActiveTab] = useState('identificacao');
+  const [weighingAddSignal, setWeighingAddSignal] = useState(0);
+  const [healthAddSignal, setHealthAddSignal] = useState(0);
+
+  const handleQuickAddWeighing = () => {
+    setActiveTab('pesagens');
+    setWeighingAddSignal((s) => s + 1);
+  };
+  const handleQuickAddHealth = () => {
+    setActiveTab('sanidade');
+    setHealthAddSignal((s) => s + 1);
+  };
 
   useEffect(() => {
     if (!earTag) return;
@@ -240,10 +253,12 @@ export default function BovineDetailPage() {
         isFemale={isFemale}
         onUpdate={handleUpdateBovine}
         onRequestDelete={() => setDeleteOpen(true)}
+        onQuickAddWeighing={handleQuickAddWeighing}
+        onQuickAddHealth={handleQuickAddHealth}
       />
 
       {/* ── Tabbed Sections ───────────────────────────────────────────── */}
-      <Tabs defaultValue="identificacao" className="space-y-6">
+      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
         <div className="relative">
           <TabsList className="!bg-card border border-border rounded-xl p-1.5 flex w-full overflow-x-auto justify-start !h-auto no-scrollbar gap-1 shadow-none">
             <TabsTrigger
@@ -316,6 +331,7 @@ export default function BovineDetailPage() {
             bovineData={bovine}
             initialWeighingData={weighings}
             onSave={handleCreateWeighing}
+            openAddSignal={weighingAddSignal}
           />
         </TabsContent>
 
@@ -330,7 +346,7 @@ export default function BovineDetailPage() {
           value="sanidade"
           className="mt-0 animate-in fade-in-0 duration-200"
         >
-          <HealthEventsBlock bovineEarTag={earTag} />
+          <HealthEventsBlock bovineEarTag={earTag} openAddSignal={healthAddSignal} />
         </TabsContent>
 
         <TabsContent
@@ -373,8 +389,6 @@ export default function BovineDetailPage() {
 
 // ─── Hero Card ────────────────────────────────────────────────────────────────
 
-type AccentColor = 'green' | 'amber' | 'blue' | 'pink' | 'slate';
-
 function HeroCard({
   bovine,
   weighings,
@@ -385,6 +399,8 @@ function HeroCard({
   isFemale,
   onUpdate,
   onRequestDelete,
+  onQuickAddWeighing,
+  onQuickAddHealth,
 }: {
   bovine: Bovine;
   weighings: Weighing[];
@@ -395,6 +411,8 @@ function HeroCard({
   isFemale: boolean;
   onUpdate: (data: Partial<Bovine>) => Promise<void>;
   onRequestDelete: () => void;
+  onQuickAddWeighing: () => void;
+  onQuickAddHealth: () => void;
 }) {
   const { exportPDF, loading: exporting } = useBovineExport({
     bovine,
@@ -414,12 +432,8 @@ function HeroCard({
         )
       : null;
 
-  const gmdNum = parseFloat(gmd);
-  const gmdAccent: AccentColor = isNaN(gmdNum) ? 'slate' : gmdNum >= 0 ? 'blue' : 'pink';
-
   return (
-    <Card className="mb-6 overflow-hidden border bg-card relative !pt-0 !gap-0">
-      <div className="h-1 bg-gradient-to-r from-primary via-primary/60 to-primary/10" />
+    <Card className="mb-6 overflow-hidden border bg-card relative !py-0 !gap-0">
       <CardContent className="relative p-5 sm:p-6">
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-3">
           <Link href="/dashboard/rebanho" className="hover:text-foreground transition-colors">
@@ -446,7 +460,7 @@ function HeroCard({
               )}
               placeholder={`Bovino ${bovine.earTag}`}
             />
-            <div className="mt-2 flex flex-wrap items-center gap-1.5">
+            <div className="mt-2 flex flex-wrap items-center gap-2">
               <Badge
                 variant="outline"
                 className="flex items-center gap-1.5 text-sm font-semibold bg-muted/40"
@@ -518,21 +532,18 @@ function HeroCard({
             icon={<CalendarDays className="h-3.5 w-3.5" />}
             label="Idade"
             value={age}
-            accent="green"
           />
           <MetricCard
             icon={<Weight className="h-3.5 w-3.5" />}
             label="Peso Atual"
             value={currentWeight ? `${currentWeight} kg` : 'N/A'}
             subValue={lastWeighingDate ? `Última: ${lastWeighingDate}` : undefined}
-            accent="amber"
           />
           <MetricCard
             icon={<TrendingUp className="h-3.5 w-3.5" />}
             label="GMD"
             value={gmd}
             subValue="Ganho médio diário"
-            accent={gmdAccent}
           />
           {isFemale && (
             <MetricCard
@@ -544,9 +555,26 @@ function HeroCard({
                   : 'N/A'
               }
               subValue="Eventos reprodutivos"
-              accent="pink"
             />
           )}
+        </div>
+
+        {/* ── Quick Actions ─────────────────────────────────────── */}
+        <div className="mt-4 flex flex-col sm:flex-row gap-2">
+          <Button onClick={onQuickAddWeighing} className="flex-1 gap-1.5">
+            <Weight className="h-4 w-4" />
+            <Plus className="h-3.5 w-3.5 -ml-1" />
+            Nova Pesagem
+          </Button>
+          <Button
+            variant="outline"
+            onClick={onQuickAddHealth}
+            className="flex-1 gap-1.5"
+          >
+            <ShieldCheck className="h-4 w-4" />
+            <Plus className="h-3.5 w-3.5 -ml-1" />
+            Nova Sanidade
+          </Button>
         </div>
       </CardContent>
     </Card>
@@ -563,40 +591,22 @@ function CountBadge({ value }: { value: number }) {
   );
 }
 
-const ACCENT_STYLES: Record<AccentColor, { bg: string; border: string; text: string }> = {
-  green: { bg: 'bg-[#d6f5e4]', border: 'border-[#b3e6ce]', text: 'text-[#008754]' },
-  amber: { bg: 'bg-[#fef3d0]', border: 'border-[#f5d87e]', text: 'text-[#a07000]' },
-  blue: { bg: 'bg-[#e0ecff]', border: 'border-[#bdd5fe]', text: 'text-[#2563eb]' },
-  pink: { bg: 'bg-[#fce8f3]', border: 'border-[#f5c0de]', text: 'text-[#b5337a]' },
-  slate: { bg: 'bg-[#f1f5f9]', border: 'border-[#cbd5e1]', text: 'text-[#475569]' },
-};
-
 function MetricCard({
   icon,
   label,
   value,
   subValue,
-  accent = 'green',
 }: {
   icon: ReactNode;
   label: string;
   value: string;
   subValue?: string;
-  accent?: AccentColor;
 }) {
-  const a = ACCENT_STYLES[accent];
   const isNeg = typeof value === 'string' && value.startsWith('-');
   return (
-    <div className="group rounded-xl border bg-card p-3 sm:p-4 transition-all duration-200 hover:border-primary/40 hover:shadow-sm">
+    <div className="rounded-lg bg-muted/40 p-3 sm:p-4">
       <div className="flex items-center gap-2 mb-2">
-        <div
-          className={cn(
-            'w-7 h-7 rounded-lg flex items-center justify-center border shrink-0',
-            a.bg,
-            a.border,
-            a.text,
-          )}
-        >
+        <div className="w-7 h-7 rounded-lg flex items-center justify-center bg-primary/10 text-primary shrink-0">
           {icon}
         </div>
         <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-muted-foreground truncate">
@@ -638,13 +648,11 @@ function ReproStatsCard({ reproStats }: { reproStats: any }) {
             : 'N/A'
         }
         subValue="Eventos reprodutivos"
-        accent="pink"
       />
       <MetricCard
         icon={<CalendarDays className="h-3.5 w-3.5" />}
         label="IEP (média)"
         value={avgIEP != null ? `${avgIEP} dias` : 'N/A'}
-        accent="amber"
       />
       <MetricCard
         icon={<Clock className="h-3.5 w-3.5" />}
@@ -654,7 +662,6 @@ function ReproStatsCard({ reproStats }: { reproStats: any }) {
             ? `${Math.round(reproStats.ippDays / 30)} meses`
             : 'N/A'
         }
-        accent="blue"
       />
     </div>
   );

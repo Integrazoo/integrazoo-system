@@ -22,7 +22,8 @@ import {
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Check, ChevronsUpDown, Loader2, CalendarIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { Bovine } from "@/lib/models/bovine"; 
+import { Bovine } from "@/lib/models/bovine";
+import { checkWeightVariation } from "@/lib/utils/bovine-calculations";
 import { toast } from "sonner";
 
 import { Calendar } from "@/components/ui/calendar";
@@ -39,6 +40,7 @@ export function AddWeighingModal({ isOpen, onClose, onWeighingAdded }: AddWeighi
   const [bovineSearch, setBovineSearch] = useState("");
   const [foundBovines, setFoundBovines] = useState<Bovine[]>([]);
   const [selectedBovine, setSelectedBovine] = useState<Bovine | null>(null);
+  const [lastWeight, setLastWeight] = useState<number | null>(null);
   const [weight, setWeight] = useState("");
   const [date, setDate] = useState<Date>(new Date());
   const [isSaving, setIsSaving] = useState(false);
@@ -66,12 +68,50 @@ export function AddWeighingModal({ isOpen, onClose, onWeighingAdded }: AddWeighi
     return () => clearTimeout(timer);
   }, [bovineSearch]);
 
+  // Load the most recent weighing for the selected animal, for the sanity check.
+  useEffect(() => {
+    if (!selectedBovine) {
+      setLastWeight(null);
+      return;
+    }
+    let active = true;
+    (async () => {
+      try {
+        const res = await fetch(
+          `/api/bovinos/pesagens?earTag=${encodeURIComponent(selectedBovine.earTag)}&limit=1`,
+        );
+        if (!res.ok) return;
+        const json = await res.json();
+        const latest = json.data?.[0];
+        if (active) setLastWeight(latest ? Number(latest.weightKG) : null);
+      } catch {
+        /* non-critical */
+      }
+    })();
+    return () => {
+      active = false;
+    };
+  }, [selectedBovine]);
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!selectedBovine || !weight || !date) {
       setError("Todos os campos são obrigatórios.");
       return;
     }
+
+    // Sanity check against the animal's most recent weighing (non-blocking).
+    const newWeight = parseInt(weight, 10);
+    const variation = checkWeightVariation(newWeight, lastWeight);
+    if (
+      variation &&
+      !window.confirm(
+        `Variação de peso incomum (${variation.previous}kg → ${variation.next}kg). Confirmar?`,
+      )
+    ) {
+      return;
+    }
+
     setError(null);
     setIsSaving(true);
 
@@ -93,6 +133,7 @@ export function AddWeighingModal({ isOpen, onClose, onWeighingAdded }: AddWeighi
 
       // Reset form
       setSelectedBovine(null);
+      setLastWeight(null);
       setWeight("");
       setDate(new Date());
 

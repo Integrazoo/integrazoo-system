@@ -68,6 +68,16 @@ export async function GET(request: NextRequest) {
     const sex = searchParams.get('sex');
     const classification = searchParams.get('classification')?.toLowerCase();
 
+    const minWeightParam = searchParams.get('minWeight');
+    const maxWeightParam = searchParams.get('maxWeight');
+    const minWeight =
+      minWeightParam != null && minWeightParam !== '' ? Number(minWeightParam) : null;
+    const maxWeight =
+      maxWeightParam != null && maxWeightParam !== '' ? Number(maxWeightParam) : null;
+    const hasWeightFilter =
+      (minWeight != null && Number.isFinite(minWeight)) ||
+      (maxWeight != null && Number.isFinite(maxWeight));
+
     const conditions = [];
 
     //Checks for user
@@ -136,9 +146,39 @@ export async function GET(request: NextRequest) {
     // Apply classification filter if provided
     let filteredData = allData;
     if (classification) {
-      filteredData = allData.filter(b => {
+      filteredData = filteredData.filter(b => {
         const ageInMonths = calculateAgeInMonths(b.dateOfBirth);
         return matchesClassification(ageInMonths, classification as BovineClassification);
+      });
+    }
+
+    // Apply weight-range filter (based on each animal's most recent weighing).
+    if (hasWeightFilter) {
+      // Build a map of earTag -> latest weight for this user. Rows come ordered
+      // by date desc, so the first weight seen per ear tag is the most recent.
+      const weighingRows = await db
+        .select({
+          bovineEarTag: weighing.bovineEarTag,
+          weightKG: weighing.weightKG,
+          date: weighing.date,
+        })
+        .from(weighing)
+        .where(eq(weighing.bovineUserId, session.user.id))
+        .orderBy(desc(weighing.date));
+
+      const latestWeight = new Map<string, number>();
+      for (const row of weighingRows) {
+        if (!latestWeight.has(row.bovineEarTag)) {
+          latestWeight.set(row.bovineEarTag, Number(row.weightKG));
+        }
+      }
+
+      filteredData = filteredData.filter(b => {
+        const w = latestWeight.get(b.earTag);
+        if (w == null) return false; // no weighing → excluded when a weight range is requested
+        if (minWeight != null && Number.isFinite(minWeight) && w < minWeight) return false;
+        if (maxWeight != null && Number.isFinite(maxWeight) && w > maxWeight) return false;
+        return true;
       });
     }
 

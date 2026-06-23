@@ -57,6 +57,7 @@ import {
 } from '@/components/ui/responsive-record-list';
 import { Bovine } from '@/lib/models/bovine';
 import { Weighing } from '@/lib/models/wheaning';
+import { checkWeightVariation } from '@/lib/utils/bovine-calculations';
 import { toast } from 'sonner';
 
 type NewWeighingData = {
@@ -68,6 +69,8 @@ type WeighingHistoryBlockProps = {
   bovineData: Bovine;
   initialWeighingData: Weighing[] | null;
   onSave: (data: any) => Promise<void>;
+  /** Incrementing this value opens the "add weighing" dialog (used by hero quick-action). */
+  openAddSignal?: number;
 };
 
 // ── Custom Chart Tooltip ───────────────────────────────────────────────────
@@ -96,6 +99,7 @@ export default function WeighingHistoryBlock({
   bovineData,
   initialWeighingData,
   onSave,
+  openAddSignal,
 }: WeighingHistoryBlockProps) {
   const [weighings, setWeighings] = useState<Weighing[]>([]);
   const [newWeighingData, setNewWeighingData] = useState<NewWeighingData>({
@@ -117,9 +121,34 @@ export default function WeighingHistoryBlock({
     }
   }, [initialWeighingData]);
 
+  // Hero quick-action: open the add dialog when the signal increments.
+  useEffect(() => {
+    if (openAddSignal) {
+      handleCancel();
+      setDialogOpen(true);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openAddSignal]);
+
   const handleSave = async () => {
     if (!newWeighingData.date || !newWeighingData.weightKG) {
       setError('A data e o peso são obrigatórios.');
+      return;
+    }
+
+    // Sanity check against the most recent weighing (weighings are sorted asc).
+    const newWeight = Number(newWeighingData.weightKG);
+    const lastWeight =
+      weighings.length > 0
+        ? Number(weighings[weighings.length - 1].weightKG)
+        : null;
+    const variation = checkWeightVariation(newWeight, lastWeight);
+    if (
+      variation &&
+      !window.confirm(
+        `Variação de peso incomum (${variation.previous}kg → ${variation.next}kg). Confirmar?`,
+      )
+    ) {
       return;
     }
 
@@ -334,20 +363,17 @@ export default function WeighingHistoryBlock({
               label="GMD"
               value={stats.gmd}
               unit="kg/dia"
-              tone="primary"
             />
             <StatTile
               icon={<Scale className="h-3.5 w-3.5" />}
               label="Ganho Total"
               value={`${stats.totalGain > 0 ? '+' : ''}${stats.totalGain}`}
               unit="kg"
-              tone="amber"
             />
             <StatTile
               icon={<Hash className="h-3.5 w-3.5" />}
               label="Pesagens"
               value={String(stats.count)}
-              tone="neutral"
             />
           </div>
         )}
@@ -506,35 +532,28 @@ function StatTile({
   label,
   value,
   unit,
-  tone,
 }: {
   icon: React.ReactNode;
   label: string;
   value: string;
   unit?: string;
-  tone: 'primary' | 'amber' | 'neutral';
 }) {
-  const toneClass = {
-    primary: 'bg-[#d6f5e4] border-[#b3e6ce] text-[#008754]',
-    amber: 'bg-[#fef3d0] border-[#f5d87e] text-[#a07000]',
-    neutral: 'bg-[#f1f5f9] border-[#cbd5e1] text-[#475569]',
-  }[tone];
-
   return (
-    <div
-      className={cn(
-        'rounded-lg border p-3 sm:p-4 transition-colors duration-200',
-        toneClass,
-      )}
-    >
-      <div className="flex items-center gap-2 text-[11px] font-bold uppercase tracking-wider opacity-75">
-        {icon}
-        <span>{label}</span>
+    <div className="rounded-lg bg-muted/40 p-3 sm:p-4">
+      <div className="flex items-center gap-2 mb-2">
+        <div className="w-7 h-7 rounded-lg flex items-center justify-center bg-primary/10 text-primary shrink-0">
+          {icon}
+        </div>
+        <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+          {label}
+        </span>
       </div>
-      <p className="mt-1 text-lg sm:text-xl font-extrabold tabular-nums leading-tight">
+      <p className="text-lg sm:text-xl font-extrabold tabular-nums tracking-tight leading-tight truncate">
         {value}
         {unit && (
-          <span className="ml-1 text-xs font-normal opacity-60">{unit}</span>
+          <span className="ml-1 text-xs font-normal text-muted-foreground">
+            {unit}
+          </span>
         )}
       </p>
     </div>

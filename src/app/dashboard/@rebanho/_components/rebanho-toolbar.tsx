@@ -1,7 +1,15 @@
 "use client";
 
-import { Search, X } from "lucide-react";
+import { Search, X, Scale } from "lucide-react";
+import { cn } from "@/lib/utils";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
+import { Label } from "@/components/ui/label";
+import {
+  Popover,
+  PopoverContent,
+  PopoverTrigger,
+} from "@/components/ui/popover";
 import {
   Select,
   SelectContent,
@@ -19,6 +27,10 @@ interface RebanhoToolbarProps {
   onSexChange: (value: string) => void;
   classificationFilter: string;
   onClassificationChange: (value: string) => void;
+  minWeight: string;
+  onMinWeightChange: (value: string) => void;
+  maxWeight: string;
+  onMaxWeightChange: (value: string) => void;
 }
 
 const STATUS_LABELS: Record<string, string> = {
@@ -48,7 +60,16 @@ export function RebanhoToolbar({
   onSexChange,
   classificationFilter,
   onClassificationChange,
+  minWeight,
+  onMinWeightChange,
+  maxWeight,
+  onMaxWeightChange,
 }: RebanhoToolbarProps) {
+  const hasWeightFilter = minWeight !== "" || maxWeight !== "";
+  const weightLabel = hasWeightFilter
+    ? `Peso ${minWeight || "0"}–${maxWeight || "∞"} kg`
+    : null;
+
   const activeFilters = [
     statusFilter !== "all" && {
       key: "status",
@@ -64,6 +85,14 @@ export function RebanhoToolbar({
       key: "classification",
       label: CLASSIFICATION_LABELS[classificationFilter] ?? classificationFilter,
       clear: () => onClassificationChange("all"),
+    },
+    weightLabel && {
+      key: "weight",
+      label: weightLabel,
+      clear: () => {
+        onMinWeightChange("");
+        onMaxWeightChange("");
+      },
     },
   ].filter(Boolean) as { key: string; label: string; clear: () => void }[];
 
@@ -122,6 +151,77 @@ export function RebanhoToolbar({
           <SelectItem value="vaca">Vaca (36m+)</SelectItem>
         </SelectContent>
       </Select>
+
+      {/* Weight range */}
+      <Popover>
+        <PopoverTrigger asChild>
+          <Button
+            variant="outline"
+            className={cn(
+              "font-normal",
+              hasWeightFilter &&
+                "border-[#b3e6ce] bg-[#DFF6EA] text-[#008754] hover:bg-[#cfeede] hover:text-[#006e43]",
+            )}
+            aria-label="Filtrar por faixa de peso"
+          >
+            <Scale className="h-3.5 w-3.5 mr-1.5" />
+            {hasWeightFilter ? weightLabel : "Faixa de peso"}
+          </Button>
+        </PopoverTrigger>
+        <PopoverContent className="w-64 p-4 space-y-3" align="start">
+          <p className="text-xs font-semibold text-muted-foreground">
+            Filtrar por peso atual (kg)
+          </p>
+          <div className="flex items-end gap-2">
+            <div className="space-y-1 flex-1">
+              <Label htmlFor="minWeight" className="text-xs">
+                Mínimo
+              </Label>
+              <Input
+                id="minWeight"
+                type="number"
+                min={0}
+                inputMode="numeric"
+                placeholder="0"
+                value={minWeight}
+                onChange={(e) => onMinWeightChange(e.target.value)}
+              />
+            </div>
+            <span className="pb-2 text-muted-foreground">–</span>
+            <div className="space-y-1 flex-1">
+              <Label htmlFor="maxWeight" className="text-xs">
+                Máximo
+              </Label>
+              <Input
+                id="maxWeight"
+                type="number"
+                min={0}
+                inputMode="numeric"
+                placeholder="∞"
+                value={maxWeight}
+                onChange={(e) => onMaxWeightChange(e.target.value)}
+              />
+            </div>
+          </div>
+          {hasWeightFilter && (
+            <Button
+              variant="ghost"
+              size="sm"
+              className="w-full text-muted-foreground hover:text-foreground"
+              onClick={() => {
+                onMinWeightChange("");
+                onMaxWeightChange("");
+              }}
+            >
+              Limpar faixa de peso
+            </Button>
+          )}
+          <p className="text-[11px] leading-snug text-muted-foreground/70">
+            Considera o peso da última pesagem. Animais sem pesagem ficam de
+            fora ao aplicar este filtro.
+          </p>
+        </PopoverContent>
+      </Popover>
 
       {/* Active filter chips */}
       {activeFilters.length > 0 && (
