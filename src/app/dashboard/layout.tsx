@@ -2,6 +2,9 @@
 import { useSearchParams } from 'next/navigation'
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
+import { GlobalAnimalSearch } from "@/components/global-animal-search"
+import { ServiceWorkerRegister } from "@/components/service-worker-register"
+import { OfflineIndicator } from "@/components/offline-indicator"
 
 
 export type DashboardPages = 'pesagens' | 'default' | 'cadastrar' | 'rebanho' | 'relatorios' | 'saidas' | 'reproducao';
@@ -35,11 +38,15 @@ export default function Layout({ children, pesagens, rebanho, relatorios, cadast
   return (
     <SidebarProvider>
 
+      <ServiceWorkerRegister />
+      <OfflineIndicator />
+
       <DashboardSidebar selectedPage={currentPage} />
 
       <div className="flex min-w-0 flex-1 flex-col">
         <header className="bg-sidebar sticky top-16  z-49 flex h-13.75 items-center justify-between gap-6 border-b px-4 py-2 sm:px-6 ">
           <SidebarTrigger className="[&_svg]:size-5!" />
+          <GlobalAnimalSearch />
         </header>
         <main className="size-full max-h-full flex-1 py-3 pb-0">
           {dashboardPageMap[currentPage]}
