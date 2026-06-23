@@ -134,7 +134,7 @@ export function buildColumns(onDelete: (earTag: string) => void): ColumnDef<Bovi
           <Button
             variant="ghost"
             size="icon"
-            className="h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 border border-[#ffc5c5] bg-[#fff5f5]"
+            className="relative h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 border border-[#ffc5c5] bg-[#fff5f5] before:absolute before:left-1/2 before:top-1/2 before:size-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']"
             onClick={(e) => {
               e.stopPropagation();
               onDelete(row.original.earTag);

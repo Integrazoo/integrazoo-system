@@ -21,7 +21,7 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="en" className="">
+    <html lang="pt-BR" className="">
       <meta name="google-site-verification" content="76WNlZ9X0zzIWObbpNzGVnFmTJ0PEx0O2AX0pJsh0MU" />
       <body className={`${inter.variable} antialiased h-svh`}>
         <Header></Header>

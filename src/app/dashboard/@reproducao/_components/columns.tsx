@@ -140,7 +140,7 @@ export function buildColumns(
           <Button
             variant="ghost"
             size="icon"
-            className="h-8 w-8 text-muted-foreground hover:text-foreground"
+            className="relative h-8 w-8 text-muted-foreground hover:text-foreground before:absolute before:left-1/2 before:top-1/2 before:size-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']"
             onClick={(e) => {
               e.stopPropagation()
               onOpenModal(row.original)

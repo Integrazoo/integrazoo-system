@@ -234,7 +234,21 @@ export async function PUT(request: Request) {
         const updateData: any = {};
         if (parsed.data.date !== undefined) updateData.date = parsed.data.date;
         if (parsed.data.weightKG !== undefined) updateData.weightKG = parsed.data.weightKG;
-        if (parsed.data.bovineEarTag !== undefined) updateData.bovineEarTag = parsed.data.bovineEarTag;
+
+        // If user attempts to change bovineEarTag, verify ownership of the new bovine
+        if (parsed.data.bovineEarTag !== undefined) {
+            const checkBovine = await db
+                .select({ earTag: bovine.earTag })
+                .from(bovine)
+                .where(and(eq(bovine.earTag, parsed.data.bovineEarTag), eq(bovine.userId, session.user.id)))
+                .limit(1);
+
+            if (checkBovine.length === 0) {
+                return NextResponse.json({ error: 'Bovino novo não encontrado ou não pertence a este usuário' }, { status: 404 });
+            }
+
+            updateData.bovineEarTag = parsed.data.bovineEarTag;
+        }
 
         const updated = await db
             .update(weighing)
