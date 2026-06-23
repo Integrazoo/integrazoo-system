@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SectionHead } from "@/components/ui/section-head";
 import {
   Table,
   TableBody,
@@ -19,13 +20,14 @@ import {
   Activity,
   Weight,
   AlertCircle,
-  Plus,
-  Calendar,
-  CalendarClock,
-  BarChart3,
   Baby,
+  History,
+  PieChart,
   AreaChart as AreaChartIcon,
+  ShieldCheck,
+  Syringe,
 } from "lucide-react";
+import Link from "next/link";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { SexBadge, StatusBadge } from "@/components/bovine/bovine_badges";
@@ -53,6 +55,28 @@ interface PredictedCalving {
 interface BreedGMDData {
   breed: string;
   avgGMD: number;
+}
+
+interface HealthReminders {
+  upcoming: Array<{
+    id: string;
+    bovineEarTag: string;
+    bovineName: string | null;
+    eventType: string;
+    productName: string | null;
+    nextDueDate: string;
+    daysUntilDue: number;
+  }>;
+  withdrawals: Array<{
+    id: string;
+    bovineEarTag: string;
+    bovineName: string | null;
+    eventType: string;
+    productName: string | null;
+    withdrawalEndDate: string;
+    daysRemaining: number;
+  }>;
+  counts: { upcoming: number; overdue: number; withdrawals: number };
 }
 
 interface DashboardStats {
@@ -115,66 +139,111 @@ function calvingUrgencyInfo(days: number) {
   return { label: `${days}d`, className: 'bg-emerald-50 text-emerald-700 border-emerald-200' };
 }
 
+function dueUrgencyInfo(days: number) {
+  if (days < 0)
+    return {
+      label: days === -1 ? 'Atrasado 1d' : `Atrasado ${Math.abs(days)}d`,
+      className: 'bg-red-100 text-red-700 border-red-200',
+    };
+  if (days === 0)
+    return { label: 'Hoje', className: 'bg-red-50 text-red-600 border-red-200' };
+  if (days <= 7)
+    return { label: `${days}d`, className: 'bg-red-50 text-red-600 border-red-200' };
+  if (days <= 14)
+    return { label: `${days}d`, className: 'bg-amber-50 text-amber-600 border-amber-200' };
+  return { label: `${days}d`, className: 'bg-slate-50 text-slate-600 border-slate-200' };
+}
+
+const HEALTH_EVENT_LABELS: Record<string, string> = {
+  'vacinação': 'Vacinação',
+  'vermifugação': 'Vermifugação',
+  'tratamento': 'Tratamento',
+  'exame': 'Exame',
+  'consulta veterinária': 'Consulta',
+  'outro': 'Outro',
+};
+
 // ─── Loading Skeleton ─────────────────────────────────────────────────────────
 
 function DashboardSkeleton() {
   return (
-    <div className="p-6 space-y-6">
-      <div className="flex items-start justify-between">
+    <div className="p-6 md:p-10 max-w-screen-2xl">
+      {/* Header */}
+      <div className="flex items-start justify-between gap-4 mb-6">
         <div className="space-y-2">
-          <Skeleton className="h-7 w-48" />
+          <Skeleton className="h-7 w-44" />
           <Skeleton className="h-4 w-72" />
         </div>
-        <Skeleton className="h-4 w-40" />
+        <Skeleton className="h-4 w-44" />
       </div>
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+
+      {/* Overview strip */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-border rounded-xl overflow-hidden border mb-10">
         {[...Array(4)].map((_, i) => (
-          <Card key={i}>
-            <CardHeader className="flex flex-row items-center justify-between pb-2">
-              <Skeleton className="h-4 w-28" />
-              <Skeleton className="h-8 w-8 rounded-lg" />
-            </CardHeader>
-            <CardContent>
-              <Skeleton className="h-8 w-20 mb-2" />
-              <Skeleton className="h-3 w-36" />
-            </CardContent>
-          </Card>
+          <div key={i} className="bg-card p-5 space-y-3">
+            <div className="flex items-center justify-between">
+              <Skeleton className="h-3.5 w-24" />
+              <Skeleton className="h-7 w-7 rounded-lg" />
+            </div>
+            <Skeleton className="h-7 w-20" />
+            <Skeleton className="h-3 w-28" />
+          </div>
         ))}
       </div>
-      <div className="grid gap-4 lg:grid-cols-5">
-        <Card className="lg:col-span-2">
-          <CardHeader><Skeleton className="h-4 w-40" /></CardHeader>
-          <CardContent className="grid grid-cols-3 gap-4">
-            {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16" />)}
-          </CardContent>
-        </Card>
-        <Card className="lg:col-span-3">
-          <CardHeader><Skeleton className="h-4 w-52" /></CardHeader>
-          <CardContent className="space-y-3">
-            {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-10" />)}
-          </CardContent>
-        </Card>
-      </div>
-      <div className="grid gap-4 lg:grid-cols-3">
-        <Card className="lg:col-span-2">
-          <CardHeader><Skeleton className="h-4 w-48" /></CardHeader>
-          <CardContent><Skeleton className="h-64" /></CardContent>
-        </Card>
-        <Card>
-          <CardHeader><Skeleton className="h-4 w-36" /></CardHeader>
-          <CardContent><Skeleton className="h-64" /></CardContent>
-        </Card>
+
+      <div className="space-y-10">
+        {/* Reprodução */}
+        <div>
+          <Skeleton className="h-8 w-48 mb-4" />
+          <div className="grid gap-4 lg:grid-cols-5">
+            <Card className="lg:col-span-2">
+              <CardContent className="grid grid-cols-3 gap-4 pt-0">
+                {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-16" />)}
+              </CardContent>
+            </Card>
+            <Card className="lg:col-span-3">
+              <CardContent className="space-y-3 pt-0">
+                {[...Array(3)].map((_, i) => <Skeleton key={i} className="h-10" />)}
+              </CardContent>
+            </Card>
+          </div>
+        </div>
+
+        {/* Crescimento */}
+        <div>
+          <Skeleton className="h-8 w-56 mb-4" />
+          <div className="grid gap-4 lg:grid-cols-3">
+            <Card className="lg:col-span-2">
+              <CardContent className="pt-0"><Skeleton className="h-64" /></CardContent>
+            </Card>
+            <Card>
+              <CardContent className="pt-0"><Skeleton className="h-64" /></CardContent>
+            </Card>
+          </div>
+        </div>
       </div>
     </div>
   );
 }
 
+// ─── Stat strip cell ──────────────────────────────────────────────────────────
+
+function StatChip({ icon: Icon, tint }: { icon: React.ElementType; tint: string }) {
+  return (
+    <span className={cn("h-7 w-7 rounded-lg flex items-center justify-center shrink-0", tint)}>
+      <Icon className="h-3.5 w-3.5" />
+    </span>
+  );
+}
+
 export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
+  const [reminders, setReminders] = useState<HealthReminders | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     fetchStats();
+    fetchReminders();
   }, []);
 
   const fetchStats = async () => {
@@ -189,6 +258,18 @@ export default function DashboardPage() {
       console.error(error);
     } finally {
       setIsLoading(false);
+    }
+  };
+
+  const fetchReminders = async () => {
+    try {
+      const response = await fetch('/api/bovinos/saude/reminders');
+      if (!response.ok) throw new Error('Failed to fetch reminders');
+      const data = await response.json();
+      setReminders(data);
+    } catch (error) {
+      // Non-blocking: the dashboard still renders without reminders.
+      console.error(error);
     }
   };
 
@@ -218,15 +299,20 @@ export default function DashboardPage() {
   const isPositiveGrowth = growthRate >= 0;
   const upcomingCalvings = stats.predictedCalvings ?? [];
   const breedGMD = stats.breedGMD ?? [];
+  const upcomingHealth = reminders?.upcoming ?? [];
+  const activeWithdrawals = reminders?.withdrawals ?? [];
+  const overdueHealthCount = reminders?.counts.overdue ?? 0;
 
   return (
-    <div className="p-6 space-y-6 max-w-screen-2xl">
+    <div className="p-6 md:p-10 max-w-screen-2xl">
 
       {/* ── Header ─────────────────────────────────────────────── */}
-      <div className="flex items-start justify-between flex-wrap gap-3">
+      <div className="flex items-start justify-between flex-wrap gap-3 mb-6">
         <div>
-          <h1 className="text-2xl font-semibold tracking-tight">Dashboard</h1>
-          <p className="text-sm text-muted-foreground">
+          <h1 className="text-[26px] font-extrabold tracking-tight leading-none text-[#1e3129]">
+            Dashboard
+          </h1>
+          <p className="text-sm text-muted-foreground mt-1.5">
             Visão geral do rebanho e estatísticas em tempo real
           </p>
         </div>
@@ -240,419 +326,550 @@ export default function DashboardPage() {
         </span>
       </div>
 
-      {/* ── KPI Cards ──────────────────────────────────────────── */}
-      <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
+      {/* ── Overview strip ─────────────────────────────────────── */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-border rounded-xl overflow-hidden border mb-10">
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Total de Animais
-            </CardTitle>
-            <div className="h-8 w-8 rounded-lg bg-emerald-50 flex items-center justify-center shrink-0">
-              <Beef className="h-4 w-4 text-emerald-600" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold tabular-nums">{stats.overview.totalBovines}</div>
-            <p className="text-xs text-muted-foreground mt-1">
-              {stats.overview.activeBovines} ativos hoje
-            </p>
-          </CardContent>
-        </Card>
+        {/* Total de Animais */}
+        <div className="bg-card p-5 flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-muted-foreground">Total de Animais</span>
+            <StatChip icon={Beef} tint="bg-emerald-50 text-emerald-600" />
+          </div>
+          <div className="text-[28px] leading-none font-extrabold tabular-nums text-[#1e3129]">
+            {stats.overview.totalBovines}
+          </div>
+          <p className="text-xs text-muted-foreground mt-auto">
+            {stats.overview.activeBovines} ativos hoje
+          </p>
+        </div>
 
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">Peso Médio</CardTitle>
-            <div className="h-8 w-8 rounded-lg bg-sky-50 flex items-center justify-center shrink-0">
-              <Weight className="h-4 w-4 text-sky-600" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-1.5">
-              <div className="flex items-center gap-2">
-                <span className="inline-block w-2 h-2 rounded-full bg-pink-500 shrink-0" />
-                <span className="text-xl font-bold tabular-nums">
-                  {stats.overview.averageWeightFemale ? `${stats.overview.averageWeightFemale} kg` : 'N/A'}
-                </span>
-                <span className="text-xs text-muted-foreground">fêmea</span>
-              </div>
-              <div className="flex items-center gap-2">
-                <span className="inline-block w-2 h-2 rounded-full bg-sky-600 shrink-0" />
-                <span className="text-xl font-bold tabular-nums">
-                  {stats.overview.averageWeightMale ? `${stats.overview.averageWeightMale} kg` : 'N/A'}
-                </span>
-                <span className="text-xs text-muted-foreground">macho</span>
-              </div>
-            </div>
-            <p className="text-xs text-muted-foreground mt-2">
-              {stats.overview.totalWeighings} pesagens registradas
-            </p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Variação de Peso
-            </CardTitle>
-            <div className={cn(
-              "h-8 w-8 rounded-lg flex items-center justify-center shrink-0",
-              isPositiveGrowth ? "bg-emerald-50" : "bg-red-50"
-            )}>
-              {isPositiveGrowth
-                ? <TrendingUp className="h-4 w-4 text-emerald-600" />
-                : <TrendingDown className="h-4 w-4 text-red-500" />}
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className={cn(
-              "text-3xl font-bold tabular-nums",
-              isPositiveGrowth ? "text-emerald-600" : "text-red-500"
-            )}>
-              {isPositiveGrowth ? '+' : ''}{stats.overview.growthRate}%
-            </div>
-            <p className="text-xs text-muted-foreground mt-1">Peso médio — últimos 30 dias</p>
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="flex flex-row items-center justify-between space-y-0 pb-2">
-            <CardTitle className="text-sm font-medium text-muted-foreground">
-              Saídas Registradas
-            </CardTitle>
-            <div className="h-8 w-8 rounded-lg bg-amber-50 flex items-center justify-center shrink-0">
-              <AlertCircle className="h-4 w-4 text-amber-600" />
-            </div>
-          </CardHeader>
-          <CardContent>
-            <div className="text-3xl font-bold tabular-nums">{stats.overview.totalDisposals}</div>
-            <p className="text-xs text-muted-foreground mt-1">Total histórico</p>
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* ── Reproductive KPIs + Calving Prediction ─────────────── */}
-      <div className="grid gap-4 lg:grid-cols-5">
-
-        <Card className="lg:col-span-2">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Activity className="h-4 w-4 text-muted-foreground" />
-              Indicadores Reprodutivos
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="grid grid-cols-3 divide-x">
-              <div className="pr-4 space-y-1">
-                <p className="text-xs text-muted-foreground uppercase tracking-wide">Prenhez</p>
-                <p className="text-2xl font-bold tabular-nums">
-                  {stats.reproduction?.pregnancyRate != null
-                    ? `${stats.reproduction.pregnancyRate}%`
-                    : 'N/A'}
-                </p>
-                <p className="text-xs text-muted-foreground">positivas / insem.</p>
-              </div>
-              <div className="px-4 space-y-1">
-                <p className="text-xs text-muted-foreground uppercase tracking-wide">IEP</p>
-                <p className="text-2xl font-bold tabular-nums">
-                  {stats.reproduction?.avgIEPDays ? `${stats.reproduction.avgIEPDays}` : 'N/A'}
-                </p>
-                <p className="text-xs text-muted-foreground">dias (média)</p>
-              </div>
-              <div className="pl-4 space-y-1">
-                <p className="text-xs text-muted-foreground uppercase tracking-wide">IPP</p>
-                <p className="text-2xl font-bold tabular-nums">
-                  {stats.reproduction?.avgIPPDays
-                    ? `${Math.round(stats.reproduction.avgIPPDays / 30)}`
-                    : 'N/A'}
-                </p>
-                <p className="text-xs text-muted-foreground">meses (média)</p>
-              </div>
-            </div>
-          </CardContent>
-        </Card>
-
-        <Card className="lg:col-span-3">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center justify-between flex-wrap gap-2">
-              <span className="flex items-center gap-2">
-                <CalendarClock className="h-4 w-4 text-muted-foreground" />
-                Partos Esperados — Próximos 30 dias
+        {/* Peso Médio */}
+        <div className="bg-card p-5 flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-muted-foreground">Peso Médio</span>
+            <StatChip icon={Weight} tint="bg-sky-50 text-sky-600" />
+          </div>
+          <div className="space-y-1">
+            <div className="flex items-baseline gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-pink-500 shrink-0 self-center" />
+              <span className="text-lg font-extrabold tabular-nums text-[#1e3129] leading-none">
+                {stats.overview.averageWeightFemale ? `${stats.overview.averageWeightFemale} kg` : 'N/A'}
               </span>
-              {upcomingCalvings.length > 0 && (
-                <Badge
-                  variant="outline"
-                  className="bg-amber-50 text-amber-700 border-amber-200 font-medium"
-                >
-                  {upcomingCalvings.length} {upcomingCalvings.length === 1 ? 'vaca' : 'vacas'}
-                </Badge>
-              )}
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {upcomingCalvings.length > 0 ? (
-              <ul className="divide-y">
-                {upcomingCalvings.map((c) => {
-                  const { label, className } = calvingUrgencyInfo(c.daysUntilBirth);
-                  return (
-                    <li
-                      key={`${c.bovineEarTag}-${c.eventDate}`}
-                      className="flex items-center justify-between py-2.5 gap-3"
+              <span className="text-[11px] text-muted-foreground">fêmea</span>
+            </div>
+            <div className="flex items-baseline gap-1.5">
+              <span className="w-2 h-2 rounded-full bg-sky-600 shrink-0 self-center" />
+              <span className="text-lg font-extrabold tabular-nums text-[#1e3129] leading-none">
+                {stats.overview.averageWeightMale ? `${stats.overview.averageWeightMale} kg` : 'N/A'}
+              </span>
+              <span className="text-[11px] text-muted-foreground">macho</span>
+            </div>
+          </div>
+          <p className="text-xs text-muted-foreground mt-auto">
+            {stats.overview.totalWeighings} pesagens registradas
+          </p>
+        </div>
+
+        {/* Variação de Peso */}
+        <div className="bg-card p-5 flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-muted-foreground">Variação de Peso</span>
+            <StatChip
+              icon={isPositiveGrowth ? TrendingUp : TrendingDown}
+              tint={isPositiveGrowth ? "bg-emerald-50 text-emerald-600" : "bg-red-50 text-red-500"}
+            />
+          </div>
+          <div className={cn(
+            "text-[28px] leading-none font-extrabold tabular-nums",
+            isPositiveGrowth ? "text-emerald-600" : "text-red-500"
+          )}>
+            {isPositiveGrowth ? '+' : ''}{stats.overview.growthRate}%
+          </div>
+          <p className="text-xs text-muted-foreground mt-auto">Peso médio — últimos 30 dias</p>
+        </div>
+
+        {/* Saídas Registradas */}
+        <div className="bg-card p-5 flex flex-col gap-2.5">
+          <div className="flex items-center justify-between gap-2">
+            <span className="text-[13px] font-medium text-muted-foreground">Saídas Registradas</span>
+            <StatChip icon={AlertCircle} tint="bg-amber-50 text-amber-600" />
+          </div>
+          <div className="text-[28px] leading-none font-extrabold tabular-nums text-[#1e3129]">
+            {stats.overview.totalDisposals}
+          </div>
+          <p className="text-xs text-muted-foreground mt-auto">Total histórico</p>
+        </div>
+      </div>
+
+      <div className="space-y-10">
+
+        {/* ── Reprodução ───────────────────────────────────────── */}
+        <section>
+          <SectionHead icon={Activity} title="Reprodução" sub="Eficiência reprodutiva e partos previstos" />
+          <div className="grid gap-4 lg:grid-cols-5">
+
+            <Card className="lg:col-span-2">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-semibold text-[#1e3129]">Indicadores</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="grid grid-cols-3 divide-x">
+                  <div className="pr-4 space-y-1">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide">Prenhez</p>
+                    <p className="text-2xl font-bold tabular-nums text-[#1e3129]">
+                      {stats.reproduction?.pregnancyRate != null
+                        ? `${stats.reproduction.pregnancyRate}%`
+                        : 'N/A'}
+                    </p>
+                    <p className="text-xs text-muted-foreground">positivas / insem.</p>
+                  </div>
+                  <div className="px-4 space-y-1">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide">IEP</p>
+                    <p className="text-2xl font-bold tabular-nums text-[#1e3129]">
+                      {stats.reproduction?.avgIEPDays ? `${stats.reproduction.avgIEPDays}` : 'N/A'}
+                    </p>
+                    <p className="text-xs text-muted-foreground">dias (média)</p>
+                  </div>
+                  <div className="pl-4 space-y-1">
+                    <p className="text-xs text-muted-foreground uppercase tracking-wide">IPP</p>
+                    <p className="text-2xl font-bold tabular-nums text-[#1e3129]">
+                      {stats.reproduction?.avgIPPDays
+                        ? `${Math.round(stats.reproduction.avgIPPDays / 30)}`
+                        : 'N/A'}
+                    </p>
+                    <p className="text-xs text-muted-foreground">meses (média)</p>
+                  </div>
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card className="lg:col-span-3">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-semibold text-[#1e3129] flex items-center justify-between flex-wrap gap-2">
+                  <span>Partos esperados — próximos 30 dias</span>
+                  {upcomingCalvings.length > 0 && (
+                    <Badge
+                      variant="outline"
+                      className="bg-amber-50 text-amber-700 border-amber-200 font-medium"
                     >
-                      <div className="flex items-center gap-3 min-w-0">
-                        <div className="min-w-0">
-                          <span className="text-sm font-medium">{c.bovineEarTag}</span>
-                          {c.bovineName && (
-                            <span className="text-xs text-muted-foreground ml-1.5">{c.bovineName}</span>
-                          )}
-                        </div>
-                        {c.bovineBreed && (
-                          <Badge variant="outline" className="text-xs shrink-0 hidden sm:inline-flex">
-                            {c.bovineBreed}
-                          </Badge>
-                        )}
-                      </div>
-                      <div className="flex items-center gap-3 shrink-0">
-                        <span className="text-xs text-muted-foreground hidden md:block">
-                          {new Date(c.expectedBirthDate + 'T00:00:00').toLocaleDateString('pt-BR')}
-                        </span>
-                        <Badge
-                          variant="outline"
-                          className={cn("text-xs font-semibold min-w-[4.5rem] justify-center", className)}
+                      {upcomingCalvings.length} {upcomingCalvings.length === 1 ? 'vaca' : 'vacas'}
+                    </Badge>
+                  )}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {upcomingCalvings.length > 0 ? (
+                  <ul className="divide-y">
+                    {upcomingCalvings.map((c) => {
+                      const { label, className } = calvingUrgencyInfo(c.daysUntilBirth);
+                      return (
+                        <li
+                          key={`${c.bovineEarTag}-${c.eventDate}`}
+                          className="flex items-center justify-between py-2.5 gap-3"
                         >
-                          {label}
-                        </Badge>
-                      </div>
-                    </li>
-                  );
-                })}
-              </ul>
-            ) : (
-              <div className="flex flex-col items-center justify-center py-6 text-center gap-2">
-                <Baby className="h-8 w-8 text-muted-foreground/25" />
-                <p className="text-sm text-muted-foreground">
-                  Nenhum parto esperado nos próximos 30 dias
-                </p>
-              </div>
-            )}
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* ── Charts ─────────────────────────────────────────────── */}
-      <div className="grid gap-4 lg:grid-cols-3">
-
-        <Card className="lg:col-span-2">
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <AreaChartIcon className="h-4 w-4 text-muted-foreground" />
-              Evolução do Peso Médio do Rebanho
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {stats.chartData && stats.chartData.length > 0 ? (
-              <WeighingChart data={stats.chartData} />
-            ) : (
-              <div className="flex items-center justify-center h-[220px] text-sm text-muted-foreground">
-                Nenhum dado disponível para o gráfico
-              </div>
-            )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <BarChart3 className="h-4 w-4 text-muted-foreground" />
-              GMD por Raça
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <BreedGMDChart data={breedGMD} />
-          </CardContent>
-        </Card>
-      </div>
-
-      {/* ── Distribution ───────────────────────────────────────── */}
-      <div className="grid gap-4 md:grid-cols-2">
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Distribuição por Status</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {stats.distribution.byStatus.map((item) => {
-                const pct = stats.overview.totalBovines > 0
-                  ? ((item.count / stats.overview.totalBovines) * 100).toFixed(1)
-                  : '0';
-                return (
-                  <div key={item.status} className="flex items-center justify-between gap-3">
-                    <StatusBadge status={item.status as any} />
-                    <div className="flex items-center gap-3 flex-1 justify-end">
-                      <span className="text-sm font-medium tabular-nums w-6 text-right">{item.count}</span>
-                      <div className="w-28 h-1.5 bg-muted rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-primary rounded-full transition-all"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                      <span className="text-xs text-muted-foreground w-10 text-right tabular-nums">{pct}%</span>
-                    </div>
+                          <div className="flex items-center gap-3 min-w-0">
+                            <div className="min-w-0">
+                              <span className="text-sm font-medium">{c.bovineEarTag}</span>
+                              {c.bovineName && (
+                                <span className="text-xs text-muted-foreground ml-1.5">{c.bovineName}</span>
+                              )}
+                            </div>
+                            {c.bovineBreed && (
+                              <Badge variant="outline" className="text-xs shrink-0 hidden sm:inline-flex">
+                                {c.bovineBreed}
+                              </Badge>
+                            )}
+                          </div>
+                          <div className="flex items-center gap-3 shrink-0">
+                            <span className="text-xs text-muted-foreground hidden md:block">
+                              {new Date(c.expectedBirthDate + 'T00:00:00').toLocaleDateString('pt-BR')}
+                            </span>
+                            <Badge
+                              variant="outline"
+                              className={cn("text-xs font-semibold min-w-[4.5rem] justify-center", className)}
+                            >
+                              {label}
+                            </Badge>
+                          </div>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-6 text-center gap-2">
+                    <Baby className="h-8 w-8 text-muted-foreground/25" />
+                    <p className="text-sm text-muted-foreground">
+                      Nenhum parto esperado nos próximos 30 dias
+                    </p>
                   </div>
-                );
-              })}
-            </div>
-          </CardContent>
-        </Card>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </section>
 
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium">Distribuição por Sexo</CardTitle>
-          </CardHeader>
-          <CardContent>
-            <div className="space-y-3">
-              {stats.distribution.bySex.map((item) => {
-                const pct = stats.overview.totalBovines > 0
-                  ? ((item.count / stats.overview.totalBovines) * 100).toFixed(1)
-                  : '0';
-                return (
-                  <div key={item.sex} className="flex items-center justify-between gap-3">
-                    <SexBadge sex={item.sex as any} />
-                    <div className="flex items-center gap-3 flex-1 justify-end">
-                      <span className="text-sm font-medium tabular-nums w-6 text-right">{item.count}</span>
-                      <div className="w-28 h-1.5 bg-muted rounded-full overflow-hidden">
-                        <div
-                          className="h-full bg-primary rounded-full transition-all"
-                          style={{ width: `${pct}%` }}
-                        />
-                      </div>
-                      <span className="text-xs text-muted-foreground w-10 text-right tabular-nums">{pct}%</span>
-                    </div>
+        {/* ── Sanidade: lembretes ───────────────────────────────── */}
+        <section>
+          <SectionHead icon={Syringe} title="Sanidade" sub="Próximos manejos e carências ativas" />
+          <div className="grid gap-4 lg:grid-cols-2">
+    
+            {/* Próximos manejos sanitários */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-medium flex items-center justify-between flex-wrap gap-2">
+                  <span className="flex items-center gap-2">
+                    <Syringe className="h-4 w-4 text-muted-foreground" />
+                    Próximos manejos sanitários
+                  </span>
+                  {overdueHealthCount > 0 ? (
+                    <Badge
+                      variant="outline"
+                      className="bg-red-100 text-red-700 border-red-200 font-medium"
+                    >
+                      {overdueHealthCount} {overdueHealthCount === 1 ? 'atrasado' : 'atrasados'}
+                    </Badge>
+                  ) : upcomingHealth.length > 0 ? (
+                    <Badge
+                      variant="outline"
+                      className="bg-amber-50 text-amber-700 border-amber-200 font-medium"
+                    >
+                      {upcomingHealth.length} {upcomingHealth.length === 1 ? 'agendado' : 'agendados'}
+                    </Badge>
+                  ) : null}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {upcomingHealth.length > 0 ? (
+                  <ul className="divide-y">
+                    {upcomingHealth.map((h) => {
+                      const { label, className } = dueUrgencyInfo(h.daysUntilDue);
+                      return (
+                        <li key={h.id} className="py-2.5">
+                          <Link
+                            href={`/dashboard/bovino/${encodeURIComponent(h.bovineEarTag)}`}
+                            className="flex items-center justify-between gap-3 rounded-md -mx-2 px-2 py-1 hover:bg-muted/50 transition-colors"
+                          >
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-2 min-w-0">
+                                <span className="text-sm font-medium">{h.bovineEarTag}</span>
+                                {h.bovineName && (
+                                  <span className="text-xs text-muted-foreground truncate">{h.bovineName}</span>
+                                )}
+                              </div>
+                              <p className="text-xs text-muted-foreground truncate">
+                                {HEALTH_EVENT_LABELS[h.eventType] ?? h.eventType}
+                                {h.productName ? ` · ${h.productName}` : ''}
+                              </p>
+                            </div>
+                            <div className="flex items-center gap-3 shrink-0">
+                              <span className="text-xs text-muted-foreground hidden md:block tabular-nums">
+                                {new Date(h.nextDueDate + 'T00:00:00').toLocaleDateString('pt-BR')}
+                              </span>
+                              <Badge
+                                variant="outline"
+                                className={cn("text-xs font-semibold min-w-[5rem] justify-center", className)}
+                              >
+                                {label}
+                              </Badge>
+                            </div>
+                          </Link>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-6 text-center gap-2">
+                    <Syringe className="h-8 w-8 text-muted-foreground/25" />
+                    <p className="text-sm text-muted-foreground">
+                      Nenhum manejo sanitário previsto nos próximos 30 dias
+                    </p>
                   </div>
-                );
-              })}
+                )}
+              </CardContent>
+            </Card>
+    
+            {/* Carências ativas */}
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-medium flex items-center justify-between flex-wrap gap-2">
+                  <span className="flex items-center gap-2">
+                    <ShieldCheck className="h-4 w-4 text-muted-foreground" />
+                    Carências ativas
+                  </span>
+                  {activeWithdrawals.length > 0 && (
+                    <Badge
+                      variant="outline"
+                      className="bg-red-50 text-red-600 border-red-200 font-medium"
+                    >
+                      {activeWithdrawals.length} {activeWithdrawals.length === 1 ? 'animal' : 'animais'}
+                    </Badge>
+                  )}
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {activeWithdrawals.length > 0 ? (
+                  <ul className="divide-y">
+                    {activeWithdrawals.map((w) => (
+                      <li key={w.id} className="py-2.5">
+                        <Link
+                          href={`/dashboard/bovino/${encodeURIComponent(w.bovineEarTag)}`}
+                          className="flex items-center justify-between gap-3 rounded-md -mx-2 px-2 py-1 hover:bg-muted/50 transition-colors"
+                        >
+                          <div className="min-w-0">
+                            <div className="flex items-center gap-2 min-w-0">
+                              <span className="text-sm font-medium">{w.bovineEarTag}</span>
+                              {w.bovineName && (
+                                <span className="text-xs text-muted-foreground truncate">{w.bovineName}</span>
+                              )}
+                            </div>
+                            <p className="text-xs text-muted-foreground truncate">
+                              {HEALTH_EVENT_LABELS[w.eventType] ?? w.eventType}
+                              {w.productName ? ` · ${w.productName}` : ''}
+                            </p>
+                          </div>
+                          <div className="flex items-center gap-3 shrink-0">
+                            <span className="text-xs text-muted-foreground hidden md:block tabular-nums">
+                              até {new Date(w.withdrawalEndDate + 'T00:00:00').toLocaleDateString('pt-BR')}
+                            </span>
+                            <Badge
+                              variant="outline"
+                              className="text-xs font-semibold min-w-[5rem] justify-center bg-red-50 text-red-600 border-red-200"
+                            >
+                              {w.daysRemaining === 0
+                                ? 'Termina hoje'
+                                : `${w.daysRemaining}d restante${w.daysRemaining === 1 ? '' : 's'}`}
+                            </Badge>
+                          </div>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                ) : (
+                  <div className="flex flex-col items-center justify-center py-6 text-center gap-2">
+                    <ShieldCheck className="h-8 w-8 text-muted-foreground/25" />
+                    <p className="text-sm text-muted-foreground">
+                      Nenhuma carência ativa — todos os produtos liberados
+                    </p>
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+          </div>
+        </section>
+
+        {/* ── Crescimento e desempenho ─────────────────────────── */}
+        <section>
+          <SectionHead icon={AreaChartIcon} title="Crescimento e desempenho" sub="Evolução do peso e ganho médio diário" />
+          <div className="grid gap-4 lg:grid-cols-3">
+
+            <Card className="lg:col-span-2">
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-semibold text-[#1e3129]">
+                  Evolução do peso médio do rebanho
+                </CardTitle>
+              </CardHeader>
+              <CardContent>
+                {stats.chartData && stats.chartData.length > 0 ? (
+                  <WeighingChart data={stats.chartData} />
+                ) : (
+                  <div className="flex items-center justify-center h-[220px] text-sm text-muted-foreground">
+                    Nenhum dado disponível para o gráfico
+                  </div>
+                )}
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-semibold text-[#1e3129]">GMD por raça</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <BreedGMDChart data={breedGMD} />
+              </CardContent>
+            </Card>
+          </div>
+        </section>
+
+        {/* ── Composição do rebanho ────────────────────────────── */}
+        <section>
+          <SectionHead icon={PieChart} title="Composição do rebanho" sub="Distribuição por status e por sexo" />
+          <div className="grid gap-4 md:grid-cols-2">
+
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-semibold text-[#1e3129]">Por status</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {stats.distribution.byStatus.map((item) => {
+                    const pct = stats.overview.totalBovines > 0
+                      ? ((item.count / stats.overview.totalBovines) * 100).toFixed(1)
+                      : '0';
+                    return (
+                      <div key={item.status} className="flex items-center justify-between gap-3">
+                        <StatusBadge status={item.status as any} />
+                        <div className="flex items-center gap-3 flex-1 justify-end">
+                          <span className="text-sm font-medium tabular-nums w-6 text-right">{item.count}</span>
+                          <div className="w-28 h-1.5 bg-muted rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-primary rounded-full transition-all"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span className="text-xs text-muted-foreground w-10 text-right tabular-nums">{pct}%</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+
+            <Card>
+              <CardHeader className="pb-3">
+                <CardTitle className="text-sm font-semibold text-[#1e3129]">Por sexo</CardTitle>
+              </CardHeader>
+              <CardContent>
+                <div className="space-y-3">
+                  {stats.distribution.bySex.map((item) => {
+                    const pct = stats.overview.totalBovines > 0
+                      ? ((item.count / stats.overview.totalBovines) * 100).toFixed(1)
+                      : '0';
+                    return (
+                      <div key={item.sex} className="flex items-center justify-between gap-3">
+                        <SexBadge sex={item.sex as any} />
+                        <div className="flex items-center gap-3 flex-1 justify-end">
+                          <span className="text-sm font-medium tabular-nums w-6 text-right">{item.count}</span>
+                          <div className="w-28 h-1.5 bg-muted rounded-full overflow-hidden">
+                            <div
+                              className="h-full bg-primary rounded-full transition-all"
+                              style={{ width: `${pct}%` }}
+                            />
+                          </div>
+                          <span className="text-xs text-muted-foreground w-10 text-right tabular-nums">{pct}%</span>
+                        </div>
+                      </div>
+                    );
+                  })}
+                </div>
+              </CardContent>
+            </Card>
+          </div>
+        </section>
+
+        {/* ── Atividade recente ────────────────────────────────── */}
+        <section>
+          <SectionHead icon={History} title="Atividade recente" sub="Últimos lançamentos no rebanho" />
+          <div className="space-y-4">
+            <div className="grid gap-4 md:grid-cols-2">
+
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm font-semibold text-[#1e3129]">Pesagens recentes</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {stats.recent.weighings.length > 0 ? (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Brinco</TableHead>
+                          <TableHead>Peso</TableHead>
+                          <TableHead className="text-right">Data</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {stats.recent.weighings.slice(0, 6).map((w) => (
+                          <TableRow key={w.id}>
+                            <TableCell className="font-medium">{w.earTag}</TableCell>
+                            <TableCell className="tabular-nums">{w.weightKG} kg</TableCell>
+                            <TableCell className="text-right text-sm text-muted-foreground tabular-nums">
+                              {new Date(w.date).toLocaleDateString('pt-BR')}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  ) : (
+                    <p className="text-sm text-muted-foreground text-center py-6">
+                      Nenhuma pesagem registrada ainda
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
+
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm font-semibold text-[#1e3129]">Animais cadastrados</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  {stats.recent.bovines.length > 0 ? (
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Brinco</TableHead>
+                          <TableHead>Nome</TableHead>
+                          <TableHead className="text-right">Adicionado</TableHead>
+                        </TableRow>
+                      </TableHeader>
+                      <TableBody>
+                        {stats.recent.bovines.map((b) => (
+                          <TableRow key={b.earTag}>
+                            <TableCell className="font-medium">{b.earTag}</TableCell>
+                            <TableCell className="text-muted-foreground">{b.name || '—'}</TableCell>
+                            <TableCell className="text-right text-sm text-muted-foreground tabular-nums">
+                              {new Date(b.createdAt).toLocaleDateString('pt-BR')}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  ) : (
+                    <p className="text-sm text-muted-foreground text-center py-6">
+                      Nenhum animal cadastrado ainda
+                    </p>
+                  )}
+                </CardContent>
+              </Card>
             </div>
-          </CardContent>
-        </Card>
-      </div>
 
-      {/* ── Recent Activity ─────────────────────────────────────── */}
-      <div className="grid gap-4 md:grid-cols-2">
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Weight className="h-4 w-4 text-muted-foreground" />
-              Pesagens Recentes
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {stats.recent.weighings.length > 0 ? (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Brinco</TableHead>
-                    <TableHead>Peso</TableHead>
-                    <TableHead className="text-right">Data</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {stats.recent.weighings.slice(0, 6).map((w) => (
-                    <TableRow key={w.id}>
-                      <TableCell className="font-medium">{w.earTag}</TableCell>
-                      <TableCell className="tabular-nums">{w.weightKG} kg</TableCell>
-                      <TableCell className="text-right text-sm text-muted-foreground tabular-nums">
-                        {new Date(w.date).toLocaleDateString('pt-BR')}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            ) : (
-              <p className="text-sm text-muted-foreground text-center py-6">
-                Nenhuma pesagem registrada ainda
-              </p>
+            {stats.recent.disposals.length > 0 && (
+              <Card>
+                <CardHeader className="pb-3">
+                  <CardTitle className="text-sm font-semibold text-[#1e3129]">Saídas recentes</CardTitle>
+                </CardHeader>
+                <CardContent>
+                  <Table>
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Brinco</TableHead>
+                        <TableHead>Motivo</TableHead>
+                        <TableHead>Observação</TableHead>
+                        <TableHead className="text-right">Data</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {stats.recent.disposals.map((d) => (
+                        <TableRow key={d.id}>
+                          <TableCell className="font-medium">{d.earTag}</TableCell>
+                          <TableCell>
+                            <Badge variant="outline" className="capitalize">{d.reason}</Badge>
+                          </TableCell>
+                          <TableCell className="max-w-xs truncate text-muted-foreground">
+                            {d.observation || '—'}
+                          </TableCell>
+                          <TableCell className="text-right text-sm text-muted-foreground tabular-nums">
+                            {new Date(d.date).toLocaleDateString('pt-BR')}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                    </TableBody>
+                  </Table>
+                </CardContent>
+              </Card>
             )}
-          </CardContent>
-        </Card>
-
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Plus className="h-4 w-4 text-muted-foreground" />
-              Animais Adicionados Recentemente
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            {stats.recent.bovines.length > 0 ? (
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Brinco</TableHead>
-                    <TableHead>Nome</TableHead>
-                    <TableHead className="text-right">Adicionado</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {stats.recent.bovines.map((b) => (
-                    <TableRow key={b.earTag}>
-                      <TableCell className="font-medium">{b.earTag}</TableCell>
-                      <TableCell className="text-muted-foreground">{b.name || '—'}</TableCell>
-                      <TableCell className="text-right text-sm text-muted-foreground tabular-nums">
-                        {new Date(b.createdAt).toLocaleDateString('pt-BR')}
-                      </TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            ) : (
-              <p className="text-sm text-muted-foreground text-center py-6">
-                Nenhum animal cadastrado ainda
-              </p>
-            )}
-          </CardContent>
-        </Card>
+          </div>
+        </section>
       </div>
-
-      {stats.recent.disposals.length > 0 && (
-        <Card>
-          <CardHeader className="pb-3">
-            <CardTitle className="text-sm font-medium flex items-center gap-2">
-              <Calendar className="h-4 w-4 text-muted-foreground" />
-              Saídas Recentes
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <Table>
-              <TableHeader>
-                <TableRow>
-                  <TableHead>Brinco</TableHead>
-                  <TableHead>Motivo</TableHead>
-                  <TableHead>Observação</TableHead>
-                  <TableHead className="text-right">Data</TableHead>
-                </TableRow>
-              </TableHeader>
-              <TableBody>
-                {stats.recent.disposals.map((d) => (
-                  <TableRow key={d.id}>
-                    <TableCell className="font-medium">{d.earTag}</TableCell>
-                    <TableCell>
-                      <Badge variant="outline" className="capitalize">{d.reason}</Badge>
-                    </TableCell>
-                    <TableCell className="max-w-xs truncate text-muted-foreground">
-                      {d.observation || '—'}
-                    </TableCell>
-                    <TableCell className="text-right text-sm text-muted-foreground tabular-nums">
-                      {new Date(d.date).toLocaleDateString('pt-BR')}
-                    </TableCell>
-                  </TableRow>
-                ))}
-              </TableBody>
-            </Table>
-          </CardContent>
-        </Card>
-      )}
     </div>
   );
 }

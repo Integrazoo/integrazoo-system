@@ -53,6 +53,7 @@ import {
 
 import { cn } from '@/lib/utils';
 import { HealthEvent, HealthEventType, createHealthEventSchema } from '@/lib/models/health_event';
+import { daysUntil, isWithdrawalActive, withdrawalEndDate } from '@/lib/utils/bovine-calculations';
 
 // ─── helpers ────────────────────────────────────────────────────────────────
 
@@ -97,6 +98,74 @@ function EventTypeBadge({ type }: { type: HealthEventType }) {
   );
 }
 
+// ─── Next-dose badge ──────────────────────────────────────────────────────────
+// Surfaces the next due date with urgency colouring (overdue / soon / scheduled).
+
+function NextDueBadge({ nextDueDate }: { nextDueDate: Date | string }) {
+  const days = daysUntil(nextDueDate);
+  const dateLabel = format(new Date(nextDueDate), 'dd/MM/yyyy', { locale: ptBR });
+
+  let urgency = '';
+  let className = '';
+  if (days < 0) {
+    urgency = `Atrasada ${Math.abs(days)}d`;
+    className = 'bg-[#ffe5e5] text-[#c53030]';
+  } else if (days === 0) {
+    urgency = 'Hoje';
+    className = 'bg-[#ffe5e5] text-[#c53030]';
+  } else if (days <= 7) {
+    urgency = `Em ${days}d`;
+    className = 'bg-[#fef3d0] text-[#a07000]';
+  } else if (days <= 14) {
+    urgency = `Em ${days}d`;
+    className = 'bg-[#fef3d0] text-[#a07000]';
+  } else {
+    urgency = `Em ${days}d`;
+    className = 'bg-[#f1f5f9] text-[#475569]';
+  }
+
+  return (
+    <span className="inline-flex items-center gap-1.5">
+      <span className="whitespace-nowrap tabular-nums text-foreground/90">{dateLabel}</span>
+      <span
+        className={cn(
+          'inline-flex items-center rounded-full px-2 py-0.5 text-[11px] font-semibold whitespace-nowrap',
+          className,
+        )}
+      >
+        {urgency}
+      </span>
+    </span>
+  );
+}
+
+// ─── Withdrawal (carência) badge ───────────────────────────────────────────────
+
+function WithdrawalBadge({
+  date,
+  withdrawalDays,
+}: {
+  date: Date | string;
+  withdrawalDays: number;
+}) {
+  const end = withdrawalEndDate(date, withdrawalDays);
+  const active = isWithdrawalActive(date, withdrawalDays);
+  const endLabel = format(end, 'dd/MM', { locale: ptBR });
+
+  return (
+    <span
+      className={cn(
+        'inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-xs font-medium whitespace-nowrap',
+        active ? 'bg-[#ffe5e5] text-[#c53030]' : 'bg-[#f1f5f9] text-[#475569]',
+      )}
+      title={active ? 'Produto ainda em carência' : 'Carência encerrada'}
+    >
+      <ShieldCheck className="h-3.5 w-3.5" />
+      {active ? `Carência: termina ${endLabel}` : 'Carência encerrada'}
+    </span>
+  );
+}
+
 // ─── Empty form state ────────────────────────────────────────────────────────
 
 type FormState = {
@@ -125,9 +194,11 @@ const emptyForm = (): FormState => ({
 
 interface HealthEventsBlockProps {
   bovineEarTag: string;
+  /** Incrementing this value opens the "add event" dialog (used by hero quick-action). */
+  openAddSignal?: number;
 }
 
-export default function HealthEventsBlock({ bovineEarTag }: HealthEventsBlockProps) {
+export default function HealthEventsBlock({ bovineEarTag, openAddSignal }: HealthEventsBlockProps) {
   const [events, setEvents] = useState<HealthEvent[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [isAddOpen, setIsAddOpen] = useState(false);
@@ -157,6 +228,12 @@ export default function HealthEventsBlock({ bovineEarTag }: HealthEventsBlockPro
     setEditingEvent(null);
     setIsAddOpen(true);
   };
+
+  // Hero quick-action: open the add dialog when the signal increments.
+  useEffect(() => {
+    if (openAddSignal) openAdd();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [openAddSignal]);
 
   // ── Open edit dialog ─────────────────────────────────────────────────────
 
@@ -315,16 +392,24 @@ export default function HealthEventsBlock({ bovineEarTag }: HealthEventsBlockPro
                 {
                   key: 'nextDueDate',
                   label: 'Próxima dose',
-                  mobileVisible: false,
-                  renderCell: (ev: HealthEvent) => (
-                    <span className="whitespace-nowrap tabular-nums text-muted-foreground">
-                      {ev.nextDueDate
-                        ? format(new Date(ev.nextDueDate), 'dd/MM/yyyy', {
-                            locale: ptBR,
-                          })
-                        : '—'}
-                    </span>
-                  ),
+                  mobileVisible: true,
+                  renderCell: (ev: HealthEvent) =>
+                    ev.nextDueDate ? (
+                      <NextDueBadge nextDueDate={ev.nextDueDate} />
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    ),
+                },
+                {
+                  key: 'withdrawal',
+                  label: 'Carência',
+                  mobileVisible: true,
+                  renderCell: (ev: HealthEvent) =>
+                    ev.withdrawalDays != null && ev.withdrawalDays > 0 ? (
+                      <WithdrawalBadge date={ev.date} withdrawalDays={ev.withdrawalDays} />
+                    ) : (
+                      <span className="text-muted-foreground">—</span>
+                    ),
                 },
               ] as RecordListColumn<HealthEvent>[]}
               data={events}
