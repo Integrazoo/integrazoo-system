@@ -31,6 +31,8 @@ import { buildColumns } from "./_components/columns";
 import { TableSkeleton } from "./_components/table-skeleton";
 import { RebanhoToolbar } from "./_components/rebanho-toolbar";
 import { StatPill } from "./_components/stat-pills";
+import { ExportCsvButton } from "./_components/export-csv-button";
+import { ImportCsvDialog } from "./_components/import-csv-dialog";
 
 // ---------- types ----------
 
@@ -59,6 +61,8 @@ export default function Page() {
   const [statusFilter, setStatusFilter] = useState("all");
   const [sexFilter, setSexFilter] = useState("all");
   const [classificationFilter, setClassificationFilter] = useState("all");
+  const [minWeight, setMinWeight] = useState("");
+  const [maxWeight, setMaxWeight] = useState("");
   const [sorting, setSorting] = useState<SortingState>([]);
 
   const fetchData = useCallback(async () => {
@@ -71,6 +75,8 @@ export default function Page() {
       if (sexFilter !== "all") params.append("sex", sexFilter);
       if (classificationFilter !== "all")
         params.append("classification", classificationFilter);
+      if (minWeight !== "") params.append("minWeight", minWeight);
+      if (maxWeight !== "") params.append("maxWeight", maxWeight);
 
       const response = await fetch(`/api/bovinos?${params.toString()}`);
       if (!response.ok) throw new Error("Falha ao buscar os dados");
@@ -84,15 +90,15 @@ export default function Page() {
     } finally {
       setIsLoading(false);
     }
-  }, [currentPage, searchTerm, statusFilter, sexFilter, classificationFilter]);
+  }, [currentPage, searchTerm, statusFilter, sexFilter, classificationFilter, minWeight, maxWeight]);
 
-  // Debounce search → reset to page 1
+  // Debounce search + weight range → reset to page 1
   useEffect(() => {
     const timer = setTimeout(() => {
       setCurrentPage(1);
     }, 400);
     return () => clearTimeout(timer);
-  }, [searchTerm]);
+  }, [searchTerm, minWeight, maxWeight]);
 
   useEffect(() => {
     fetchData();
@@ -153,6 +159,8 @@ export default function Page() {
     statusFilter !== "all" ||
     sexFilter !== "all" ||
     classificationFilter !== "all" ||
+    minWeight !== "" ||
+    maxWeight !== "" ||
     searchTerm !== "";
 
   return (
@@ -168,12 +176,16 @@ export default function Page() {
             {stats ? `${stats.total} animais registrados` : "Carregando…"}
           </p>
         </div>
-        <Link href="/dashboard?pagina=cadastrar" className="shrink-0">
-          <Button className="gap-2 bg-[#008754] hover:bg-[#006e43]">
-            <PlusCircle className="h-4 w-4" />
-            Cadastrar Animal
-          </Button>
-        </Link>
+        <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <ExportCsvButton />
+          <ImportCsvDialog onImported={fetchData} />
+          <Link href="/dashboard?pagina=cadastrar">
+            <Button className="gap-2 bg-[#008754] hover:bg-[#006e43]">
+              <PlusCircle className="h-4 w-4" />
+              Cadastrar Animal
+            </Button>
+          </Link>
+        </div>
       </div>
 
       {/* Stat pills */}
@@ -184,7 +196,7 @@ export default function Page() {
             value={stats.total}
             colorVariant="default"
             active={statusFilter === "all" && sexFilter === "all"}
-            onClick={() => { setStatusFilter("all"); setSexFilter("all"); setClassificationFilter("all"); setCurrentPage(1); }}
+            onClick={() => { setStatusFilter("all"); setSexFilter("all"); setClassificationFilter("all"); setMinWeight(""); setMaxWeight(""); setCurrentPage(1); }}
           />
           <StatPill
             label="Ativos"
@@ -227,6 +239,10 @@ export default function Page() {
         onSexChange={(v) => { setSexFilter(v); setCurrentPage(1); }}
         classificationFilter={classificationFilter}
         onClassificationChange={(v) => { setClassificationFilter(v); setCurrentPage(1); }}
+        minWeight={minWeight}
+        onMinWeightChange={setMinWeight}
+        maxWeight={maxWeight}
+        onMaxWeightChange={setMaxWeight}
       />
 
       {/* Results summary */}
