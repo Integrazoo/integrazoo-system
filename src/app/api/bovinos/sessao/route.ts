@@ -153,18 +153,23 @@ export async function POST(request: Request) {
     // ledger row. The neon-http driver has no interactive transactions, but
     // db.batch() runs every statement in a single atomic round-trip, so the
     // committed key and the inserted rows land together (or not at all).
+    //
+    // CRITICAL: only burn the idempotency key when at least one row was
+    // actually created. An all-error commit (e.g. every ear tag missing
+    // because the herd mirror was stale) must NOT record the key — otherwise
+    // every offline retry of the SAME key would short-circuit at the
+    // priorCommit check above and the operator could never get those rows in,
+    // and the dropped errors would report "0 erros" on replay.
     let created = 0;
-    const statements: unknown[] = [];
     if (weighingRows.length > 0) {
-      statements.push(db.insert(weighing).values(weighingRows));
+      const statements: unknown[] = [
+        db.insert(weighing).values(weighingRows),
+        db.insert(batchCommit).values({ id: idempotencyKey, userId }),
+      ];
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any
+      await db.batch(statements as any);
+      created = weighingRows.length;
     }
-    statements.push(
-      db.insert(batchCommit).values({ id: idempotencyKey, userId }),
-    );
-
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-    await db.batch(statements as any);
-    created = weighingRows.length;
 
     return NextResponse.json(
       {

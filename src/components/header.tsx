@@ -16,6 +16,7 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { authClient } from "@/lib/auth-client";
 import { Skeleton } from "./ui/skeleton";
 import { useRouter } from "next/navigation";
+import { clearOfflineData } from "@/lib/offline/outbox";
 
 const Header: React.FC = () => {
   const router = useRouter();
@@ -32,12 +33,14 @@ const Header: React.FC = () => {
   const handleSignOut = () => {
     authClient.signOut({
       fetchOptions: {
-        onSuccess: () => {
+        onSuccess: async () => {
+          // Wipe offline herd mirror + outbox so this device doesn't leak
+          // one user's data to the next login on a shared device.
+          await clearOfflineData();
           router.push("/");
         },
       },
     });
-    router.push("/");
   };
 
   return (

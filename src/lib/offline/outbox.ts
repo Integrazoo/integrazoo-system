@@ -358,6 +358,38 @@ export async function replayOutbox(): Promise<ReplayResult> {
   return result
 }
 
+// ─── sign-out teardown ───────────────────────────────────────────────────────
+
+/**
+ * Wipe ALL offline state (outbox + herd mirror) by deleting the IndexedDB
+ * database. Called on sign-out so a shared device never leaks one user's
+ * queued writes or herd projection to the next person who logs in.
+ *
+ * Resolves even when IndexedDB is unavailable or the delete is blocked, so it
+ * never stalls a sign-out redirect.
+ */
+export async function clearOfflineData(): Promise<void> {
+  if (!hasIndexedDB()) return
+  await new Promise<void>((resolve) => {
+    let settled = false
+    const done = () => {
+      if (settled) return
+      settled = true
+      resolve()
+    }
+    try {
+      const req = indexedDB.deleteDatabase(DB_NAME)
+      req.onsuccess = done
+      req.onerror = done
+      // Another open connection can block deletion; do not hang the sign-out.
+      req.onblocked = done
+    } catch {
+      done()
+    }
+  })
+  emitChanged()
+}
+
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
 /** Mint a UUID. Falls back to a manual v4 when crypto.randomUUID is absent. */

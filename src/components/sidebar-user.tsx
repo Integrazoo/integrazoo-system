@@ -20,6 +20,7 @@ import {
 } from "@/components/ui/sidebar";
 import { authClient } from "@/lib/auth-client";
 import { useRouter } from "next/navigation";
+import { clearOfflineData } from "@/lib/offline/outbox";
 
 function UserAvatar({
   name,
@@ -54,7 +55,12 @@ export function NavUser({}) {
   const handleSignOut = () => {
     authClient.signOut({
       fetchOptions: {
-        onSuccess: () => router.push("/"),
+        onSuccess: async () => {
+          // Wipe offline herd mirror + outbox so this device doesn't leak
+          // one user's data to the next login on a shared device.
+          await clearOfflineData();
+          router.push("/");
+        },
       },
     });
   };
