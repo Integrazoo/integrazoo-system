@@ -341,7 +341,7 @@ export async function DELETE(request: NextRequest) {
 
         await db
             .delete(disposal)
-            .where(eq(disposal.id, id));
+            .where(and(eq(disposal.id, id), eq(disposal.bovineUserId, session.user.id)));
 
         return NextResponse.json({ message: 'Saída deletada com sucesso' }, { status: 200 });
 

@@ -3,7 +3,7 @@ import { db } from '@/db';
 import { bovinePaddockMovement, bovine, paddock } from '@/db/schema';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
-import { eq, and, inArray, desc, gte, lte, count } from 'drizzle-orm';
+import { eq, and, or, inArray, desc, gte, lte, count } from 'drizzle-orm';
 import { movePaddockZodSchema } from '@/lib/models/movement';
 import { alias } from 'drizzle-orm/pg-core';
 
@@ -26,12 +26,18 @@ export async function GET(request: NextRequest) {
     const startDate = searchParams.get('startDate');
     const endDate = searchParams.get('endDate');
 
-    const conditions = [eq(bovinePaddockMovement.bovineUserId, userId)];
+    const conditions: ReturnType<typeof and>[] = [eq(bovinePaddockMovement.bovineUserId, userId)];
     if (earTag) conditions.push(eq(bovinePaddockMovement.bovineEarTag, earTag));
-    // A paddock filter matches movements either out of OR into that paddock —
-    // but inArray over both columns is simpler with an explicit OR; here we
-    // match the destination (the "where it landed") which is the common query.
-    if (paddockId) conditions.push(eq(bovinePaddockMovement.toPaddockId, paddockId));
+    // A paddock filter matches movements either out of OR into that paddock,
+    // so an exit (fromPaddockId = paddockId, toPaddockId NULL) still appears
+    // in that paddock's history alongside arrivals.
+    if (paddockId)
+      conditions.push(
+        or(
+          eq(bovinePaddockMovement.toPaddockId, paddockId),
+          eq(bovinePaddockMovement.fromPaddockId, paddockId),
+        ),
+      );
     if (startDate) conditions.push(gte(bovinePaddockMovement.date, new Date(startDate)));
     if (endDate) {
       const end = new Date(endDate);
@@ -130,18 +136,29 @@ export async function POST(request: Request) {
       }
     }
 
-    // Validate EVERY ear tag belongs to the user and capture its current paddock
-    // (which becomes fromPaddockId in the movement log).
+    // Validate EVERY ear tag belongs to the user AND is still 'ativo', and
+    // capture its current paddock (which becomes fromPaddockId in the log).
+    // A disposed animal (vendido/finalizado/morto) has currentPaddockId NULL
+    // already and must not be re-assigned to a paddock — that would leave an
+    // inconsistent row plus a stray movement log entry.
     const owned = await db
       .select({ earTag: bovine.earTag, currentPaddockId: bovine.currentPaddockId })
       .from(bovine)
-      .where(and(eq(bovine.userId, userId), inArray(bovine.earTag, uniqueEarTags)));
+      .where(
+        and(
+          eq(bovine.userId, userId),
+          inArray(bovine.earTag, uniqueEarTags),
+          eq(bovine.status, 'ativo'),
+        ),
+      );
 
     if (owned.length !== uniqueEarTags.length) {
       const ownedSet = new Set(owned.map((o) => o.earTag));
-      const missing = uniqueEarTags.filter((t) => !ownedSet.has(t));
+      const invalid = uniqueEarTags.filter((t) => !ownedSet.has(t));
       return NextResponse.json(
-        { error: `Animais não encontrados ou não pertencem a você: ${missing.join(', ')}` },
+        {
+          error: `Animais não encontrados, não pertencem a você ou não estão ativos: ${invalid.join(', ')}`,
+        },
         { status: 404 },
       );
     }

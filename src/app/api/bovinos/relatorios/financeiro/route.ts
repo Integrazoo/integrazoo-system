@@ -31,12 +31,13 @@ export async function GET() {
     const userId = session.user.id;
 
     // bovine LEFT JOIN disposal on the composite (earTag, userId).
-    const rows = await db
+    const joinedRows = await db
       .select({
         earTag: bovine.earTag,
         name: bovine.name,
         mark: bovine.mark,
         acquisitionCost: bovine.acquisitionCost,
+        disposalId: disposal.id,
         salePrice: disposal.salePrice,
         buyer: disposal.buyer,
         saleWeightKg: disposal.saleWeightKg,
@@ -52,6 +53,29 @@ export async function GET() {
         ),
       )
       .where(eq(bovine.userId, userId));
+
+    // A bovine may have >1 disposal row; without de-duping its
+    // acquisitionCost/salePrice/margin would be double-counted in every
+    // rollup and duplicated in perAnimal. Collapse to EXACTLY ONE disposal
+    // per bovine — the LATEST by date, then by disposalId as a tiebreaker.
+    // (A bovine with no disposal yields a single all-null row, kept as-is.)
+    const latestByEarTag = new Map<string, (typeof joinedRows)[number]>();
+    for (const r of joinedRows) {
+      const existing = latestByEarTag.get(r.earTag);
+      if (!existing) {
+        latestByEarTag.set(r.earTag, r);
+        continue;
+      }
+      // Prefer the row with a more recent saleDate; if equal/absent, the
+      // larger disposalId wins. A real disposal always beats a null one.
+      const rTime = r.saleDate ? new Date(r.saleDate).getTime() : -Infinity;
+      const eTime = existing.saleDate ? new Date(existing.saleDate).getTime() : -Infinity;
+      const isNewer =
+        rTime > eTime ||
+        (rTime === eTime && String(r.disposalId ?? '') > String(existing.disposalId ?? ''));
+      if (isNewer) latestByEarTag.set(r.earTag, r);
+    }
+    const rows = Array.from(latestByEarTag.values());
 
     let totalRevenue = 0;
     let totalAcquisitionCost = 0;
