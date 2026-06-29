@@ -265,6 +265,24 @@ export async function POST(request: Request) {
         
         const validatedData = validationResult.data;
 
+        // Paddock assignment must reference a paddock the session user owns. The
+        // FK bovine.currentPaddockId -> paddock.id is NOT userId-scoped, so the DB
+        // would otherwise accept a foreign user's paddock id and corrupt
+        // paddock-membership integrity across the userId boundary.
+        if (validatedData.currentPaddockId != null) {
+            const ownedPaddock = await db
+                .select({ id: paddock.id })
+                .from(paddock)
+                .where(and(eq(paddock.id, validatedData.currentPaddockId), eq(paddock.userId, session.user.id)))
+                .limit(1);
+            if (ownedPaddock.length === 0) {
+                return NextResponse.json(
+                    { error: 'Piquete não encontrado ou não pertence a você.' },
+                    { status: 404 },
+                );
+            }
+        }
+
         const { dateOfBirth, acquisitionDate, acquisitionCost, id: providedId, ...restOfData } = validatedData;
 
         // Logical request id used to derive a deterministic birth-weighing id so a

@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server';
 import { db } from '@/db';
-import { bovine } from '@/db/schema';
+import { bovine, paddock } from '@/db/schema';
 import { eq, and } from 'drizzle-orm';
 import { headers } from 'next/headers';
 import { auth } from '@/lib/auth';
@@ -99,6 +99,23 @@ export async function PATCH(
     //Check if has data in ther req to update
     if (Object.keys(validatedData).length === 0) {
       return NextResponse.json({ message: 'Nenhum dado fornecido para atualização.' }, { status: 400 });
+    }
+
+    // Paddock reassignment must reference a paddock the session user owns. The
+    // FK bovine.currentPaddockId -> paddock.id is NOT userId-scoped, so without
+    // this guard a user could PATCH their animal onto a foreign paddock id.
+    if (restOfData.currentPaddockId != null) {
+      const ownedPaddock = await db
+        .select({ id: paddock.id })
+        .from(paddock)
+        .where(and(eq(paddock.id, restOfData.currentPaddockId), eq(paddock.userId, session.user.id)))
+        .limit(1);
+      if (ownedPaddock.length === 0) {
+        return NextResponse.json(
+          { error: 'Piquete não encontrado ou não pertence a você.' },
+          { status: 404 },
+        );
+      }
     }
 
     const result = await db
