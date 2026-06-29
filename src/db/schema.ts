@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, pgEnum, date, numeric, integer, primaryKey, foreignKey } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, pgEnum, date, numeric, integer, primaryKey, foreignKey, index } from "drizzle-orm/pg-core";
 
 
 export const bovineSexEnum = pgEnum('bovine_sex', ['macho', 'fêmea']);
@@ -113,6 +113,8 @@ export const bovine = pgTable("bovine", {
   (bovine) => {
     return [
       primaryKey({ columns: [bovine.earTag, bovine.userId] }),
+      index("bovine_user_status_idx").on(bovine.userId, bovine.status),
+      index("bovine_user_sex_idx").on(bovine.userId, bovine.sex),
     ];
   }
 );
@@ -135,6 +137,8 @@ export const weighing = pgTable("weighing", {
       columns: [table.bovineEarTag, table.bovineUserId],
       foreignColumns: [bovine.earTag, bovine.userId]
     }).onDelete("cascade"),
+    index("weighing_user_eartag_idx").on(table.bovineUserId, table.bovineEarTag),
+    index("weighing_user_date_idx").on(table.bovineUserId, table.date),
   ];
 });
 
@@ -156,6 +160,7 @@ export const disposal = pgTable("disposal", {
       columns: [table.bovineEarTag, table.bovineUserId],
       foreignColumns: [bovine.earTag, bovine.userId]
     }).onDelete("cascade"),
+    index("disposal_user_eartag_idx").on(table.bovineUserId, table.bovineEarTag),
   ];
 });
 
@@ -189,6 +194,7 @@ export const reproductiveEvent = pgTable("reproductive_event", {
       columns: [table.bovineEarTag, table.bovineUserId],
       foreignColumns: [bovine.earTag, bovine.userId]
     }).onDelete("cascade"),
+    index("reproductive_event_user_eartag_idx").on(table.bovineUserId, table.bovineEarTag),
   ];
 });
 
@@ -215,5 +221,7 @@ export const healthEvent = pgTable("health_event", {
       columns: [table.bovineEarTag, table.bovineUserId],
       foreignColumns: [bovine.earTag, bovine.userId]
     }).onDelete("cascade"),
+    index("health_event_user_eartag_idx").on(table.bovineUserId, table.bovineEarTag),
+    index("health_event_next_due_date_idx").on(table.nextDueDate),
   ];
 });

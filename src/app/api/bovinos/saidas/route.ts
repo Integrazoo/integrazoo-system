@@ -39,8 +39,8 @@ export async function GET(request: NextRequest) {
         }
 
         // List with pagination + optional filters
-        const page = parseInt(searchParams.get('page') || '1', 10);
-        const limit = parseInt(searchParams.get('limit') || '10', 10);
+        const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+        const limit = Math.min(Math.max(1, parseInt(searchParams.get('limit') || '10', 10) || 10), 100);
         const offset = (page - 1) * limit;
 
         const earTag = searchParams.get('earTag');
