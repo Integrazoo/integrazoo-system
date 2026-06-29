@@ -52,6 +52,7 @@ import {
 } from 'lucide-react';
 
 import { cn } from '@/lib/utils';
+import { queuedFetch, mintId } from '@/lib/offline/outbox';
 import { HealthEvent, HealthEventType, createHealthEventSchema } from '@/lib/models/health_event';
 import { daysUntil, isWithdrawalActive, withdrawalEndDate } from '@/lib/utils/bovine-calculations';
 
@@ -205,6 +206,8 @@ export default function HealthEventsBlock({ bovineEarTag, openAddSignal }: Healt
   const [editingEvent, setEditingEvent] = useState<HealthEvent | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const [form, setForm] = useState<FormState>(emptyForm());
+  // UUID minted ONCE when the add dialog opens; reused on every retry.
+  const [requestId, setRequestId] = useState<string>(() => mintId());
 
   const fetchEvents = useCallback(async () => {
     setIsLoading(true);
@@ -226,6 +229,7 @@ export default function HealthEventsBlock({ bovineEarTag, openAddSignal }: Healt
   const openAdd = () => {
     setForm(emptyForm());
     setEditingEvent(null);
+    setRequestId(mintId());
     setIsAddOpen(true);
   };
 
@@ -259,6 +263,9 @@ export default function HealthEventsBlock({ bovineEarTag, openAddSignal }: Healt
     if (!form.eventType) { toast.error('Tipo do evento é obrigatório'); return; }
 
     const body = {
+      // Carry the pre-minted id on creates so an offline replay dedupes; the
+      // server uses the query-param id on edits and ignores this on PUT.
+      ...(editingEvent ? {} : { id: requestId }),
       date: form.date,
       eventType: form.eventType,
       productName: form.productName || null,
@@ -278,14 +285,29 @@ export default function HealthEventsBlock({ bovineEarTag, openAddSignal }: Healt
 
     setIsSaving(true);
     try {
-      const url = editingEvent ? `/api/bovinos/saude?id=${editingEvent.id}` : '/api/bovinos/saude';
-      const method = editingEvent ? 'PUT' : 'POST';
-      const res = await fetch(url, { method, headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      // Edits use a plain fetch (online-only); new events go through the
+      // offline-aware queue so they survive a dropped connection.
+      const res = editingEvent
+        ? await fetch(`/api/bovinos/saude?id=${editingEvent.id}`, { method: 'PUT', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) })
+        : await queuedFetch('/api/bovinos/saude', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 'saude');
       if (!res.ok) {
         const err = await res.json();
         throw new Error(err.error || 'Falha ao salvar');
       }
-      toast.success(editingEvent ? 'Evento atualizado!' : 'Evento registrado!');
+      const result = await res.json().catch(() => null);
+      // Re-mint after a successful non-queued create so a second genuinely-
+      // different create in the same open session is not dropped by
+      // onConflictDoNothing. Edits don't use the id, queued saves keep it.
+      if (!editingEvent && !result?.queued) {
+        setRequestId(mintId());
+      }
+      toast.success(
+        editingEvent
+          ? 'Evento atualizado!'
+          : result?.queued
+            ? 'Sem conexão — o evento será sincronizado automaticamente.'
+            : 'Evento registrado!',
+      );
       setIsAddOpen(false);
       await fetchEvents();
     } catch (err: unknown) {

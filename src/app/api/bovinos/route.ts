@@ -1,7 +1,7 @@
 
 import { NextResponse, NextRequest } from 'next/server';
 import { db } from '@/db/index';
-import { bovine, bovineStatusEnum, bovineSexEnum, weighing } from '@/db/schema';
+import { bovine, bovineStatusEnum, bovineSexEnum, weighing, paddock, bovinePaddockMovement } from '@/db/schema';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
 import { eq, count, and, or, ilike, desc } from 'drizzle-orm';
@@ -59,14 +59,15 @@ function matchesClassification(ageInMonths: number | null, classification: Bovin
 export async function GET(request: NextRequest) {
   try {
     const searchParams = request.nextUrl.searchParams;
-    const page = parseInt(searchParams.get('page') || '1', 10);
-    const limit = parseInt(searchParams.get('limit') || '10', 10);
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const limit = Math.min(Math.max(1, parseInt(searchParams.get('limit') || '10', 10) || 10), 100);
     const offset = (page - 1) * limit;
 
     const search = searchParams.get('search');
     const status = searchParams.get('status');
     const sex = searchParams.get('sex');
     const classification = searchParams.get('classification')?.toLowerCase();
+    const paddockId = searchParams.get('paddockId');
 
     const minWeightParam = searchParams.get('minWeight');
     const maxWeightParam = searchParams.get('maxWeight');
@@ -132,6 +133,12 @@ export async function GET(request: NextRequest) {
 
     if (sex) {
       conditions.push(eq(bovine.sex, sex as BovineSex));
+    }
+
+    // Scope the herd list (and the bulk-weighing modal that consumes it) to a
+    // single paddock — this powers "weigh everyone in paddock X".
+    if (paddockId) {
+      conditions.push(eq(bovine.currentPaddockId, paddockId));
     }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
@@ -257,31 +264,76 @@ export async function POST(request: Request) {
         }
         
         const validatedData = validationResult.data;
-        
-        const { dateOfBirth, ...restOfData } = validatedData;
-        
+
+        // Paddock assignment must reference a paddock the session user owns. The
+        // FK bovine.currentPaddockId -> paddock.id is NOT userId-scoped, so the DB
+        // would otherwise accept a foreign user's paddock id and corrupt
+        // paddock-membership integrity across the userId boundary.
+        if (validatedData.currentPaddockId != null) {
+            const ownedPaddock = await db
+                .select({ id: paddock.id })
+                .from(paddock)
+                .where(and(eq(paddock.id, validatedData.currentPaddockId), eq(paddock.userId, session.user.id)))
+                .limit(1);
+            if (ownedPaddock.length === 0) {
+                return NextResponse.json(
+                    { error: 'Piquete não encontrado ou não pertence a você.' },
+                    { status: 404 },
+                );
+            }
+        }
+
+        const { dateOfBirth, acquisitionDate, acquisitionCost, id: providedId, ...restOfData } = validatedData;
+
+        // Logical request id used to derive a deterministic birth-weighing id so a
+        // partial offline replay re-inserts the same child row idempotently.
+        const bovineId = providedId ?? crypto.randomUUID();
+
         const dataToInsert = {
             ...restOfData,
             userId: session.user.id,
             dateOfBirth: dateOfBirth ? dateOfBirth.toISOString().split('T')[0] : undefined,
+            // numeric/date columns: stamp acquisition fields. date col wants a
+            // YYYY-MM-DD string; numeric col (neon-http) wants a string|null.
+            acquisitionDate: acquisitionDate ? acquisitionDate.toISOString().split('T')[0] : undefined,
+            acquisitionCost: acquisitionCost != null ? String(acquisitionCost) : undefined,
         };
-        
-        
-        const newBovines = await db
-        .insert(bovine)
-        .values(dataToInsert) 
-        .returning();
-        
-        const newBovine = newBovines[0];
 
-        // Create weighing entry if birth weight and date are provided
+
+        // Idempotency: the composite PK is (earTag, userId). The RETURNING clause
+        // is the authoritative signal of whether THIS request inserted the row:
+        // a non-empty array means we created it; an EMPTY array means the row
+        // already existed (conflict) and the insert was a no-op.
+        const insertedBovines = await db
+            .insert(bovine)
+            .values(dataToInsert)
+            .onConflictDoNothing({ target: [bovine.earTag, bovine.userId] })
+            .returning();
+
+        // A pre-existing ear tag must NOT be silently overwritten, nor have a
+        // phantom birth-weighing grafted onto it. The empty returning array is a
+        // deterministic conflict signal — return 409 so the client can park it.
+        if (insertedBovines.length === 0) {
+            return NextResponse.json(
+                { error: 'Já existe um animal com este brinco.' },
+                { status: 409 }
+            );
+        }
+
+        const newBovine = insertedBovines[0];
+
+        // Create weighing entry if birth weight and date are provided. Only runs
+        // when the bovine was actually created by this request. Uses a
+        // DETERMINISTIC id derived from the logical bovine id so a partial replay
+        // re-inserts the same birth weighing idempotently rather than duplicating.
         if (validatedData.weightInBirthKG && validatedData.dateOfBirth) {
             await db.insert(weighing).values({
+                id: `${bovineId}:birth`,
                 date: new Date(validatedData.dateOfBirth),
                 weightKG: validatedData.weightInBirthKG,
                 bovineEarTag: newBovine.earTag,
                 bovineUserId: session.user.id,
-            });
+            }).onConflictDoNothing({ target: weighing.id });
         }
 
         return NextResponse.json({newBovine}, {status: 200});

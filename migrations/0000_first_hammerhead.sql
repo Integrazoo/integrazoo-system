@@ -1,0 +1,5 @@
+-- Reconstructed no-op placeholder.
+-- The original 0000 migration's base schema was provisioned directly (drizzle-kit push),
+-- not via this SQL file, which was not retained in the repo. The journal still references
+-- it, so this empty placeholder lets `drizzle-kit migrate` read the journal without error.
+-- It is recorded as already-applied in __drizzle_migrations and is never executed.

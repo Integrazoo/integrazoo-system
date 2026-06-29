@@ -24,8 +24,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(result[0], { status: 200 });
     }
 
-    const page = parseInt(searchParams.get('page') || '1', 10);
-    const limit = parseInt(searchParams.get('limit') || '10', 10);
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const limit = Math.min(Math.max(1, parseInt(searchParams.get('limit') || '10', 10) || 10), 100);
     const offset = (page - 1) * limit;
 
     const earTag = searchParams.get('earTag');
@@ -66,9 +66,24 @@ export async function POST(request: Request) {
     const existingBovine = await db.select({ earTag: bovine.earTag }).from(bovine).where(and(eq(bovine.earTag, parsed.data.bovineEarTag), eq(bovine.userId, session.user.id))).limit(1);
     if (existingBovine.length === 0) return NextResponse.json({ error: 'Bovino não encontrado' }, { status: 404 });
 
-    const toInsert = { date: parsed.data.date, eventType: parsed.data.eventType, result: parsed.data.result, observation: parsed.data.observation, bullEarTag: parsed.data.bullEarTag, bovineEarTag: parsed.data.bovineEarTag, bovineUserId: session.user.id };
-    const inserted = await db.insert(reproductiveEvent).values(toInsert).returning();
-    return NextResponse.json(inserted[0], { status: 201 });
+    // Idempotency: reuse the client-settable PK so a replayed offline request
+    // is a safe no-op instead of inserting a duplicate.
+    const id = parsed.data.id ?? crypto.randomUUID();
+
+    const toInsert = { id, date: parsed.data.date, eventType: parsed.data.eventType, result: parsed.data.result, observation: parsed.data.observation, bullEarTag: parsed.data.bullEarTag, bovineEarTag: parsed.data.bovineEarTag, bovineUserId: session.user.id };
+    await db.insert(reproductiveEvent).values(toInsert).onConflictDoNothing({ target: reproductiveEvent.id });
+
+    // Re-SELECT by (id AND bovineUserId) so a lost-response retry still returns
+    // a clean, owner-scoped row.
+    const persisted = await db
+      .select()
+      .from(reproductiveEvent)
+      .where(and(eq(reproductiveEvent.id, id), eq(reproductiveEvent.bovineUserId, session.user.id)))
+      .limit(1);
+
+    if (persisted.length === 0) return NextResponse.json({ error: 'Falha ao persistir evento reprodutivo' }, { status: 500 });
+
+    return NextResponse.json(persisted[0], { status: 201 });
   } catch (error) {
     console.error('Falha ao criar evento reprodutivo:', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });

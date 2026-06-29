@@ -30,6 +30,7 @@ import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { Textarea } from "@/components/ui/textarea";
+import { Input } from "@/components/ui/input";
 import {
   Select,
   SelectContent,
@@ -80,7 +81,9 @@ export function AddDisposalModal({ isOpen, onClose, onDisposalAdded }: AddDispos
       reason: undefined,
       observation: "",
       bovineEarTag: "",
-
+      salePrice: undefined,
+      buyer: "",
+      saleWeightKg: undefined,
     },
   });
 
@@ -136,6 +139,11 @@ export function AddDisposalModal({ isOpen, onClose, onDisposalAdded }: AddDispos
           reason: data.reason,
           observation: data.observation,
           date: data.date,
+          // Financial fields only meaningful for a sale; sent regardless (API
+          // accepts them as optional/nullable). Empty -> null.
+          salePrice: data.reason === 'venda' ? (data.salePrice ?? null) : null,
+          buyer: data.reason === 'venda' ? (data.buyer || null) : null,
+          saleWeightKg: data.reason === 'venda' ? (data.saleWeightKg ?? null) : null,
         }),
       });
 
@@ -261,6 +269,48 @@ export function AddDisposalModal({ isOpen, onClose, onDisposalAdded }: AddDispos
               {errors.reason?.message}
             </div>
           </div>
+
+          {/* 💰 Campos financeiros — apenas para venda */}
+          {reason === 'venda' && (
+            <div className="grid grid-cols-2 gap-3 rounded-lg border border-[#dff6ea] bg-[#f7fcf9] p-3">
+              <div className="flex flex-col gap-1.5">
+                <Label className="text-xs font-semibold">Preço de venda (R$)</Label>
+                <div className="relative">
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground pointer-events-none">R$</span>
+                  <Input
+                    type="number"
+                    inputMode="decimal"
+                    step="0.01"
+                    min="0"
+                    placeholder="Ex: 4500,00"
+                    className="pl-8"
+                    {...register("salePrice")}
+                  />
+                </div>
+                <div className="h-[14px] text-xs text-red-500">{errors.salePrice?.message}</div>
+              </div>
+              <div className="flex flex-col gap-1.5">
+                <Label className="text-xs font-semibold">Peso na venda (kg)</Label>
+                <div className="relative">
+                  <Input
+                    type="number"
+                    inputMode="numeric"
+                    min="0"
+                    placeholder="Ex: 480"
+                    className="pr-8"
+                    {...register("saleWeightKg")}
+                  />
+                  <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-xs font-semibold text-muted-foreground pointer-events-none">kg</span>
+                </div>
+                <div className="h-[14px] text-xs text-red-500">{errors.saleWeightKg?.message}</div>
+              </div>
+              <div className="col-span-2 flex flex-col gap-1.5">
+                <Label className="text-xs font-semibold">Comprador</Label>
+                <Input placeholder="Nome do comprador" {...register("buyer")} />
+                <div className="h-[14px] text-xs text-red-500">{errors.buyer?.message}</div>
+              </div>
+            </div>
+          )}
 
           {/* 📝 Descrição */}
           <div className="flex flex-col gap-2">

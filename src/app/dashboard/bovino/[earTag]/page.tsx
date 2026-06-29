@@ -22,6 +22,7 @@ import { InlineEditableField } from '@/components/ui/inline-editable-field';
 
 import BasicInfoBlock from '@/components/bovine/basic_info_block';
 import BirthInfoBlock from '@/components/bovine/birth_info_block';
+import FinanceiroInfoBlock from '@/components/bovine/financeiro_info_block';
 import GenealogyBlock from '@/components/bovine/genealogy_info_block';
 import WeighingHistoryBlock from '@/components/bovine/weighing_info_block';
 import { SexBadge, StatusBadge } from '@/components/bovine/bovine_badges';
@@ -321,6 +322,11 @@ export default function BovineDetailPage() {
         >
           <BasicInfoBlock initialData={bovine} onSave={handleUpdateBovine} />
           <BirthInfoBlock initialData={bovine} onSave={handleUpdateBovine} />
+          <FinanceiroInfoBlock
+            bovineEarTag={bovine.earTag}
+            acquisitionCost={bovine.acquisitionCost as string | number | null | undefined}
+          />
+
         </TabsContent>
 
         <TabsContent

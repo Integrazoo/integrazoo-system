@@ -1,7 +1,7 @@
 'use client'
 
 import { ColumnDef } from "@tanstack/react-table";
-import { ArrowUp, ArrowDown, ArrowUpDown, Trash2, ChevronRight } from "lucide-react";
+import { ArrowUp, ArrowDown, ArrowUpDown, Trash2, ChevronRight, ArrowRightLeft } from "lucide-react";
 
 import { Button } from "@/components/ui/button";
 import { SexBadge, StatusBadge, BreedingBadge } from "@/components/bovine/bovine_badges";
@@ -31,11 +31,11 @@ export function SortableHeader({
     >
       {label}
       {sorted === "asc" ? (
-        <ArrowUp className="h-1 w-1" />
+        <ArrowUp className="h-3.5 w-3.5" />
       ) : sorted === "desc" ? (
-        <ArrowDown className="h-1 w-1" />
+        <ArrowDown className="h-3.5 w-3.5" />
       ) : (
-        <ArrowUpDown className="h-1 w-1 opacity-40" />
+        <ArrowUpDown className="h-3.5 w-3.5 opacity-40" />
       )}
     </Button>
   );
@@ -43,7 +43,10 @@ export function SortableHeader({
 
 // ---------- Column factory ----------
 
-export function buildColumns(onDelete: (earTag: string) => void): ColumnDef<Bovine>[] {
+export function buildColumns(
+  onDelete: (earTag: string) => void,
+  onMove?: (earTag: string) => void,
+): ColumnDef<Bovine>[] {
   return [
     {
       accessorKey: "earTag",
@@ -131,6 +134,20 @@ export function buildColumns(onDelete: (earTag: string) => void): ColumnDef<Bovi
       size: 80,
       cell: ({ row }) => (
         <div className="flex items-center justify-end gap-1 pr-2 opacity-0 group-hover:opacity-100 transition-opacity duration-150">
+          {onMove && (
+            <Button
+              variant="ghost"
+              size="icon"
+              className="h-7 w-7 text-muted-foreground hover:text-[#008754] hover:bg-[#e4f5ec] border border-[#c5e6d4] bg-[#f7fcf9]"
+              onClick={(e) => {
+                e.stopPropagation();
+                onMove(row.original.earTag);
+              }}
+              aria-label={`Mover bovino ${row.original.earTag}`}
+            >
+              <ArrowRightLeft className="h-3.5 w-3.5 text-[#008754]" />
+            </Button>
+          )}
           <Button
             variant="ghost"
             size="icon"

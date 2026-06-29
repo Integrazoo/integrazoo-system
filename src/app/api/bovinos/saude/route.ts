@@ -26,8 +26,8 @@ export async function GET(request: NextRequest) {
       return NextResponse.json(result[0], { status: 200 });
     }
 
-    const page = parseInt(searchParams.get('page') || '1', 10);
-    const limit = parseInt(searchParams.get('limit') || '50', 10);
+    const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+    const limit = Math.min(Math.max(1, parseInt(searchParams.get('limit') || '50', 10) || 50), 100);
     const offset = (page - 1) * limit;
 
     const earTag = searchParams.get('earTag');
@@ -81,7 +81,12 @@ export async function POST(request: Request) {
       .limit(1);
     if (existingBovine.length === 0) return NextResponse.json({ error: 'Bovino não encontrado' }, { status: 404 });
 
-    const inserted = await db.insert(healthEvent).values({
+    // Idempotency: reuse the client-settable PK so a replayed offline request
+    // is a safe no-op instead of inserting a duplicate.
+    const id = parsed.data.id ?? crypto.randomUUID();
+
+    await db.insert(healthEvent).values({
+      id,
       date: parsed.data.date ?? new Date(),
       eventType: parsed.data.eventType,
       productName: parsed.data.productName ?? null,
@@ -92,9 +97,21 @@ export async function POST(request: Request) {
       observation: parsed.data.observation ?? null,
       bovineEarTag: parsed.data.bovineEarTag,
       bovineUserId: session.user.id,
-    }).returning();
+    }).onConflictDoNothing({ target: healthEvent.id });
 
-    return NextResponse.json(inserted[0], { status: 201 });
+    // Re-SELECT by (id AND bovineUserId) so a lost-response retry still returns
+    // a clean, owner-scoped row.
+    const persisted = await db
+      .select()
+      .from(healthEvent)
+      .where(and(eq(healthEvent.id, id), eq(healthEvent.bovineUserId, session.user.id)))
+      .limit(1);
+
+    if (persisted.length === 0) {
+      return NextResponse.json({ error: 'Falha ao persistir evento sanitário' }, { status: 500 });
+    }
+
+    return NextResponse.json(persisted[0], { status: 201 });
   } catch (error) {
     console.error('Falha ao criar evento sanitário:', error);
     return NextResponse.json({ error: 'Erro interno' }, { status: 500 });

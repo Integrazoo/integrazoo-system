@@ -1,6 +1,6 @@
 import { NextResponse, NextRequest } from 'next/server';
 import { db } from '@/db';
-import { disposal, bovine } from '@/db/schema';
+import { disposal, bovine, bovinePaddockMovement } from '@/db/schema';
 import { eq, and, desc, count, gte, lte } from 'drizzle-orm';
 import { headers } from 'next/headers';
 import { auth } from '@/lib/auth';
@@ -39,8 +39,8 @@ export async function GET(request: NextRequest) {
         }
 
         // List with pagination + optional filters
-        const page = parseInt(searchParams.get('page') || '1', 10);
-        const limit = parseInt(searchParams.get('limit') || '10', 10);
+        const page = Math.max(1, parseInt(searchParams.get('page') || '1', 10) || 1);
+        const limit = Math.min(Math.max(1, parseInt(searchParams.get('limit') || '10', 10) || 10), 100);
         const offset = (page - 1) * limit;
 
         const earTag = searchParams.get('earTag');
@@ -121,9 +121,10 @@ export async function POST(request: Request) {
 
         const { bovineEarTag } = parsed.data;
 
-        // verify bovine exists and belongs to user
+        // verify bovine exists and belongs to user (capture current paddock so
+        // the disposal can record an exit movement out of it)
         const existingBovine = await db
-            .select({ earTag: bovine.earTag })
+            .select({ earTag: bovine.earTag, currentPaddockId: bovine.currentPaddockId })
             .from(bovine)
             .where(and(eq(bovine.earTag, bovineEarTag), eq(bovine.userId, session.user.id)))
             .limit(1);
@@ -132,12 +133,18 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'Bovino não encontrado ou não pertence a este usuário' }, { status: 404 });
         }
 
+        const previousPaddockId = existingBovine[0].currentPaddockId;
+
         const toInsertIntoDisposal = {
             date: parsed.data.date,
             observation: parsed.data.observation,
             bovineEarTag: parsed.data.bovineEarTag,
             bovineUserId: session.user.id,
             reason: parsed.data.reason,
+            // ── Financial (Phase 1: prices) — numeric col accepts string|number ──
+            salePrice: parsed.data.salePrice != null ? String(parsed.data.salePrice) : null,
+            buyer: parsed.data.buyer ?? null,
+            saleWeightKg: parsed.data.saleWeightKg ?? null,
         };
 
         //Precisa atualizar o status do bovino quando uma saída é registrada
@@ -150,19 +157,47 @@ export async function POST(request: Request) {
         };
 
 
-        const updatedBovine = await db
-            .update(bovine)
-            .set({ status: reasonToStatusMap[parsed.data.reason] as z.infer<typeof bovineStatusEnum> })
-            .where(and(
-                eq(bovine.earTag, parsed.data.bovineEarTag),
-                eq(bovine.userId, session.user.id)
-            ))
-            .returning()
+        // The neon-http driver has no interactive transactions, but db.batch()
+        // runs all statements atomically in a single round-trip — so the status
+        // update, the disposal insert, the paddock clear, and the exit-movement
+        // log never partially apply.
+        //
+        // A disposed animal must stop inflating paddock head counts: set
+        // currentPaddockId = NULL and, when it was in a paddock, append an exit
+        // movement (toPaddockId NULL) to the movement log.
+        const statements: any[] = [
+            db
+                .update(bovine)
+                .set({
+                    status: reasonToStatusMap[parsed.data.reason] as z.infer<typeof bovineStatusEnum>,
+                    currentPaddockId: null,
+                })
+                .where(and(
+                    eq(bovine.earTag, parsed.data.bovineEarTag),
+                    eq(bovine.userId, session.user.id)
+                ))
+                .returning(),
+            db
+                .insert(disposal)
+                .values(toInsertIntoDisposal)
+                .returning(),
+        ];
 
-        const inserted = await db
-            .insert(disposal)
-            .values(toInsertIntoDisposal)
-            .returning();
+        if (previousPaddockId) {
+            statements.push(
+                db.insert(bovinePaddockMovement).values({
+                    date: parsed.data.date ?? new Date(),
+                    reason: 'outro',
+                    observation: 'Saída do rebanho',
+                    fromPaddockId: previousPaddockId,
+                    toPaddockId: null,
+                    bovineEarTag: parsed.data.bovineEarTag,
+                    bovineUserId: session.user.id,
+                }),
+            );
+        }
+
+        const [updatedBovine, inserted] = await db.batch(statements as any);
 
         return NextResponse.json({ disposal: inserted[0], updatedBovine: updatedBovine[0] }, { status: 201 });
 
@@ -216,6 +251,12 @@ export async function PUT(request: Request) {
         };
         if (parsed.data.date !== undefined) updateData.date = parsed.data.date;
         if (parsed.data.observation !== undefined) updateData.observation = parsed.data.observation;
+        // ── Financial (Phase 1: prices) — must be mapped here or edits drop them ──
+        if (parsed.data.salePrice !== undefined) {
+            updateData.salePrice = parsed.data.salePrice != null ? String(parsed.data.salePrice) : null;
+        }
+        if (parsed.data.buyer !== undefined) updateData.buyer = parsed.data.buyer ?? null;
+        if (parsed.data.saleWeightKg !== undefined) updateData.saleWeightKg = parsed.data.saleWeightKg ?? null;
 
         // If user attempts to change bovineEarTag, verify ownership of the new bovine
         if (parsed.data.bovineEarTag) {
@@ -232,23 +273,40 @@ export async function PUT(request: Request) {
             updateData.bovineEarTag = parsed.data.bovineEarTag;
         }
 
+        // Determine whether a bovine status update is also required.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        let bovineStatusUpdate: any = null;
         if (parsed.data.reason !== undefined) {
             updateData.reason = parsed.data.reason;
             // update bovine status if reason changed
             const status = reasonToStatusMap[parsed.data.reason as 'venda' | 'finalizado' | 'morte'];
             if (status) {
-                await db
+                bovineStatusUpdate = db
                     .update(bovine)
-                    .set({ status: status as z.infer<typeof bovineStatusEnum> })
+                    // Keep the disposed animal out of any paddock (idempotent —
+                    // the original POST already cleared it and logged the exit).
+                    .set({ status: status as z.infer<typeof bovineStatusEnum>, currentPaddockId: null })
                     .where(and(eq(bovine.earTag, updateData.bovineEarTag || existing[0].bovineEarTag), eq(bovine.userId, session.user.id)));
             }
         }
 
-        const updated = await db
+        const disposalUpdate = db
             .update(disposal)
             .set(updateData)
             .where(and(eq(disposal.id, id), eq(disposal.bovineUserId, session.user.id)))
             .returning();
+
+        // The neon-http driver has no interactive transactions, but db.batch()
+        // runs all statements atomically in a single round-trip — so the bovine
+        // status update and the disposal update never partially apply.
+        let updated;
+        if (bovineStatusUpdate) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const [, disposalResult] = await db.batch([bovineStatusUpdate, disposalUpdate] as any);
+            updated = disposalResult as Awaited<typeof disposalUpdate>;
+        } else {
+            updated = await disposalUpdate;
+        }
 
         return NextResponse.json(updated[0], { status: 200 });
 
@@ -283,7 +341,7 @@ export async function DELETE(request: NextRequest) {
 
         await db
             .delete(disposal)
-            .where(eq(disposal.id, id));
+            .where(and(eq(disposal.id, id), eq(disposal.bovineUserId, session.user.id)));
 
         return NextResponse.json({ message: 'Saída deletada com sucesso' }, { status: 200 });
 

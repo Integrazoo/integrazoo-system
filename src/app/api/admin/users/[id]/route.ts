@@ -1,7 +1,7 @@
 import { NextResponse } from "next/server";
 import { headers } from "next/headers";
 import { z } from "zod";
-import { eq } from "drizzle-orm";
+import { eq, count } from "drizzle-orm";
 import { db } from "@/db";
 import { user } from "@/db/schema";
 import { auth, isAdmin } from "@/lib/auth";
@@ -32,6 +32,27 @@ export async function PATCH(
 
     if (!parsed.success) {
       return NextResponse.json({ error: "Invalid role value" }, { status: 400 });
+    }
+
+    if (parsed.data.role === "USER") {
+      if (id === session.user.id) {
+        return NextResponse.json(
+          { error: "Você não pode rebaixar a si mesmo de administrador." },
+          { status: 400 }
+        );
+      }
+
+      const [{ value: adminCount }] = await db
+        .select({ value: count() })
+        .from(user)
+        .where(eq(user.role, "ADMIN"));
+
+      if (adminCount <= 1) {
+        return NextResponse.json(
+          { error: "Não é possível rebaixar o último administrador do sistema." },
+          { status: 400 }
+        );
+      }
     }
 
     const [updated] = await db

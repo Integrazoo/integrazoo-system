@@ -35,6 +35,8 @@ export async function GET() {
         status: bovine.status,
         dateOfBirth: bovine.dateOfBirth,
         weightInBirthKG: bovine.weightInBirthKG,
+        acquisitionCost: bovine.acquisitionCost,
+        acquisitionDate: bovine.acquisitionDate,
         mark: bovine.mark,
         reproduction: bovine.reproduction,
         observation: bovine.observation,

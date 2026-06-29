@@ -1,0 +1,2 @@
+-- Reconstructed no-op placeholder (see 0000_first_hammerhead.sql for context).
+-- Recorded as already-applied in __drizzle_migrations; never executed.

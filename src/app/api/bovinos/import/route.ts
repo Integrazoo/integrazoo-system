@@ -172,10 +172,13 @@ export async function POST(request: Request) {
       }
       seenInFile.add(earTag);
 
-      // Map Zod (`breeding`) -> DB column (`reproduction`); convert date.
-      const { dateOfBirth, breeding, ...rest } = data;
+      // Map Zod (`breeding`) -> DB column (`reproduction`); convert dates.
+      const { dateOfBirth, acquisitionDate, acquisitionCost, breeding, ...rest } = data;
       const dobString = dateOfBirth
         ? dateOfBirth.toISOString().split("T")[0]
+        : null;
+      const acqDateString = acquisitionDate
+        ? acquisitionDate.toISOString().split("T")[0]
         : null;
 
       toInsert.push({
@@ -185,6 +188,9 @@ export async function POST(request: Request) {
           ...rest,
           reproduction: breeding ?? null,
           dateOfBirth: dobString,
+          acquisitionDate: acqDateString,
+          // numeric col (neon-http) wants a string|null
+          acquisitionCost: acquisitionCost != null ? String(acquisitionCost) : null,
           userId,
         },
       });

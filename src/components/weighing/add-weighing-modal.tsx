@@ -9,6 +9,16 @@ import {
   DialogFooter,
   DialogDescription,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -25,6 +35,7 @@ import { cn } from "@/lib/utils";
 import { Bovine } from "@/lib/models/bovine";
 import { checkWeightVariation } from "@/lib/utils/bovine-calculations";
 import { toast } from "sonner";
+import { queuedFetch, mintId, putMirrorMany, searchMirror } from "@/lib/offline/outbox";
 
 import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
@@ -44,9 +55,21 @@ export function AddWeighingModal({ isOpen, onClose, onWeighingAdded }: AddWeighi
   const [weight, setWeight] = useState("");
   const [date, setDate] = useState<Date>(new Date());
   const [isSaving, setIsSaving] = useState(false);
+  // UUID minted ONCE when the modal opens; reused on every retry so an offline
+  // replay dedupes against the same weighing row.
+  const [requestId, setRequestId] = useState<string>(() => mintId());
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSearching, setIsSearching] = useState(false);
+  const [variationPrompt, setVariationPrompt] = useState<{
+    previous: number;
+    next: number;
+  } | null>(null);
+
+  // Mint a fresh request id each time the modal opens (capture time).
+  useEffect(() => {
+    if (isOpen) setRequestId(mintId());
+  }, [isOpen]);
 
   useEffect(() => {
     if (bovineSearch.length < 2) {
@@ -57,9 +80,25 @@ export function AddWeighingModal({ isOpen, onClose, onWeighingAdded }: AddWeighi
     setIsSearching(true);
     const timer = setTimeout(async () => {
       try {
+        // Offline branch: filter the local herd mirror instead of fetching.
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          const rows = await searchMirror(bovineSearch, 5);
+          setFoundBovines(rows.map((r) => ({ ...r } as unknown as Bovine)));
+          return;
+        }
         const response = await fetch(`/api/bovinos?search=${bovineSearch}&limit=5`);
         const data = await response.json();
-        setFoundBovines(data.data || []);
+        const list: Bovine[] = data.data || [];
+        setFoundBovines(list);
+        // Project results into the offline mirror for later offline search.
+        void putMirrorMany(
+          list.map((b) => ({
+            earTag: b.earTag,
+            name: b.name ?? null,
+            sex: b.sex ?? null,
+            status: b.status ?? null,
+          })),
+        );
       } finally {
         setIsSearching(false);
       }
@@ -100,36 +139,43 @@ export function AddWeighingModal({ isOpen, onClose, onWeighingAdded }: AddWeighi
       return;
     }
 
-    // Sanity check against the animal's most recent weighing (non-blocking).
+    // Sanity check against the animal's most recent weighing.
+    // window.confirm is blocked in iOS standalone PWA mode, so we surface the
+    // confirmation via an AlertDialog and resume the save on confirm.
     const newWeight = parseInt(weight, 10);
     const variation = checkWeightVariation(newWeight, lastWeight);
-    if (
-      variation &&
-      !window.confirm(
-        `Variação de peso incomum (${variation.previous}kg → ${variation.next}kg). Confirmar?`,
-      )
-    ) {
+    if (variation) {
+      setVariationPrompt({ previous: variation.previous, next: variation.next });
       return;
     }
+
+    await saveWeighing();
+  };
+
+  const saveWeighing = async () => {
+    if (!selectedBovine || !weight || !date) return;
 
     setError(null);
     setIsSaving(true);
 
     try {
-      const response = await fetch('/api/bovinos/pesagens', {
+      const response = await queuedFetch('/api/bovinos/pesagens', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          id: requestId,
           bovineEarTag: selectedBovine.earTag,
           weightKG: parseInt(weight, 10),
           date: date,
         }),
-      });
+      }, 'pesagem');
 
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.error || 'Falha ao salvar a pesagem');
       }
+
+      const result = await response.json().catch(() => null);
 
       // Reset form
       setSelectedBovine(null);
@@ -137,7 +183,14 @@ export function AddWeighingModal({ isOpen, onClose, onWeighingAdded }: AddWeighi
       setWeight("");
       setDate(new Date());
 
-      toast.success("Pesagem adicionada com sucesso!");
+      if (result?.queued) {
+        toast.success("Sem conexão — a pesagem será sincronizada automaticamente.");
+      } else {
+        // Re-mint so a second genuinely-different save in the same open session
+        // gets a fresh id and is not dropped by onConflictDoNothing.
+        setRequestId(mintId());
+        toast.success("Pesagem adicionada com sucesso!");
+      }
       onWeighingAdded();
       onClose();
     } catch (err: any) {
@@ -194,7 +247,7 @@ export function AddWeighingModal({ isOpen, onClose, onWeighingAdded }: AddWeighi
                         {foundBovines.map((bovine) => (
                           <CommandItem
                             key={bovine.earTag}
-                            value={`${bovine.earTag} ${bovine.name}`}
+                            value={[bovine.earTag, bovine.name].filter(Boolean).join(' ')}
                             onSelect={() => {
                               setSelectedBovine(bovine);
                               setIsPopoverOpen(false);
@@ -222,6 +275,8 @@ export function AddWeighingModal({ isOpen, onClose, onWeighingAdded }: AddWeighi
               <Input
                 id="weight"
                 type="number"
+                inputMode="numeric"
+                enterKeyHint="done"
                 value={weight}
                 onChange={(e) => setWeight(e.target.value)}
                 className="col-span-3"
@@ -268,6 +323,36 @@ export function AddWeighingModal({ isOpen, onClose, onWeighingAdded }: AddWeighi
           </DialogFooter>
         </form>
       </DialogContent>
+
+      <AlertDialog
+        open={variationPrompt !== null}
+        onOpenChange={(open) => {
+          if (!open) setVariationPrompt(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Variação de peso incomum</AlertDialogTitle>
+            <AlertDialogDescription>
+              {variationPrompt
+                ? `A variação registrada (${variationPrompt.previous}kg → ${variationPrompt.next}kg) está fora do esperado. Deseja confirmar mesmo assim?`
+                : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isSaving}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isSaving}
+              onClick={() => {
+                setVariationPrompt(null);
+                void saveWeighing();
+              }}
+            >
+              Confirmar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

@@ -17,6 +17,7 @@ export const reproductiveEventZodSchema = z.object({
 });
 
 export const createReproductiveEventSchema = z.object({
+  id: z.uuid().optional(),
   date: z.coerce.date().optional(),
   eventType: eventTypeEnum,
   result: resultEnum.optional(),

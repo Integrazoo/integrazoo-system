@@ -10,14 +10,18 @@ export async function middleware(request: NextRequest) {
 
     const { pathname } = request.nextUrl;
 
-    console.log(`[middleware] pathname=${pathname} session=${!!session} role=${session?.user?.role ?? "none"}`);
+    if (process.env.NODE_ENV !== "production") {
+        console.log(`[middleware] pathname=${pathname} session=${!!session} role=${session?.user?.role ?? "none"}`);
+    }
 
     if (session) {
         if (pathname.startsWith("/login") || pathname.startsWith("/signup")) {
             return NextResponse.redirect(new URL("/dashboard", request.url));
         }
         if (pathname.startsWith("/admin") && !isAdmin(session)) {
-            console.log(`[middleware] blocking /admin for user role="${session.user.role}"`);
+            if (process.env.NODE_ENV !== "production") {
+                console.log(`[middleware] blocking /admin for user role="${session.user.role}"`);
+            }
             return NextResponse.redirect(new URL("/dashboard", request.url));
         }
     } else {
