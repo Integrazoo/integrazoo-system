@@ -165,16 +165,17 @@ export async function GET() {
     const sixMonthsAgo = new Date();
     sixMonthsAgo.setMonth(sixMonthsAgo.getMonth() - 6);
 
+    const weighingDay = sql<string>`date_trunc('day', ${weighing.date})`;
     const weighingsByDateSex = await db.select({
-      date: weighing.date,
+      date: weighingDay,
       sex: bovine.sex,
       avg: avg(weighing.weightKG)
     })
       .from(weighing)
       .leftJoin(bovine, and(eq(weighing.bovineEarTag, bovine.earTag), eq(weighing.bovineUserId, bovine.userId)))
       .where(and(eq(weighing.bovineUserId, userId), eq(bovine.status, 'ativo'), sql`${weighing.date} >= ${sixMonthsAgo}`))
-      .groupBy(weighing.date, bovine.sex)
-      .orderBy(weighing.date);
+      .groupBy(weighingDay, bovine.sex)
+      .orderBy(weighingDay);
 
     // Build a date -> { maleAvg, femaleAvg } map
     const weightByDateSex: Record<string, { maleAvg?: number | null; femaleAvg?: number | null }> = {};

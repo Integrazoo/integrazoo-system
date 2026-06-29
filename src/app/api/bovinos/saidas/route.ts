@@ -150,19 +150,23 @@ export async function POST(request: Request) {
         };
 
 
-        const updatedBovine = await db
-            .update(bovine)
-            .set({ status: reasonToStatusMap[parsed.data.reason] as z.infer<typeof bovineStatusEnum> })
-            .where(and(
-                eq(bovine.earTag, parsed.data.bovineEarTag),
-                eq(bovine.userId, session.user.id)
-            ))
-            .returning()
-
-        const inserted = await db
-            .insert(disposal)
-            .values(toInsertIntoDisposal)
-            .returning();
+        // The neon-http driver has no interactive transactions, but db.batch()
+        // runs all statements atomically in a single round-trip — so the status
+        // update and the disposal insert never partially apply.
+        const [updatedBovine, inserted] = await db.batch([
+            db
+                .update(bovine)
+                .set({ status: reasonToStatusMap[parsed.data.reason] as z.infer<typeof bovineStatusEnum> })
+                .where(and(
+                    eq(bovine.earTag, parsed.data.bovineEarTag),
+                    eq(bovine.userId, session.user.id)
+                ))
+                .returning(),
+            db
+                .insert(disposal)
+                .values(toInsertIntoDisposal)
+                .returning(),
+        ]);
 
         return NextResponse.json({ disposal: inserted[0], updatedBovine: updatedBovine[0] }, { status: 201 });
 
@@ -232,23 +236,38 @@ export async function PUT(request: Request) {
             updateData.bovineEarTag = parsed.data.bovineEarTag;
         }
 
+        // Determine whether a bovine status update is also required.
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any
+        let bovineStatusUpdate: any = null;
         if (parsed.data.reason !== undefined) {
             updateData.reason = parsed.data.reason;
             // update bovine status if reason changed
             const status = reasonToStatusMap[parsed.data.reason as 'venda' | 'finalizado' | 'morte'];
             if (status) {
-                await db
+                bovineStatusUpdate = db
                     .update(bovine)
                     .set({ status: status as z.infer<typeof bovineStatusEnum> })
                     .where(and(eq(bovine.earTag, updateData.bovineEarTag || existing[0].bovineEarTag), eq(bovine.userId, session.user.id)));
             }
         }
 
-        const updated = await db
+        const disposalUpdate = db
             .update(disposal)
             .set(updateData)
             .where(and(eq(disposal.id, id), eq(disposal.bovineUserId, session.user.id)))
             .returning();
+
+        // The neon-http driver has no interactive transactions, but db.batch()
+        // runs all statements atomically in a single round-trip — so the bovine
+        // status update and the disposal update never partially apply.
+        let updated;
+        if (bovineStatusUpdate) {
+            // eslint-disable-next-line @typescript-eslint/no-explicit-any
+            const [, disposalResult] = await db.batch([bovineStatusUpdate, disposalUpdate] as any);
+            updated = disposalResult as Awaited<typeof disposalUpdate>;
+        } else {
+            updated = await disposalUpdate;
+        }
 
         return NextResponse.json(updated[0], { status: 200 });
 
