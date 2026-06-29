@@ -295,6 +295,12 @@ export default function HealthEventsBlock({ bovineEarTag, openAddSignal }: Healt
         throw new Error(err.error || 'Falha ao salvar');
       }
       const result = await res.json().catch(() => null);
+      // Re-mint after a successful non-queued create so a second genuinely-
+      // different create in the same open session is not dropped by
+      // onConflictDoNothing. Edits don't use the id, queued saves keep it.
+      if (!editingEvent && !result?.queued) {
+        setRequestId(mintId());
+      }
       toast.success(
         editingEvent
           ? 'Evento atualizado!'

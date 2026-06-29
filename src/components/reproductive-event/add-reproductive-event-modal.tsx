@@ -113,6 +113,10 @@ export function AddReproductiveEventModal({ isOpen, onClose, onEventAdded }: Add
       const response = await queuedFetch('/api/bovinos/reproductive-event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 'reproducao');
       const resp = await response.json();
       if (!response.ok) throw new Error(resp.error || 'Falha ao criar evento');
+      // Re-mint after a successful non-queued save so a second genuinely-
+      // different save in the same open session is not dropped by
+      // onConflictDoNothing.
+      if (!resp?.queued) setRequestId(mintId());
       toast.success(resp?.queued ? 'Sem conexão — o evento será sincronizado automaticamente.' : 'Evento reprodutivo registrado');
       onEventAdded?.();
       if (!resp?.queued) {
@@ -185,7 +189,7 @@ export function AddReproductiveEventModal({ isOpen, onClose, onEventAdded }: Add
                         {foundBovines.map((b) => (
                           <CommandItem
                             key={b.earTag}
-                            value={`${b.earTag} ${b.name}`}
+                            value={[b.earTag, b.name].filter(Boolean).join(' ')}
                             onSelect={() => {
                               setSelectedBovine(b);
                               setBovineSearch('');

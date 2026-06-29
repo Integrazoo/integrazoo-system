@@ -271,44 +271,30 @@ export async function POST(request: Request) {
         };
 
 
-        // Idempotency: the composite PK is (earTag, userId). A replayed request is
-        // a no-op; the reselect below returns the persisted row.
-        await db
+        // Idempotency: the composite PK is (earTag, userId). The RETURNING clause
+        // is the authoritative signal of whether THIS request inserted the row:
+        // a non-empty array means we created it; an EMPTY array means the row
+        // already existed (conflict) and the insert was a no-op.
+        const insertedBovines = await db
             .insert(bovine)
             .values(dataToInsert)
-            .onConflictDoNothing({ target: [bovine.earTag, bovine.userId] });
+            .onConflictDoNothing({ target: [bovine.earTag, bovine.userId] })
+            .returning();
 
-        const persistedBovines = await db
-            .select()
-            .from(bovine)
-            .where(and(eq(bovine.earTag, dataToInsert.earTag), eq(bovine.userId, session.user.id)))
-            .limit(1);
-
-        if (persistedBovines.length === 0) {
-            return NextResponse.json({ error: 'Falha ao persistir o bovino' }, { status: 500 });
-        }
-
-        const newBovine = persistedBovines[0];
-
-        // DANGER: a replayed registration whose earTag now belongs to a DIFFERENT
-        // animal must NOT silently overwrite. With onConflictDoNothing the insert
-        // was a no-op and the reselect returned the pre-existing (other) animal.
-        // Detect the identity mismatch and return 409 so the client can park it.
-        const mismatchFields: Array<keyof typeof dataToInsert> = ['sex', 'breed', 'name'];
-        const conflictsWithExisting = mismatchFields.some((field) => {
-            const incoming = dataToInsert[field];
-            if (incoming === undefined || incoming === null) return false;
-            return newBovine[field as keyof typeof newBovine] !== incoming;
-        });
-
-        if (conflictsWithExisting) {
+        // A pre-existing ear tag must NOT be silently overwritten, nor have a
+        // phantom birth-weighing grafted onto it. The empty returning array is a
+        // deterministic conflict signal — return 409 so the client can park it.
+        if (insertedBovines.length === 0) {
             return NextResponse.json(
-                { error: 'Já existe um animal diferente com este brinco. O registro não foi sobrescrito.' },
+                { error: 'Já existe um animal com este brinco.' },
                 { status: 409 }
             );
         }
 
-        // Create weighing entry if birth weight and date are provided. Uses a
+        const newBovine = insertedBovines[0];
+
+        // Create weighing entry if birth weight and date are provided. Only runs
+        // when the bovine was actually created by this request. Uses a
         // DETERMINISTIC id derived from the logical bovine id so a partial replay
         // re-inserts the same birth weighing idempotently rather than duplicating.
         if (validatedData.weightInBirthKG && validatedData.dateOfBirth) {

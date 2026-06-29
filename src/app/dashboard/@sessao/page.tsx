@@ -196,12 +196,30 @@ export default function SessaoPage() {
       }
     };
 
-    // Retry on regained connectivity and once on mount/open.
-    window.addEventListener("online", tryRetry);
-    if (savedOffline) void tryRetry();
+    const onVisibilityChange = () => {
+      if (document.visibilityState === "visible" && queue.length > 0) {
+        void tryRetry();
+      }
+    };
 
-    return () => window.removeEventListener("online", tryRetry);
-  }, [hydrated, idempotencyKey, queue, savedOffline, commit]);
+    // Retry on regained connectivity, on tab becoming visible, and once on
+    // mount/open if a restored queue is non-empty and we are already online.
+    // The retryingRef guard + server-side idempotencyKey make a redundant POST
+    // a safe no-op, so this is not gated on the `savedOffline` flag.
+    window.addEventListener("online", tryRetry);
+    document.addEventListener("visibilitychange", onVisibilityChange);
+    if (
+      queue.length > 0 &&
+      (typeof navigator === "undefined" || navigator.onLine)
+    ) {
+      void tryRetry();
+    }
+
+    return () => {
+      window.removeEventListener("online", tryRetry);
+      document.removeEventListener("visibilitychange", onVisibilityChange);
+    };
+  }, [hydrated, idempotencyKey, queue, commit]);
 
   const handleNewSession = useCallback(() => {
     setResult(null);

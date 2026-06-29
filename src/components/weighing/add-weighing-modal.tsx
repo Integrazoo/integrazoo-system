@@ -186,6 +186,9 @@ export function AddWeighingModal({ isOpen, onClose, onWeighingAdded }: AddWeighi
       if (result?.queued) {
         toast.success("Sem conexão — a pesagem será sincronizada automaticamente.");
       } else {
+        // Re-mint so a second genuinely-different save in the same open session
+        // gets a fresh id and is not dropped by onConflictDoNothing.
+        setRequestId(mintId());
         toast.success("Pesagem adicionada com sucesso!");
       }
       onWeighingAdded();
@@ -244,7 +247,7 @@ export function AddWeighingModal({ isOpen, onClose, onWeighingAdded }: AddWeighi
                         {foundBovines.map((bovine) => (
                           <CommandItem
                             key={bovine.earTag}
-                            value={`${bovine.earTag} ${bovine.name}`}
+                            value={[bovine.earTag, bovine.name].filter(Boolean).join(' ')}
                             onSelect={() => {
                               setSelectedBovine(bovine);
                               setIsPopoverOpen(false);
