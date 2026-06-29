@@ -8,6 +8,8 @@ export const reproductionEnum = pgEnum('reproduction', ['monta', 'inseminação 
 export const eventTypeEnum = pgEnum('event_type', ['inseminação', 'monta', 'diagnóstico de gestação', 'parto']);
 export const reproductiveResultEnum = pgEnum('reproductive_result', ['positiva', 'negativa', 'normal', 'cesarea', 'inconclusiva', 'na']);
 export const healthEventTypeEnum = pgEnum('health_event_type', ['vacinação', 'vermifugação', 'tratamento', 'exame', 'consulta veterinária', 'outro']);
+export const protocolAudienceEnum = pgEnum('protocol_audience', ['todos', 'machos', 'fêmeas', 'bezerros', 'novilhas']);
+export const protocolScheduleEnum = pgEnum('protocol_schedule', ['intervalo', 'calendario']);
 
 export const userRoleEnum = pgEnum('user_role', ['USER', 'ADMIN']);
 
@@ -247,5 +249,43 @@ export const healthEvent = pgTable("health_event", {
     }).onDelete("cascade"),
     index("health_event_user_eartag_idx").on(table.bovineUserId, table.bovineEarTag),
     index("health_event_next_due_date_idx").on(table.nextDueDate),
+  ];
+});
+
+// Herd-wide sanitary / vaccination protocols.
+// No FK to bovine: a protocol describes a rule applied across the whole herd,
+// not a per-animal record. Compliance is computed on read by matching against
+// healthEvent history. Carries BOTH schedule modes from day one (interval and
+// calendar) so calendar campaigns need no later migration.
+export const sanitaryProtocol = pgTable("sanitary_protocol", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  name: text("name").notNull(),
+  // Reuses healthEventTypeEnum so it matches healthEvent.eventType exactly.
+  eventType: healthEventTypeEnum("event_type").notNull(),
+  productName: text("product_name"),
+  audience: protocolAudienceEnum("audience").default('todos').notNull(),
+  minAgeMonths: integer("min_age_months"),
+  maxAgeMonths: integer("max_age_months"),
+  scheduleType: protocolScheduleEnum("schedule_type").notNull(),
+  // Set when scheduleType === 'intervalo'.
+  intervalDays: integer("interval_days"),
+  // Set when scheduleType === 'calendario', e.g. {4,10} for April + October.
+  scheduleMonths: integer("schedule_months").array(),
+  graceDays: integer("grace_days").default(15).notNull(),
+  withdrawalDays: integer("withdrawal_days"),
+  active: boolean("active").default(true).notNull(),
+  observation: text("observation"),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
+}, (table) => {
+  return [
+    index("sanitary_protocol_user_active_idx").on(table.userId, table.active),
+    index("sanitary_protocol_user_event_idx").on(table.userId, table.eventType),
   ];
 });

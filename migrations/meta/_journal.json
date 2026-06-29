@@ -57,6 +57,13 @@
       "when": 1782697533575,
       "tag": "0007_deep_toxin",
       "breakpoints": true
+    },
+    {
+      "idx": 8,
+      "version": "7",
+      "when": 1782698369362,
+      "tag": "0008_tense_madrox",
+      "breakpoints": true
     }
   ]
 }

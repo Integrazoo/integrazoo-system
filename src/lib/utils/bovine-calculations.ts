@@ -66,7 +66,7 @@ export function computeGMD(
 
 // ─── Health reminders & withdrawal periods ───────────────────────────────────
 
-function atStartOfDay(d: Date): Date {
+export function atStartOfDay(d: Date): Date {
   const x = new Date(d);
   x.setHours(0, 0, 0, 0);
   return x;

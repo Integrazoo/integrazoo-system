@@ -33,6 +33,10 @@ import { cn } from "@/lib/utils";
 import { SexBadge, StatusBadge } from "@/components/bovine/bovine_badges";
 import { WeighingChart } from "@/components/weighing/weighing-chart";
 import { BreedGMDChart } from "@/components/weighing/breed-gmd-chart";
+import {
+  HerdProtocolCalendarCard,
+  ProtocolCompliance,
+} from "@/components/health/herd-protocol-calendar-card";
 
 // ─── Types ────────────────────────────────────────────────────────────────────
 
@@ -239,11 +243,13 @@ function StatChip({ icon: Icon, tint }: { icon: React.ElementType; tint: string 
 export default function DashboardPage() {
   const [stats, setStats] = useState<DashboardStats | null>(null);
   const [reminders, setReminders] = useState<HealthReminders | null>(null);
+  const [protocolCompliance, setProtocolCompliance] = useState<ProtocolCompliance[] | null>(null);
   const [isLoading, setIsLoading] = useState(true);
 
   useEffect(() => {
     fetchStats();
     fetchReminders();
+    fetchProtocolCompliance();
   }, []);
 
   const fetchStats = async () => {
@@ -269,6 +275,18 @@ export default function DashboardPage() {
       setReminders(data);
     } catch (error) {
       // Non-blocking: the dashboard still renders without reminders.
+      console.error(error);
+    }
+  };
+
+  const fetchProtocolCompliance = async () => {
+    try {
+      const response = await fetch('/api/bovinos/saude/protocolos/compliance');
+      if (!response.ok) throw new Error('Failed to fetch protocol compliance');
+      const data = await response.json();
+      setProtocolCompliance(data.protocols ?? []);
+    } catch (error) {
+      // Non-blocking: the dashboard still renders without the sanitary calendar.
       console.error(error);
     }
   };
@@ -510,9 +528,15 @@ export default function DashboardPage() {
 
         {/* ── Sanidade: lembretes ───────────────────────────────── */}
         <section>
-          <SectionHead icon={Syringe} title="Sanidade" sub="Próximos manejos e carências ativas" />
-          <div className="grid gap-4 lg:grid-cols-2">
-    
+          <SectionHead icon={Syringe} title="Sanidade" sub="Calendário de protocolos, próximos manejos e carências ativas" />
+          <div className="grid gap-4 lg:grid-cols-3">
+
+            {/* Calendário sanitário do rebanho (protocolos) */}
+            <HerdProtocolCalendarCard
+              protocols={protocolCompliance}
+              onChanged={fetchProtocolCompliance}
+            />
+
             {/* Próximos manejos sanitários */}
             <Card>
               <CardHeader className="pb-3">
