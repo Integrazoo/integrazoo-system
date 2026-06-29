@@ -231,7 +231,7 @@ export function AddReproductiveEventModal({ isOpen, onClose, onEventAdded }: Add
                   <SelectValue placeholder="Resultado" />
                 </SelectTrigger>
                 <SelectContent>
-                  {eventType === 'diagnÃ³stico de gestaÃ§Ã£o' ? (
+                  {eventType === 'diagnóstico de gestação' ? (
                     <>
                       <SelectItem value="positiva">Positiva</SelectItem>
                       <SelectItem value="negativa">Negativa</SelectItem>
@@ -240,14 +240,14 @@ export function AddReproductiveEventModal({ isOpen, onClose, onEventAdded }: Add
                   ) : eventType === 'parto' ? (
                     <>
                       <SelectItem value="normal">Normal</SelectItem>
-                      <SelectItem value="cesarea">CesÃ¡rea</SelectItem>
+                      <SelectItem value="cesarea">Cesárea</SelectItem>
                     </>
                   ) : (
                     <>
                       <SelectItem value="positiva">Positiva</SelectItem>
                       <SelectItem value="negativa">Negativa</SelectItem>
                       <SelectItem value="normal">Normal</SelectItem>
-                      <SelectItem value="cesarea">CesÃ¡rea</SelectItem>
+                      <SelectItem value="cesarea">Cesárea</SelectItem>
                       <SelectItem value="inconclusiva">Inconclusiva</SelectItem>
                       <SelectItem value="na">N/A</SelectItem>
                     </>
@@ -270,13 +270,13 @@ export function AddReproductiveEventModal({ isOpen, onClose, onEventAdded }: Add
           {/* Observation */}
           <div className="space-y-1.5">
             <Label>
-              ObservaÃ§Ã£o <span className="text-xs text-muted-foreground font-normal">(opcional)</span>
+              Observação <span className="text-xs text-muted-foreground font-normal">(opcional)</span>
             </Label>
             <Textarea
               value={observation}
               onChange={(e) => setObservation(e.target.value)}
               rows={3}
-              placeholder="Notas adicionais sobre o eventoâ€¦"
+              placeholder="Notas adicionais sobre o evento…"
               className="resize-none"
             />
           </div>
@@ -285,7 +285,7 @@ export function AddReproductiveEventModal({ isOpen, onClose, onEventAdded }: Add
             <Button type="button" variant="outline" onClick={handleClose}>Cancelar</Button>
             <Button type="submit" disabled={isSaving || !selectedBovine || !eventType}>
               {isSaving
-                ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Salvandoâ€¦</>
+                ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Salvando…</>
                 : 'Salvar Evento'
               }
             </Button>

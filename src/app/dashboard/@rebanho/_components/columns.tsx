@@ -31,11 +31,11 @@ export function SortableHeader({
     >
       {label}
       {sorted === "asc" ? (
-        <ArrowUp className="h-1 w-1" />
+        <ArrowUp className="h-3.5 w-3.5" />
       ) : sorted === "desc" ? (
-        <ArrowDown className="h-1 w-1" />
+        <ArrowDown className="h-3.5 w-3.5" />
       ) : (
-        <ArrowUpDown className="h-1 w-1 opacity-40" />
+        <ArrowUpDown className="h-3.5 w-3.5 opacity-40" />
       )}
     </Button>
   );
