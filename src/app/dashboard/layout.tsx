@@ -5,6 +5,7 @@ import { DashboardSidebar } from "@/components/dashboard-sidebar"
 import { GlobalAnimalSearch } from "@/components/global-animal-search"
 import { ServiceWorkerRegister } from "@/components/service-worker-register"
 import { OfflineIndicator } from "@/components/offline-indicator"
+import { OfflineSync } from "@/components/offline-sync"
 
 
 export type DashboardPages = 'pesagens' | 'default' | 'cadastrar' | 'rebanho' | 'relatorios' | 'saidas' | 'reproducao';
@@ -40,6 +41,7 @@ export default function Layout({ children, pesagens, rebanho, relatorios, cadast
 
       <ServiceWorkerRegister />
       <OfflineIndicator />
+      <OfflineSync />
 
       <DashboardSidebar selectedPage={currentPage} />
 
