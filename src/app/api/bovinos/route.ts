@@ -258,7 +258,7 @@ export async function POST(request: Request) {
         
         const validatedData = validationResult.data;
 
-        const { dateOfBirth, id: providedId, ...restOfData } = validatedData;
+        const { dateOfBirth, acquisitionDate, acquisitionCost, id: providedId, ...restOfData } = validatedData;
 
         // Logical request id used to derive a deterministic birth-weighing id so a
         // partial offline replay re-inserts the same child row idempotently.
@@ -268,6 +268,10 @@ export async function POST(request: Request) {
             ...restOfData,
             userId: session.user.id,
             dateOfBirth: dateOfBirth ? dateOfBirth.toISOString().split('T')[0] : undefined,
+            // numeric/date columns: stamp acquisition fields. date col wants a
+            // YYYY-MM-DD string; numeric col (neon-http) wants a string|null.
+            acquisitionDate: acquisitionDate ? acquisitionDate.toISOString().split('T')[0] : undefined,
+            acquisitionCost: acquisitionCost != null ? String(acquisitionCost) : undefined,
         };
 
 

@@ -87,6 +87,10 @@ export const bovine = pgTable("bovine", {
   dateOfBirth: date("date_of_birth"),
   weightInBirthKG: integer(),
 
+  //-----------Financial (Phase 1: prices)------------
+  acquisitionCost: numeric("acquisition_cost", { precision: 12, scale: 2 }),
+  acquisitionDate: date("acquisition_date"),
+
   //-----------Genealogy---------------
   //Father info
   fatherEarTag: text('father_ear_tag'),
@@ -147,6 +151,12 @@ export const disposal = pgTable("disposal", {
   date: timestamp("date").defaultNow().notNull(),
   observation: text('observation'),
   reason: disposalReasonEnum('reason').notNull(),
+
+  //-----------Financial (Phase 1: prices)------------
+  salePrice: numeric("sale_price", { precision: 12, scale: 2 }),
+  buyer: text("buyer"),
+  saleWeightKg: integer("sale_weight_kg"),
+
   bovineEarTag: text("bovine_ear_tag").notNull(),
   bovineUserId: text("bovine_user_id").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),
@@ -219,6 +229,9 @@ export const healthEvent = pgTable("health_event", {
   withdrawalDays: integer("withdrawal_days"),
   nextDueDate: timestamp("next_due_date"),
   observation: text("observation"),
+  // Phase-2 seed (dormant): per-event cost for the future cost ledger.
+  // Intentionally NOT surfaced in any report yet.
+  cost: numeric("cost", { precision: 12, scale: 2 }),
   bovineEarTag: text("bovine_ear_tag").notNull(),
   bovineUserId: text("bovine_user_id").notNull(),
   createdAt: timestamp("created_at").defaultNow().notNull(),

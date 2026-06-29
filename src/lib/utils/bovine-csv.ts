@@ -33,6 +33,8 @@ export const BOVINE_CSV_COLUMNS: BovineCsvColumn[] = [
   { header: "status", key: "status" },
   { header: "data_nascimento", key: "dateOfBirth" },
   { header: "peso_nascimento_kg", key: "weightInBirthKG" },
+  { header: "custo_aquisicao", key: "acquisitionCost" },
+  { header: "data_aquisicao", key: "acquisitionDate" },
   { header: "marca", key: "mark" },
   { header: "reproducao", key: "breeding" },
   { header: "observacao", key: "observation" },
@@ -162,6 +164,8 @@ export interface BovineCsvRecord {
   status: string;
   dateOfBirth: string | null;
   weightInBirthKG: number | null;
+  acquisitionCost: string | number | null;
+  acquisitionDate: string | null;
   mark: string | null;
   reproduction: string | null;
   observation: string | null;
@@ -183,6 +187,9 @@ export function recordToCsvRow(b: BovineCsvRecord): string[] {
     b.status ?? "",
     b.dateOfBirth ?? "", // stored as YYYY-MM-DD
     b.weightInBirthKG != null ? String(b.weightInBirthKG) : "",
+    // neon-http returns numeric as string; emit it as-is (additive, optional)
+    b.acquisitionCost != null ? String(b.acquisitionCost) : "",
+    b.acquisitionDate ?? "", // stored as YYYY-MM-DD
     b.mark ?? "",
     b.reproduction ?? "", // DB column -> "reproducao" CSV header
     b.observation ?? "",
@@ -214,6 +221,8 @@ export function csvRowToZodInput(record: Record<string, string>) {
     status: clean(record.status) ?? "ativo",
     dateOfBirth: clean(record.dateOfBirth) ?? null,
     weightInBirthKG: clean(record.weightInBirthKG) ?? null,
+    acquisitionCost: clean(record.acquisitionCost) ?? null,
+    acquisitionDate: clean(record.acquisitionDate) ?? null,
     mark: clean(record.mark),
     breeding: clean(record.breeding),
     observation: clean(record.observation),

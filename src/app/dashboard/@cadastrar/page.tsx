@@ -33,6 +33,9 @@ export default function AdicionarAnimalPage() {
             dateOfBirth: undefined,
             weightInBirthKG: undefined,
 
+            acquisitionCost: undefined,
+            acquisitionDate: undefined,
+
             fatherEarTag: "",
             fatherName: "",
             fatherBreed: "",
@@ -51,7 +54,11 @@ export default function AdicionarAnimalPage() {
                 ...data,
                 dateOfBirth: data.dateOfBirth instanceof Date
                     ? data.dateOfBirth.toISOString().split('T')[0]
-                    : data.dateOfBirth
+                    : data.dateOfBirth,
+                // acquisitionDate: native Date in form → YYYY-MM-DD string for API
+                acquisitionDate: data.acquisitionDate instanceof Date
+                    ? data.acquisitionDate.toISOString().split('T')[0]
+                    : data.acquisitionDate,
             };
 
             const response = await queuedFetch('/api/bovinos', {

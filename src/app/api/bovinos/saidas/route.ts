@@ -138,6 +138,10 @@ export async function POST(request: Request) {
             bovineEarTag: parsed.data.bovineEarTag,
             bovineUserId: session.user.id,
             reason: parsed.data.reason,
+            // ── Financial (Phase 1: prices) — numeric col accepts string|number ──
+            salePrice: parsed.data.salePrice != null ? String(parsed.data.salePrice) : null,
+            buyer: parsed.data.buyer ?? null,
+            saleWeightKg: parsed.data.saleWeightKg ?? null,
         };
 
         //Precisa atualizar o status do bovino quando uma saída é registrada
@@ -220,6 +224,12 @@ export async function PUT(request: Request) {
         };
         if (parsed.data.date !== undefined) updateData.date = parsed.data.date;
         if (parsed.data.observation !== undefined) updateData.observation = parsed.data.observation;
+        // ── Financial (Phase 1: prices) — must be mapped here or edits drop them ──
+        if (parsed.data.salePrice !== undefined) {
+            updateData.salePrice = parsed.data.salePrice != null ? String(parsed.data.salePrice) : null;
+        }
+        if (parsed.data.buyer !== undefined) updateData.buyer = parsed.data.buyer ?? null;
+        if (parsed.data.saleWeightKg !== undefined) updateData.saleWeightKg = parsed.data.saleWeightKg ?? null;
 
         // If user attempts to change bovineEarTag, verify ownership of the new bovine
         if (parsed.data.bovineEarTag) {

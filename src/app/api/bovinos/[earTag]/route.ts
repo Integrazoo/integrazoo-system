@@ -85,10 +85,15 @@ export async function PATCH(
     }
 
     const validatedData = partialBovineSchema.parse(body);
-    const { dateOfBirth, ...restOfData } = validatedData;
+    const { dateOfBirth, acquisitionDate, acquisitionCost, ...restOfData } = validatedData;
     const dataToUpdate = {
       ...restOfData,
       dateOfBirth: dateOfBirth ? dateOfBirth.toISOString().split('T')[0] : undefined,
+      // date column wants a string YYYY-MM-DD, mirror dateOfBirth handling
+      acquisitionDate: acquisitionDate ? acquisitionDate.toISOString().split('T')[0] : undefined,
+      // numeric column wants a string|null (neon-http). undefined => leave unchanged.
+      acquisitionCost:
+        acquisitionCost === undefined ? undefined : acquisitionCost === null ? null : String(acquisitionCost),
     };
 
     //Check if has data in ther req to update

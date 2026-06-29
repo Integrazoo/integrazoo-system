@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Users, PlusCircle, Home, Weight, SquareX, Heart, BarChart2, ClipboardList } from "lucide-react";
+import { Users, PlusCircle, Home, Weight, SquareX, Heart, BarChart2, ClipboardList, DollarSign } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -25,6 +25,7 @@ const menuItems = [
   { id: "sessao",     label: "Sessão de manejo",  icon: ClipboardList },
   { id: "reproducao", label: "Reprodução",        icon: Heart      },
   { id: "saidas",     label: "Saídas",            icon: SquareX    },
+  { id: "financeiro", label: "Financeiro",        icon: DollarSign },
 ];
 
 export function DashboardSidebar({

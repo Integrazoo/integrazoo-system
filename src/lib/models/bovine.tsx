@@ -49,6 +49,27 @@ export const bovineZodSchema = z.object({
         .optional()
         .nullable(),
 
+    // ── Financial (Phase 1: prices) ──────────────────────────────
+    acquisitionCost: z.coerce.number({ error: "O custo deve ser um número." })
+        .nonnegative({ message: "O custo não pode ser negativo." })
+        .optional()
+        .nullable(),
+    acquisitionDate: z.string()
+      .nullable()
+      .optional()
+      .transform((dateString) => {
+        if (!dateString) {
+            return undefined;
+        }
+        // Same local-Date transform as dateOfBirth (avoid UTC double-offset).
+        const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString);
+        if (dateOnlyMatch) {
+            const [, year, month, day] = dateOnlyMatch;
+            return new Date(Number(year), Number(month) - 1, Number(day));
+        }
+        return new Date(dateString);
+    }),
+
     fatherEarTag: z.string().optional(),
     fatherName: z.string().optional(),
     fatherBreed: z.string().optional(),
@@ -81,6 +102,15 @@ export const bovineFormSchema = z.object({
         .max(2000, { message: "O peso deve ser no máximo 2000 kg." })
         .optional()
         .nullable(),
+
+    // ── Financial (Phase 1: prices) — native Date in the form ─────
+    acquisitionCost: z.coerce.number({ error: "O custo deve ser um número." })
+        .nonnegative({ message: "O custo não pode ser negativo." })
+        .optional()
+        .nullable(),
+    acquisitionDate: z.date()
+      .nullable()
+      .optional(),
 
     fatherEarTag: z.string().optional(),
     fatherName: z.string().optional(),

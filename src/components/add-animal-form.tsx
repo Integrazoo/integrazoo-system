@@ -7,7 +7,7 @@ import {
     CalendarIcon, ArrowLeft, ArrowRight,
     User, Dna, Baby, Check, Loader2,
     Tag, Pencil, Activity, GitBranch, Heart, Info,
-    Mars, Venus, Save,
+    Mars, Venus, Save, DollarSign,
 } from "lucide-react";
 import { UseFormReturn } from "react-hook-form";
 
@@ -348,6 +348,42 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                                                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-semibold text-muted-foreground pointer-events-none">kg</span>
                                             </div>
                                             <div className="min-h-[1.25rem]"><FormMessage /></div>
+                                        </FormItem>
+                                    )} />
+                                </div>
+
+                                {/* Financeiro (Phase 1) — opcional, mas visualmente sugerido */}
+                                <SectionHead icon={DollarSign} title="Financeiro" sub="Opcional — custo e data de aquisição" accentBg="bg-[#dff6ea]" />
+                                <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 mb-7">
+                                    <FormField control={form.control} name="acquisitionCost" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel className={FL}>Custo de Aquisição (R$)</FormLabel>
+                                            <div className="relative">
+                                                <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[12px] font-semibold text-muted-foreground pointer-events-none">R$</span>
+                                                <FormControl>
+                                                    <Input type="number" inputMode="decimal" step="0.01" min="0" placeholder="Ex: 2500,00" {...field} value={field.value ?? ""} className="pl-9" />
+                                                </FormControl>
+                                            </div>
+                                            <div className="min-h-[1.25rem]"><FormMessage /></div>
+                                        </FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="acquisitionDate" render={({ field }) => (
+                                        <FormItem className="flex flex-col">
+                                            <FormLabel className={cn(FL, "mb-1")}>Data de Aquisição</FormLabel>
+                                            <Popover>
+                                                <PopoverTrigger asChild>
+                                                    <FormControl>
+                                                        <Button variant="outline" className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                                                            {field.value ? format(field.value, "PPP", { locale: ptBR }) : <span>Escolha uma data</span>}
+                                                            <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
+                                                        </Button>
+                                                    </FormControl>
+                                                </PopoverTrigger>
+                                                <PopoverContent className="w-auto p-0" align="start">
+                                                    <Calendar captionLayout="dropdown" mode="single" selected={field.value || undefined} onSelect={field.onChange} disabled={(date) => date > new Date() || date < new Date("1900-01-01")} initialFocus />
+                                                </PopoverContent>
+                                            </Popover>
+                                            <div className="min-h-[1.25rem] mt-1"><FormMessage /></div>
                                         </FormItem>
                                     )} />
                                 </div>

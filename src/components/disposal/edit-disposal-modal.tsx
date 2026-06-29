@@ -40,6 +40,9 @@ export function EditDisposalModal({ isOpen, onClose, disposal, onDisposalUpdated
   const [reason, setReason] = useState<typeof disposalReasonEnum.def.type | undefined>(undefined);
   const [observation, setObservation] = useState("");
   const [date, setDate] = useState<Date | null>(new Date());
+  const [salePrice, setSalePrice] = useState<string>("");
+  const [buyer, setBuyer] = useState<string>("");
+  const [saleWeightKg, setSaleWeightKg] = useState<string>("");
   const [isSearching, setIsSearching] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const router = useRouter();
@@ -50,11 +53,17 @@ export function EditDisposalModal({ isOpen, onClose, disposal, onDisposalUpdated
       setReason(undefined);
       setObservation("");
       setDate(new Date());
+      setSalePrice("");
+      setBuyer("");
+      setSaleWeightKg("");
       return;
     }
     setObservation(disposal.observation || "");
     setReason(disposal.reason as any);
     setDate(new Date(disposal.date));
+    setSalePrice(disposal.salePrice != null ? String(disposal.salePrice) : "");
+    setBuyer(disposal.buyer ?? "");
+    setSaleWeightKg(disposal.saleWeightKg != null ? String(disposal.saleWeightKg) : "");
     setSelectedBovine({ earTag: disposal.bovineEarTag, name: '' } as Bovine);
   }, [disposal]);
 
@@ -89,6 +98,16 @@ export function EditDisposalModal({ isOpen, onClose, disposal, onDisposalUpdated
       if (observation !== undefined) body.observation = observation;
       if (date) body.date = date;
       if (selectedBovine?.earTag) body.bovineEarTag = selectedBovine.earTag;
+      // Financial fields — only meaningful for a sale. Empty string -> null clears it.
+      if ((reason as string) === 'venda') {
+        body.salePrice = salePrice.trim() !== '' ? Number(salePrice) : null;
+        body.buyer = buyer.trim() !== '' ? buyer : null;
+        body.saleWeightKg = saleWeightKg.trim() !== '' ? Number(saleWeightKg) : null;
+      } else {
+        body.salePrice = null;
+        body.buyer = null;
+        body.saleWeightKg = null;
+      }
 
       const res = await fetch(`/api/bovinos/saidas?id=${disposal.id}`, {
         method: 'PUT',
@@ -158,6 +177,26 @@ export function EditDisposalModal({ isOpen, onClose, disposal, onDisposalUpdated
                 </SelectContent>
               </Select>
             </div>
+
+            {(reason as string) === 'venda' && (
+              <div className="grid grid-cols-4 items-start gap-4">
+                <Label className="text-right mt-2">Venda</Label>
+                <div className="col-span-3 grid grid-cols-2 gap-3 rounded-lg border border-[#dff6ea] bg-[#f7fcf9] p-3">
+                  <div className="flex flex-col gap-1.5">
+                    <Label className="text-xs font-semibold">Preço (R$)</Label>
+                    <Input type="number" inputMode="decimal" step="0.01" min="0" placeholder="Ex: 4500,00" value={salePrice} onChange={(e) => setSalePrice(e.target.value)} />
+                  </div>
+                  <div className="flex flex-col gap-1.5">
+                    <Label className="text-xs font-semibold">Peso na venda (kg)</Label>
+                    <Input type="number" inputMode="numeric" min="0" placeholder="Ex: 480" value={saleWeightKg} onChange={(e) => setSaleWeightKg(e.target.value)} />
+                  </div>
+                  <div className="col-span-2 flex flex-col gap-1.5">
+                    <Label className="text-xs font-semibold">Comprador</Label>
+                    <Input placeholder="Nome do comprador" value={buyer} onChange={(e) => setBuyer(e.target.value)} />
+                  </div>
+                </div>
+              </div>
+            )}
 
             <div className="grid grid-cols-4 items-center gap-4">
               <Label className="text-right">Descrição</Label>

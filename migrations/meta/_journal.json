@@ -50,6 +50,13 @@
       "when": 1782695854961,
       "tag": "0006_skinny_overlord",
       "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1782697533575,
+      "tag": "0007_deep_toxin",
+      "breakpoints": true
     }
   ]
 }
