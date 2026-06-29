@@ -128,7 +128,7 @@ export async function POST(request: Request) {
 
         const dataToInsert = {
             date: validatedWeighing.date,
-            weightKG: validatedWeighing.weightKG as number,
+            weightKG: validatedWeighing.weightKG,
             bovineEarTag: bovineEarTag,
             bovineUserId: session.user.id,
         };

@@ -88,7 +88,7 @@ export async function PATCH(
     const { dateOfBirth, ...restOfData } = validatedData;
     const dataToUpdate = {
       ...restOfData,
-      dateOfBirth: dateOfBirth ? dateOfBirth.toISOString() : undefined,
+      dateOfBirth: dateOfBirth ? dateOfBirth.toISOString().split('T')[0] : undefined,
     };
 
     //Check if has data in ther req to update

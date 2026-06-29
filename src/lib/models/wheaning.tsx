@@ -12,7 +12,7 @@ export const weighingZodSchema = z.object({
     })
         .int({ message: "O peso deve ser um número inteiro." })
         .positive({ message: "O peso deve ser positivo." })
-        .nullable(),
+        .max(2000, { message: "O peso deve ser no máximo 2000 kg." }),
 
     bovineEarTag: z.string({
         error: "A identificação (brinco) do bovino é obrigatória.",

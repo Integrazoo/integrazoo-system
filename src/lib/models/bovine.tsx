@@ -28,17 +28,23 @@ export const bovineZodSchema = z.object({
             return undefined;
         }
 
-        const date = new Date(dateString); 
-        
-        const userTimezoneOffset = date.getTimezoneOffset() * 60000; 
-        
-        return new Date(date.getTime() + userTimezoneOffset);
+        // For a date-only value (YYYY-MM-DD), build the date in local time so it
+        // round-trips to the same calendar day instead of being shifted by the
+        // UTC-midnight parse plus a timezone-offset correction (double offset).
+        const dateOnlyMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(dateString);
+        if (dateOnlyMatch) {
+            const [, year, month, day] = dateOnlyMatch;
+            return new Date(Number(year), Number(month) - 1, Number(day));
+        }
+
+        return new Date(dateString);
     }),
     weightInBirthKG: z.coerce.number<Number>({
         error: "O peso deve ser um número.",
     })
         .int({ message: "O peso deve ser um número inteiro." })
         .positive({ message: "O peso deve ser positivo." })
+        .max(2000, { message: "O peso deve ser no máximo 2000 kg." })
         .optional()
         .nullable(),
 
@@ -71,6 +77,7 @@ export const bovineFormSchema = z.object({
     })
         .int({ message: "O peso deve ser um número inteiro." })
         .positive({ message: "O peso deve ser positivo." })
+        .max(2000, { message: "O peso deve ser no máximo 2000 kg." })
         .optional()
         .nullable(),
 
