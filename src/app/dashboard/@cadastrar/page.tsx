@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
@@ -8,11 +8,15 @@ import { toast } from 'sonner';
 import { Plus } from 'lucide-react';
 import { AddAnimalForm } from '@/components/add-animal-form';
 import { BovineForm, bovineFormSchema } from '@/lib/models/bovine';
+import { queuedFetch, mintId } from '@/lib/offline/outbox';
 
 
 export default function AdicionarAnimalPage() {
     const [isSubmitting, setIsSubmitting] = useState(false);
     const [ resetSteps, setResetSteps ] = useState(false);
+    // Stable UUID minted ONCE per registration (capture time). Reused on every
+    // retry so the deterministic `${id}:birth` weighing dedupes on replay.
+    const requestIdRef = useRef<string>(mintId());
 
     const form = useForm<BovineForm>({
         resolver: zodResolver(bovineFormSchema) as any,
@@ -43,17 +47,18 @@ export default function AdicionarAnimalPage() {
         try {
             // Convert Date object to ISO string for API
             const payload = {
+                id: requestIdRef.current,
                 ...data,
-                dateOfBirth: data.dateOfBirth instanceof Date 
-                    ? data.dateOfBirth.toISOString().split('T')[0] 
+                dateOfBirth: data.dateOfBirth instanceof Date
+                    ? data.dateOfBirth.toISOString().split('T')[0]
                     : data.dateOfBirth
             };
 
-            const response = await fetch('/api/bovinos', {
+            const response = await queuedFetch('/api/bovinos', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify(payload),
-            });
+            }, 'bovino');
 
             if (!response.ok) {
                 const errorData = await response.json().catch(() => null);
@@ -64,9 +69,15 @@ export default function AdicionarAnimalPage() {
             }
 
             const body = await response.json();
-            const newBovine = body.newBovine;
 
-            toast.success(`O animal ${newBovine.earTag} foi adicionado com sucesso! 🎉`);
+            if (body?.queued) {
+                toast.success(`Sem conexão — o animal ${payload.earTag} será sincronizado automaticamente.`);
+            } else {
+                const newBovine = body.newBovine;
+                toast.success(`O animal ${newBovine.earTag} foi adicionado com sucesso! 🎉`);
+            }
+            // Mint a fresh id for the next registration.
+            requestIdRef.current = mintId();
             form.reset();
             setResetSteps(true);
         } catch (error) {

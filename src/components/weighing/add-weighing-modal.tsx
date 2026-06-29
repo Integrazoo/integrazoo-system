@@ -35,6 +35,7 @@ import { cn } from "@/lib/utils";
 import { Bovine } from "@/lib/models/bovine";
 import { checkWeightVariation } from "@/lib/utils/bovine-calculations";
 import { toast } from "sonner";
+import { queuedFetch, mintId, putMirrorMany, searchMirror } from "@/lib/offline/outbox";
 
 import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
@@ -54,6 +55,9 @@ export function AddWeighingModal({ isOpen, onClose, onWeighingAdded }: AddWeighi
   const [weight, setWeight] = useState("");
   const [date, setDate] = useState<Date>(new Date());
   const [isSaving, setIsSaving] = useState(false);
+  // UUID minted ONCE when the modal opens; reused on every retry so an offline
+  // replay dedupes against the same weighing row.
+  const [requestId, setRequestId] = useState<string>(() => mintId());
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSearching, setIsSearching] = useState(false);
@@ -61,6 +65,11 @@ export function AddWeighingModal({ isOpen, onClose, onWeighingAdded }: AddWeighi
     previous: number;
     next: number;
   } | null>(null);
+
+  // Mint a fresh request id each time the modal opens (capture time).
+  useEffect(() => {
+    if (isOpen) setRequestId(mintId());
+  }, [isOpen]);
 
   useEffect(() => {
     if (bovineSearch.length < 2) {
@@ -71,9 +80,25 @@ export function AddWeighingModal({ isOpen, onClose, onWeighingAdded }: AddWeighi
     setIsSearching(true);
     const timer = setTimeout(async () => {
       try {
+        // Offline branch: filter the local herd mirror instead of fetching.
+        if (typeof navigator !== "undefined" && !navigator.onLine) {
+          const rows = await searchMirror(bovineSearch, 5);
+          setFoundBovines(rows.map((r) => ({ ...r } as unknown as Bovine)));
+          return;
+        }
         const response = await fetch(`/api/bovinos?search=${bovineSearch}&limit=5`);
         const data = await response.json();
-        setFoundBovines(data.data || []);
+        const list: Bovine[] = data.data || [];
+        setFoundBovines(list);
+        // Project results into the offline mirror for later offline search.
+        void putMirrorMany(
+          list.map((b) => ({
+            earTag: b.earTag,
+            name: b.name ?? null,
+            sex: b.sex ?? null,
+            status: b.status ?? null,
+          })),
+        );
       } finally {
         setIsSearching(false);
       }
@@ -134,20 +159,23 @@ export function AddWeighingModal({ isOpen, onClose, onWeighingAdded }: AddWeighi
     setIsSaving(true);
 
     try {
-      const response = await fetch('/api/bovinos/pesagens', {
+      const response = await queuedFetch('/api/bovinos/pesagens', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          id: requestId,
           bovineEarTag: selectedBovine.earTag,
           weightKG: parseInt(weight, 10),
           date: date,
         }),
-      });
+      }, 'pesagem');
 
       if (!response.ok) {
         const errorData = await response.json();
         throw new Error(errorData.error || 'Falha ao salvar a pesagem');
       }
+
+      const result = await response.json().catch(() => null);
 
       // Reset form
       setSelectedBovine(null);
@@ -155,7 +183,11 @@ export function AddWeighingModal({ isOpen, onClose, onWeighingAdded }: AddWeighi
       setWeight("");
       setDate(new Date());
 
-      toast.success("Pesagem adicionada com sucesso!");
+      if (result?.queued) {
+        toast.success("Sem conexão — a pesagem será sincronizada automaticamente.");
+      } else {
+        toast.success("Pesagem adicionada com sucesso!");
+      }
       onWeighingAdded();
       onClose();
     } catch (err: any) {

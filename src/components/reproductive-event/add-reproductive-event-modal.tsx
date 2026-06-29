@@ -14,6 +14,7 @@ import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Bovine } from "@/lib/models/bovine";
 import { createReproductiveEventSchema } from "@/lib/models/reproductive_event";
+import { queuedFetch, mintId, putMirrorMany, searchMirror } from "@/lib/offline/outbox";
 import { useRouter } from 'next/navigation';
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -36,15 +37,32 @@ export function AddReproductiveEventModal({ isOpen, onClose, onEventAdded }: Add
   const [isSearching, setIsSearching] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
+  // UUID minted ONCE when the modal opens; reused on every retry.
+  const [requestId, setRequestId] = useState<string>(() => mintId());
   const router = useRouter();
 
   const fetchBovines = useCallback(async (searchQuery: string) => {
     setIsSearching(true);
     try {
+      // Offline branch: filter the local herd mirror instead of fetching.
+      if (typeof navigator !== "undefined" && !navigator.onLine) {
+        const rows = await searchMirror(searchQuery, 5);
+        setFoundBovines(rows.map((r) => ({ ...r } as unknown as Bovine)));
+        return;
+      }
       const url = searchQuery ? `/api/bovinos?search=${searchQuery}&limit=5` : `/api/bovinos?limit=5`;
       const response = await fetch(url);
       const data = await response.json();
-      setFoundBovines(data.data || []);
+      const list: Bovine[] = data.data || [];
+      setFoundBovines(list);
+      void putMirrorMany(
+        list.map((b) => ({
+          earTag: b.earTag,
+          name: b.name ?? null,
+          sex: b.sex ?? null,
+          status: b.status ?? null,
+        })),
+      );
     } finally { setIsSearching(false); }
   }, []);
 
@@ -59,6 +77,11 @@ export function AddReproductiveEventModal({ isOpen, onClose, onEventAdded }: Add
     const t = setTimeout(() => fetchBovines(bovineSearch), 300);
     return () => clearTimeout(t);
   }, [bovineSearch, fetchBovines]);
+
+  // Mint a fresh request id each time the modal opens (capture time).
+  useEffect(() => {
+    if (isOpen) setRequestId(mintId());
+  }, [isOpen]);
 
   function resetForm() {
     setSelectedBovine(null);
@@ -80,19 +103,21 @@ export function AddReproductiveEventModal({ isOpen, onClose, onEventAdded }: Add
     if (!selectedBovine || !eventType) { toast.error('Brinco e Tipo do evento são obrigatórios'); return; }
     setIsSaving(true);
     try {
-      const body = { bovineEarTag: selectedBovine.earTag, date, eventType, result: result || undefined, observation: observation || undefined, bullEarTag: bullEarTag || undefined };
+      const body = { id: requestId, bovineEarTag: selectedBovine.earTag, date, eventType, result: result || undefined, observation: observation || undefined, bullEarTag: bullEarTag || undefined };
       const validation = createReproductiveEventSchema.safeParse(body);
       if (!validation.success) {
         toast.error('Dados do formulário inválidos');
         setIsSaving(false);
         return;
       }
-      const response = await fetch('/api/bovinos/reproductive-event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+      const response = await queuedFetch('/api/bovinos/reproductive-event', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) }, 'reproducao');
       const resp = await response.json();
       if (!response.ok) throw new Error(resp.error || 'Falha ao criar evento');
-      toast.success('Evento reprodutivo registrado');
+      toast.success(resp?.queued ? 'Sem conexão — o evento será sincronizado automaticamente.' : 'Evento reprodutivo registrado');
       onEventAdded?.();
-      try { window.dispatchEvent(new CustomEvent('reproduction:created', { detail: { event: resp } })); } catch(e) {}
+      if (!resp?.queued) {
+        try { window.dispatchEvent(new CustomEvent('reproduction:created', { detail: { event: resp } })); } catch(e) {}
+      }
       router.refresh();
       handleClose();
     } catch (err: any) { toast.error(err.message || 'Erro'); }
