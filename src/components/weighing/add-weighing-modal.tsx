@@ -9,6 +9,16 @@ import {
   DialogFooter,
   DialogDescription,
 } from "@/components/ui/dialog";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import {
@@ -47,6 +57,10 @@ export function AddWeighingModal({ isOpen, onClose, onWeighingAdded }: AddWeighi
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [isSearching, setIsSearching] = useState(false);
+  const [variationPrompt, setVariationPrompt] = useState<{
+    previous: number;
+    next: number;
+  } | null>(null);
 
   useEffect(() => {
     if (bovineSearch.length < 2) {
@@ -100,17 +114,21 @@ export function AddWeighingModal({ isOpen, onClose, onWeighingAdded }: AddWeighi
       return;
     }
 
-    // Sanity check against the animal's most recent weighing (non-blocking).
+    // Sanity check against the animal's most recent weighing.
+    // window.confirm is blocked in iOS standalone PWA mode, so we surface the
+    // confirmation via an AlertDialog and resume the save on confirm.
     const newWeight = parseInt(weight, 10);
     const variation = checkWeightVariation(newWeight, lastWeight);
-    if (
-      variation &&
-      !window.confirm(
-        `Variação de peso incomum (${variation.previous}kg → ${variation.next}kg). Confirmar?`,
-      )
-    ) {
+    if (variation) {
+      setVariationPrompt({ previous: variation.previous, next: variation.next });
       return;
     }
+
+    await saveWeighing();
+  };
+
+  const saveWeighing = async () => {
+    if (!selectedBovine || !weight || !date) return;
 
     setError(null);
     setIsSaving(true);
@@ -222,6 +240,8 @@ export function AddWeighingModal({ isOpen, onClose, onWeighingAdded }: AddWeighi
               <Input
                 id="weight"
                 type="number"
+                inputMode="numeric"
+                enterKeyHint="done"
                 value={weight}
                 onChange={(e) => setWeight(e.target.value)}
                 className="col-span-3"
@@ -268,6 +288,36 @@ export function AddWeighingModal({ isOpen, onClose, onWeighingAdded }: AddWeighi
           </DialogFooter>
         </form>
       </DialogContent>
+
+      <AlertDialog
+        open={variationPrompt !== null}
+        onOpenChange={(open) => {
+          if (!open) setVariationPrompt(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Variação de peso incomum</AlertDialogTitle>
+            <AlertDialogDescription>
+              {variationPrompt
+                ? `A variação registrada (${variationPrompt.previous}kg → ${variationPrompt.next}kg) está fora do esperado. Deseja confirmar mesmo assim?`
+                : ""}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel disabled={isSaving}>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              disabled={isSaving}
+              onClick={() => {
+                setVariationPrompt(null);
+                void saveWeighing();
+              }}
+            >
+              Confirmar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Dialog>
   );
 }

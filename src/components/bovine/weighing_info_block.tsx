@@ -109,6 +109,10 @@ export default function WeighingHistoryBlock({
   const [error, setError] = useState('');
   const [dialogOpen, setDialogOpen] = useState(false);
   const [showAll, setShowAll] = useState(false);
+  const [variationPrompt, setVariationPrompt] = useState<{
+    previous: number;
+    next: number;
+  } | null>(null);
 
   useEffect(() => {
     if (initialWeighingData) {
@@ -137,20 +141,24 @@ export default function WeighingHistoryBlock({
     }
 
     // Sanity check against the most recent weighing (weighings are sorted asc).
+    // window.confirm is blocked in iOS standalone PWA mode, so we surface the
+    // confirmation via an AlertDialog and resume the save on confirm.
     const newWeight = Number(newWeighingData.weightKG);
     const lastWeight =
       weighings.length > 0
         ? Number(weighings[weighings.length - 1].weightKG)
         : null;
     const variation = checkWeightVariation(newWeight, lastWeight);
-    if (
-      variation &&
-      !window.confirm(
-        `Variação de peso incomum (${variation.previous}kg → ${variation.next}kg). Confirmar?`,
-      )
-    ) {
+    if (variation) {
+      setVariationPrompt({ previous: variation.previous, next: variation.next });
       return;
     }
+
+    await persistWeighing();
+  };
+
+  const persistWeighing = async () => {
+    if (!newWeighingData.date || !newWeighingData.weightKG) return;
 
     const dataToSaveForApi = {
       date: newWeighingData.date,
@@ -323,6 +331,8 @@ export default function WeighingHistoryBlock({
                 <Input
                   id="weightKG"
                   type="number"
+                  inputMode="decimal"
+                  enterKeyHint="done"
                   placeholder="Ex: 120"
                   value={newWeighingData.weightKG}
                   onChange={(e) =>
@@ -521,6 +531,35 @@ export default function WeighingHistoryBlock({
           </div>
         )}
       </CardContent>
+
+      <AlertDialog
+        open={variationPrompt !== null}
+        onOpenChange={(open) => {
+          if (!open) setVariationPrompt(null);
+        }}
+      >
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>Variação de peso incomum</AlertDialogTitle>
+            <AlertDialogDescription>
+              {variationPrompt
+                ? `A variação registrada (${variationPrompt.previous}kg → ${variationPrompt.next}kg) está fora do esperado. Deseja confirmar mesmo assim?`
+                : ''}
+            </AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <AlertDialogCancel>Cancelar</AlertDialogCancel>
+            <AlertDialogAction
+              onClick={() => {
+                setVariationPrompt(null);
+                void persistWeighing();
+              }}
+            >
+              Confirmar
+            </AlertDialogAction>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
     </Card>
   );
 }
