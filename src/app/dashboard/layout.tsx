@@ -8,7 +8,7 @@ import { OfflineIndicator } from "@/components/offline-indicator"
 import { OfflineSync } from "@/components/offline-sync"
 
 
-export type DashboardPages = 'pesagens' | 'default' | 'cadastrar' | 'rebanho' | 'relatorios' | 'saidas' | 'reproducao' | 'sessao' | 'financeiro';
+export type DashboardPages = 'pesagens' | 'default' | 'cadastrar' | 'rebanho' | 'relatorios' | 'saidas' | 'reproducao' | 'sessao' | 'financeiro' | 'piquetes';
 
 type LayoutTypes = {
   children: React.ReactNode,
@@ -20,9 +20,10 @@ type LayoutTypes = {
   reproducao: React.ReactNode,
   sessao: React.ReactNode,
   financeiro: React.ReactNode,
+  piquetes: React.ReactNode,
 }
 
-export default function Layout({ children, pesagens, rebanho, relatorios, cadastrar, saidas, reproducao, sessao, financeiro }: LayoutTypes) {
+export default function Layout({ children, pesagens, rebanho, relatorios, cadastrar, saidas, reproducao, sessao, financeiro, piquetes }: LayoutTypes) {
 
   const searchParams = useSearchParams()
 
@@ -38,6 +39,7 @@ export default function Layout({ children, pesagens, rebanho, relatorios, cadast
     'reproducao' : reproducao,
     'sessao': sessao,
     'financeiro': financeiro,
+    'piquetes': piquetes,
   }
 
   return (

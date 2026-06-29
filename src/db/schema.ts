@@ -1,4 +1,4 @@
-import { pgTable, text, timestamp, boolean, pgEnum, date, numeric, integer, primaryKey, foreignKey, index } from "drizzle-orm/pg-core";
+import { pgTable, text, timestamp, boolean, pgEnum, date, numeric, integer, primaryKey, foreignKey, index, uniqueIndex } from "drizzle-orm/pg-core";
 
 
 export const bovineSexEnum = pgEnum('bovine_sex', ['macho', 'fêmea']);
@@ -10,6 +10,7 @@ export const reproductiveResultEnum = pgEnum('reproductive_result', ['positiva',
 export const healthEventTypeEnum = pgEnum('health_event_type', ['vacinação', 'vermifugação', 'tratamento', 'exame', 'consulta veterinária', 'outro']);
 export const protocolAudienceEnum = pgEnum('protocol_audience', ['todos', 'machos', 'fêmeas', 'bezerros', 'novilhas']);
 export const protocolScheduleEnum = pgEnum('protocol_schedule', ['intervalo', 'calendario']);
+export const movementReasonEnum = pgEnum('movement_reason', ['rotacao', 'manejo', 'sanitario', 'reproducao', 'entrada', 'outro']);
 
 export const userRoleEnum = pgEnum('user_role', ['USER', 'ADMIN']);
 
@@ -109,6 +110,12 @@ export const bovine = pgTable("bovine", {
     .notNull()
     .references(() => user.id, { onDelete: "cascade" }),
 
+  //-----------Paddock / pasture (piquete) — Phase 1------------
+  // Current paddock the animal is in. NULL = "Sem piquete". The FK is declared
+  // in the table callback below (not inline) to break the bovine<->paddock
+  // declaration cycle: paddock is declared AFTER bovine and referenced lazily.
+  currentPaddockId: text("current_paddock_id"),
+
   // Timestamps for record-keeping
   createdAt: timestamp("created_at").defaultNow().notNull(),
   updatedAt: timestamp("updated_at")
@@ -121,6 +128,13 @@ export const bovine = pgTable("bovine", {
       primaryKey({ columns: [bovine.earTag, bovine.userId] }),
       index("bovine_user_status_idx").on(bovine.userId, bovine.status),
       index("bovine_user_sex_idx").on(bovine.userId, bovine.sex),
+      index("bovine_user_paddock_idx").on(bovine.userId, bovine.currentPaddockId),
+      // Lazy thunk: paddock is declared AFTER this table. onDelete SET NULL so
+      // deleting a paddock leaves its animals "Sem piquete" rather than orphaned.
+      foreignKey({
+        columns: [bovine.currentPaddockId],
+        foreignColumns: [paddock.id],
+      }).onDelete("set null"),
     ];
   }
 );
@@ -287,5 +301,57 @@ export const sanitaryProtocol = pgTable("sanitary_protocol", {
   return [
     index("sanitary_protocol_user_active_idx").on(table.userId, table.active),
     index("sanitary_protocol_user_event_idx").on(table.userId, table.eventType),
+  ];
+});
+
+// ── Paddock / pasture (piquete) — Phase 1 ───────────────────────────────────
+// Declared AFTER bovine so the bovine.currentPaddockId FK callback (which uses a
+// lazy () => paddock thunk) resolves without a declaration cycle.
+export const paddock = pgTable("paddock", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  name: text("name").notNull(),
+  areaHectares: numeric("area_hectares", { precision: 10, scale: 2 }),
+  forageType: text("forage_type"),
+  notes: text("notes"),
+  active: boolean("active").default(true).notNull(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+  updatedAt: timestamp("updated_at")
+    .defaultNow()
+    .$onUpdate(() => new Date())
+    .notNull(),
+}, (table) => {
+  return [
+    // Paddock name unique per rancher -> POST returns 409 on a duplicate name.
+    uniqueIndex("paddock_user_name_unique_idx").on(table.userId, table.name),
+    index("paddock_user_active_idx").on(table.userId, table.active),
+  ];
+});
+
+// Movement log — captures every animal move so v2 reports (residency-days,
+// rotation cadence, per-animal movement timeline) are pure read-side.
+// A NULL toPaddockId means the animal EXITED to "Sem piquete" (or was disposed).
+export const bovinePaddockMovement = pgTable("bovine_paddock_movement", {
+  id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
+  date: timestamp("date").defaultNow().notNull(),
+  reason: movementReasonEnum("reason").default('rotacao').notNull(),
+  observation: text("observation"),
+  // FK to paddock.id; SET NULL on delete so the log survives paddock removal.
+  fromPaddockId: text("from_paddock_id").references(() => paddock.id, { onDelete: "set null" }),
+  toPaddockId: text("to_paddock_id").references(() => paddock.id, { onDelete: "set null" }),
+  bovineEarTag: text("bovine_ear_tag").notNull(),
+  bovineUserId: text("bovine_user_id").notNull(),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+}, (table) => {
+  return [
+    // Composite FK to bovine (copied verbatim from weighing/disposal pattern).
+    foreignKey({
+      columns: [table.bovineEarTag, table.bovineUserId],
+      foreignColumns: [bovine.earTag, bovine.userId]
+    }).onDelete("cascade"),
+    index("bovine_paddock_movement_user_eartag_idx").on(table.bovineUserId, table.bovineEarTag),
+    index("bovine_paddock_movement_topaddock_date_idx").on(table.toPaddockId, table.date),
   ];
 });

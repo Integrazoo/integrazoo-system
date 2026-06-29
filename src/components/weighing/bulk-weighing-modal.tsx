@@ -1,5 +1,5 @@
 'use client'
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import {
   Dialog,
   DialogContent,
@@ -34,6 +34,7 @@ import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
+import { PaddockSelect } from "@/components/paddock/paddock-select";
 
 type RowStatus = "idle" | "loading" | "success" | "error";
 
@@ -49,25 +50,66 @@ interface BulkWeighingModalProps {
   isOpen: boolean;
   onClose: () => void;
   onBulkAdded: () => void;
+  // Optional pre-filled ear tags — e.g. "Pesar todos" from a paddock pipes the
+  // paddock's animals in so the rancher only types weights.
+  initialEarTags?: string[];
 }
 
-const createEmptyRow = (): BulkRow => ({
+const createEmptyRow = (earTag = ""): BulkRow => ({
   id: crypto.randomUUID(),
-  earTag: "",
+  earTag,
   weightKG: "",
   status: "idle",
 });
 
 const DEFAULT_ROW_COUNT = 5;
 
-export function BulkWeighingModal({ isOpen, onClose, onBulkAdded }: BulkWeighingModalProps) {
+const buildInitialRows = (initialEarTags?: string[]): BulkRow[] => {
+  if (initialEarTags && initialEarTags.length > 0) {
+    return initialEarTags.map((t) => createEmptyRow(t));
+  }
+  return Array.from({ length: DEFAULT_ROW_COUNT }, () => createEmptyRow());
+};
+
+export function BulkWeighingModal({ isOpen, onClose, onBulkAdded, initialEarTags }: BulkWeighingModalProps) {
   const [date, setDate] = useState<Date>(new Date());
-  const [rows, setRows] = useState<BulkRow[]>(() =>
-    Array.from({ length: DEFAULT_ROW_COUNT }, createEmptyRow)
-  );
+  const [rows, setRows] = useState<BulkRow[]>(() => buildInitialRows(initialEarTags));
+
+  // Re-seed rows whenever the modal opens with a (new) set of pre-filled tags.
+  useEffect(() => {
+    if (isOpen) {
+      setRows(buildInitialRows(initialEarTags));
+      setSubmitted(false);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, initialEarTags]);
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
+  const [paddockFilter, setPaddockFilter] = useState<string | null>(null);
+  const [isLoadingPaddock, setIsLoadingPaddock] = useState(false);
+
+  // Pick a paddock to pre-fill its animals' ear tags (scoped weigh-everyone).
+  const loadPaddockAnimals = async (paddockId: string | null) => {
+    setPaddockFilter(paddockId);
+    if (!paddockId) return;
+    setIsLoadingPaddock(true);
+    try {
+      const res = await fetch(`/api/bovinos?paddockId=${paddockId}&status=ativo&limit=100`);
+      if (!res.ok) throw new Error();
+      const json = await res.json();
+      const tags: string[] = (json.data ?? []).map((b: { earTag: string }) => b.earTag);
+      if (tags.length === 0) {
+        toast.info("Nenhum animal ativo neste piquete.");
+      }
+      setRows(buildInitialRows(tags));
+      setSubmitted(false);
+    } catch {
+      toast.error("Não foi possível carregar os animais do piquete.");
+    } finally {
+      setIsLoadingPaddock(false);
+    }
+  };
 
   const addRow = () => setRows((prev) => [...prev, createEmptyRow()]);
 
@@ -155,7 +197,8 @@ export function BulkWeighingModal({ isOpen, onClose, onBulkAdded }: BulkWeighing
 
   const handleClose = () => {
     if (isSubmitting) return;
-    setRows(Array.from({ length: DEFAULT_ROW_COUNT }, createEmptyRow));
+    setRows(Array.from({ length: DEFAULT_ROW_COUNT }, () => createEmptyRow()));
+    setPaddockFilter(null);
     setDate(new Date());
     setSubmitted(false);
     onClose();
@@ -210,6 +253,22 @@ export function BulkWeighingModal({ isOpen, onClose, onBulkAdded }: BulkWeighing
                 {validRows.length} registro{validRows.length !== 1 ? "s" : ""} enviado{validRows.length !== 1 ? "s" : ""}
               </span>
             )}
+          </div>
+
+          {/* Optional: preencher pelos animais de um piquete */}
+          <div className="flex items-center gap-3 px-1">
+            <Label className="shrink-0 text-sm font-medium">Piquete</Label>
+            <div className="w-[220px]">
+              <PaddockSelect
+                value={paddockFilter}
+                onChange={loadPaddockAnimals}
+                includeNone
+                placeholder="Pesar animais de um piquete"
+                className="w-full"
+                disabled={isSubmitting || isLoadingPaddock}
+              />
+            </div>
+            {isLoadingPaddock && <Loader2 className="h-4 w-4 animate-spin text-muted-foreground" />}
           </div>
 
           {/* Scrollable table */}

@@ -1,7 +1,7 @@
 
 import { NextResponse, NextRequest } from 'next/server';
 import { db } from '@/db/index';
-import { bovine, bovineStatusEnum, bovineSexEnum, weighing } from '@/db/schema';
+import { bovine, bovineStatusEnum, bovineSexEnum, weighing, paddock, bovinePaddockMovement } from '@/db/schema';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
 import { eq, count, and, or, ilike, desc } from 'drizzle-orm';
@@ -67,6 +67,7 @@ export async function GET(request: NextRequest) {
     const status = searchParams.get('status');
     const sex = searchParams.get('sex');
     const classification = searchParams.get('classification')?.toLowerCase();
+    const paddockId = searchParams.get('paddockId');
 
     const minWeightParam = searchParams.get('minWeight');
     const maxWeightParam = searchParams.get('maxWeight');
@@ -132,6 +133,12 @@ export async function GET(request: NextRequest) {
 
     if (sex) {
       conditions.push(eq(bovine.sex, sex as BovineSex));
+    }
+
+    // Scope the herd list (and the bulk-weighing modal that consumes it) to a
+    // single paddock — this powers "weigh everyone in paddock X".
+    if (paddockId) {
+      conditions.push(eq(bovine.currentPaddockId, paddockId));
     }
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;

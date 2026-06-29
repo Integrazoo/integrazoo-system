@@ -77,6 +77,9 @@ export const bovineZodSchema = z.object({
     motherEarTag: z.string().optional(),
     motherName: z.string().optional(),
     motherBreed: z.string().optional(),
+
+    // Paddock / pasture (piquete). NULL = "Sem piquete".
+    currentPaddockId: z.string().optional().nullable(),
 });
 
 // Schema for form validation (accepts Date for dateOfBirth)
@@ -119,6 +122,9 @@ export const bovineFormSchema = z.object({
     motherEarTag: z.string().optional(),
     motherName: z.string().optional(),
     motherBreed: z.string().optional(),
+
+    // Paddock / pasture (piquete). NULL = "Sem piquete".
+    currentPaddockId: z.string().optional().nullable(),
 });
 
 export type Bovine = z.infer<typeof bovineZodSchema>;

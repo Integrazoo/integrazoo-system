@@ -1,6 +1,6 @@
 import { NextResponse, NextRequest } from 'next/server';
 import { db } from '@/db';
-import { disposal, bovine } from '@/db/schema';
+import { disposal, bovine, bovinePaddockMovement } from '@/db/schema';
 import { eq, and, desc, count, gte, lte } from 'drizzle-orm';
 import { headers } from 'next/headers';
 import { auth } from '@/lib/auth';
@@ -121,9 +121,10 @@ export async function POST(request: Request) {
 
         const { bovineEarTag } = parsed.data;
 
-        // verify bovine exists and belongs to user
+        // verify bovine exists and belongs to user (capture current paddock so
+        // the disposal can record an exit movement out of it)
         const existingBovine = await db
-            .select({ earTag: bovine.earTag })
+            .select({ earTag: bovine.earTag, currentPaddockId: bovine.currentPaddockId })
             .from(bovine)
             .where(and(eq(bovine.earTag, bovineEarTag), eq(bovine.userId, session.user.id)))
             .limit(1);
@@ -131,6 +132,8 @@ export async function POST(request: Request) {
         if (existingBovine.length === 0) {
             return NextResponse.json({ error: 'Bovino não encontrado ou não pertence a este usuário' }, { status: 404 });
         }
+
+        const previousPaddockId = existingBovine[0].currentPaddockId;
 
         const toInsertIntoDisposal = {
             date: parsed.data.date,
@@ -156,11 +159,19 @@ export async function POST(request: Request) {
 
         // The neon-http driver has no interactive transactions, but db.batch()
         // runs all statements atomically in a single round-trip — so the status
-        // update and the disposal insert never partially apply.
-        const [updatedBovine, inserted] = await db.batch([
+        // update, the disposal insert, the paddock clear, and the exit-movement
+        // log never partially apply.
+        //
+        // A disposed animal must stop inflating paddock head counts: set
+        // currentPaddockId = NULL and, when it was in a paddock, append an exit
+        // movement (toPaddockId NULL) to the movement log.
+        const statements: any[] = [
             db
                 .update(bovine)
-                .set({ status: reasonToStatusMap[parsed.data.reason] as z.infer<typeof bovineStatusEnum> })
+                .set({
+                    status: reasonToStatusMap[parsed.data.reason] as z.infer<typeof bovineStatusEnum>,
+                    currentPaddockId: null,
+                })
                 .where(and(
                     eq(bovine.earTag, parsed.data.bovineEarTag),
                     eq(bovine.userId, session.user.id)
@@ -170,7 +181,23 @@ export async function POST(request: Request) {
                 .insert(disposal)
                 .values(toInsertIntoDisposal)
                 .returning(),
-        ]);
+        ];
+
+        if (previousPaddockId) {
+            statements.push(
+                db.insert(bovinePaddockMovement).values({
+                    date: parsed.data.date ?? new Date(),
+                    reason: 'outro',
+                    observation: 'Saída do rebanho',
+                    fromPaddockId: previousPaddockId,
+                    toPaddockId: null,
+                    bovineEarTag: parsed.data.bovineEarTag,
+                    bovineUserId: session.user.id,
+                }),
+            );
+        }
+
+        const [updatedBovine, inserted] = await db.batch(statements as any);
 
         return NextResponse.json({ disposal: inserted[0], updatedBovine: updatedBovine[0] }, { status: 201 });
 
@@ -256,7 +283,9 @@ export async function PUT(request: Request) {
             if (status) {
                 bovineStatusUpdate = db
                     .update(bovine)
-                    .set({ status: status as z.infer<typeof bovineStatusEnum> })
+                    // Keep the disposed animal out of any paddock (idempotent —
+                    // the original POST already cleared it and logged the exit).
+                    .set({ status: status as z.infer<typeof bovineStatusEnum>, currentPaddockId: null })
                     .where(and(eq(bovine.earTag, updateData.bovineEarTag || existing[0].bovineEarTag), eq(bovine.userId, session.user.id)));
             }
         }

@@ -24,6 +24,7 @@ import Link from "next/link";
 import { PlusCircle } from "lucide-react";
 import { toast } from "sonner";
 import { DeleteBovineAlert } from "@/components/bovine/delete-bovine-alert";
+import { MoveAnimalsDialog } from "@/components/paddock/move-animals-dialog";
 import { Bovine } from "@/lib/models/bovine";
 import { Pagination } from "@/lib/models/pagination";
 
@@ -57,6 +58,7 @@ export default function Page() {
   const [currentPage, setCurrentPage] = useState(1);
   const [bovineToDelete, setBovineToDelete] = useState<string | null>(null);
   const [isDeleting, setIsDeleting] = useState(false);
+  const [bovineToMove, setBovineToMove] = useState<string | null>(null);
   const [searchTerm, setSearchTerm] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [sexFilter, setSexFilter] = useState("all");
@@ -109,7 +111,7 @@ export default function Page() {
     return () => window.removeEventListener("disposal:created", fetchData);
   }, [fetchData]);
 
-  const columns = useMemo(() => buildColumns(setBovineToDelete), []);
+  const columns = useMemo(() => buildColumns(setBovineToDelete, setBovineToMove), []);
 
   const table = useReactTable({
     data: bovines,
@@ -396,6 +398,16 @@ export default function Page() {
         onConfirm={handleDeleteConfirm}
         isDeleting={isDeleting}
         earTag={bovineToDelete}
+      />
+
+      <MoveAnimalsDialog
+        isOpen={!!bovineToMove}
+        onClose={() => setBovineToMove(null)}
+        earTags={bovineToMove ? [bovineToMove] : []}
+        onMoved={() => {
+          setBovineToMove(null);
+          fetchData();
+        }}
       />
     </div>
   );
