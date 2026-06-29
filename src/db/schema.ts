@@ -198,6 +198,17 @@ export const reproductiveEvent = pgTable("reproductive_event", {
   ];
 });
 
+// Idempotency ledger for batch / chute-day session submissions.
+// The PK is the client-supplied idempotencyKey (NOT auto-generated) so a
+// replayed batch POST short-circuits instead of re-inserting its rows.
+export const batchCommit = pgTable("batch_commit", {
+  id: text("id").primaryKey(),
+  userId: text("user_id")
+    .notNull()
+    .references(() => user.id, { onDelete: "cascade" }),
+  createdAt: timestamp("created_at").defaultNow().notNull(),
+});
+
 export const healthEvent = pgTable("health_event", {
   id: text("id").primaryKey().$defaultFn(() => crypto.randomUUID()),
   date: timestamp("date").defaultNow().notNull(),

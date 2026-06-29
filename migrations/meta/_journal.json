@@ -43,6 +43,13 @@
       "when": 1782693455756,
       "tag": "0005_loud_lady_deathstrike",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1782695854961,
+      "tag": "0006_skinny_overlord",
+      "breakpoints": true
     }
   ]
 }
