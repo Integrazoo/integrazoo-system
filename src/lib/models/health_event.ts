@@ -26,6 +26,7 @@ export const healthEventZodSchema = z.object({
 });
 
 export const createHealthEventSchema = z.object({
+  id: z.uuid().optional(),
   date: z.coerce.date().optional(),
   eventType: healthEventTypeEnum,
   productName: z.string().optional().nullable(),

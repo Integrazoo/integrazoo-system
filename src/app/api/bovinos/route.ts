@@ -257,31 +257,68 @@ export async function POST(request: Request) {
         }
         
         const validatedData = validationResult.data;
-        
-        const { dateOfBirth, ...restOfData } = validatedData;
-        
+
+        const { dateOfBirth, id: providedId, ...restOfData } = validatedData;
+
+        // Logical request id used to derive a deterministic birth-weighing id so a
+        // partial offline replay re-inserts the same child row idempotently.
+        const bovineId = providedId ?? crypto.randomUUID();
+
         const dataToInsert = {
             ...restOfData,
             userId: session.user.id,
             dateOfBirth: dateOfBirth ? dateOfBirth.toISOString().split('T')[0] : undefined,
         };
-        
-        
-        const newBovines = await db
-        .insert(bovine)
-        .values(dataToInsert) 
-        .returning();
-        
-        const newBovine = newBovines[0];
 
-        // Create weighing entry if birth weight and date are provided
+
+        // Idempotency: the composite PK is (earTag, userId). A replayed request is
+        // a no-op; the reselect below returns the persisted row.
+        await db
+            .insert(bovine)
+            .values(dataToInsert)
+            .onConflictDoNothing({ target: [bovine.earTag, bovine.userId] });
+
+        const persistedBovines = await db
+            .select()
+            .from(bovine)
+            .where(and(eq(bovine.earTag, dataToInsert.earTag), eq(bovine.userId, session.user.id)))
+            .limit(1);
+
+        if (persistedBovines.length === 0) {
+            return NextResponse.json({ error: 'Falha ao persistir o bovino' }, { status: 500 });
+        }
+
+        const newBovine = persistedBovines[0];
+
+        // DANGER: a replayed registration whose earTag now belongs to a DIFFERENT
+        // animal must NOT silently overwrite. With onConflictDoNothing the insert
+        // was a no-op and the reselect returned the pre-existing (other) animal.
+        // Detect the identity mismatch and return 409 so the client can park it.
+        const mismatchFields: Array<keyof typeof dataToInsert> = ['sex', 'breed', 'name'];
+        const conflictsWithExisting = mismatchFields.some((field) => {
+            const incoming = dataToInsert[field];
+            if (incoming === undefined || incoming === null) return false;
+            return newBovine[field as keyof typeof newBovine] !== incoming;
+        });
+
+        if (conflictsWithExisting) {
+            return NextResponse.json(
+                { error: 'Já existe um animal diferente com este brinco. O registro não foi sobrescrito.' },
+                { status: 409 }
+            );
+        }
+
+        // Create weighing entry if birth weight and date are provided. Uses a
+        // DETERMINISTIC id derived from the logical bovine id so a partial replay
+        // re-inserts the same birth weighing idempotently rather than duplicating.
         if (validatedData.weightInBirthKG && validatedData.dateOfBirth) {
             await db.insert(weighing).values({
+                id: `${bovineId}:birth`,
                 date: new Date(validatedData.dateOfBirth),
                 weightKG: validatedData.weightInBirthKG,
                 bovineEarTag: newBovine.earTag,
                 bovineUserId: session.user.id,
-            });
+            }).onConflictDoNothing({ target: weighing.id });
         }
 
         return NextResponse.json({newBovine}, {status: 200});

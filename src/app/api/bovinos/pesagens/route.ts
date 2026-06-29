@@ -113,7 +113,7 @@ export async function POST(request: Request) {
             );
         }
 
-        const { bovineEarTag, ...validatedWeighing } = validatedWeighingResult.data;
+        const { bovineEarTag, id: providedId, ...validatedWeighing } = validatedWeighingResult.data;
 
 
         const existingBovine = await db
@@ -126,19 +126,36 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'Bovino não encontrado ou não pertence a este usuário' }, { status: 404 });
         }
 
+        // Idempotency: reuse the client-settable PK so a replayed offline request
+        // is a safe no-op instead of inserting a duplicate.
+        const id = providedId ?? crypto.randomUUID();
+
         const dataToInsert = {
+            id,
             date: validatedWeighing.date,
             weightKG: validatedWeighing.weightKG,
             bovineEarTag: bovineEarTag,
             bovineUserId: session.user.id,
         };
 
-        const newWeighing = await db
+        await db
             .insert(weighing)
             .values(dataToInsert)
-            .returning();
+            .onConflictDoNothing({ target: weighing.id });
 
-        return NextResponse.json(newWeighing[0], { status: 201 });
+        // Re-SELECT by (id AND bovineUserId) so a lost-response retry still
+        // returns a clean, owner-scoped row.
+        const persisted = await db
+            .select()
+            .from(weighing)
+            .where(and(eq(weighing.id, id), eq(weighing.bovineUserId, session.user.id)))
+            .limit(1);
+
+        if (persisted.length === 0) {
+            return NextResponse.json({ error: 'Falha ao persistir pesagem' }, { status: 500 });
+        }
+
+        return NextResponse.json(persisted[0], { status: 201 });
 
     } catch (error) {
         console.error("Falha ao criar pesagem:", error);

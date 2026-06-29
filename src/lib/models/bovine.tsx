@@ -10,6 +10,7 @@ const breedingEnum = z.enum(['monta', 'inseminação artificial']);
 
 // Schema for API validation (expects string for dateOfBirth)
 export const bovineZodSchema = z.object({
+    id: z.uuid().optional(),
     earTag: z.string({ error: "O brinco é obrigatório." })
         .min(1, "O brinco é obrigatório."),
     name: z.string().optional(),
