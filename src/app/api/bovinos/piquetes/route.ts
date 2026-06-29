@@ -1,4 +1,4 @@
-import { NextResponse, NextRequest } from 'next/server';
+import { NextResponse } from 'next/server';
 import { db } from '@/db';
 import { paddock, bovine, weighing } from '@/db/schema';
 import { auth } from '@/lib/auth';

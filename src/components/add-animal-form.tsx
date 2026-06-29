@@ -25,6 +25,7 @@ import { SectionHead } from "@/components/ui/section-head";
 import { SummaryChip } from "@/components/ui/summary-chip";
 import { BovineForm } from "@/lib/models/bovine";
 import { BovineParentPicker, type ParentAnimal } from "@/components/ui/bovine-parent-picker";
+import { PaddockSelect } from "@/components/paddock/paddock-select";
 
 type FieldName = keyof BovineForm;
 
@@ -222,6 +223,19 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                                         <FormItem>
                                             <FormLabel className={FL}>Marca ou Sinal</FormLabel>
                                             <FormControl><Input placeholder="Ex: Marca da fazenda" {...field} /></FormControl>
+                                            <div className="min-h-[1.25rem]"><FormMessage /></div>
+                                        </FormItem>
+                                    )} />
+                                    <FormField control={form.control} name="currentPaddockId" render={({ field }) => (
+                                        <FormItem>
+                                            <FormLabel className={FL}>Piquete</FormLabel>
+                                            <PaddockSelect
+                                                value={field.value ?? null}
+                                                onChange={(id) => field.onChange(id)}
+                                                includeNone
+                                                placeholder="Sem piquete"
+                                                className="w-full"
+                                            />
                                             <div className="min-h-[1.25rem]"><FormMessage /></div>
                                         </FormItem>
                                     )} />

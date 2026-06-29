@@ -21,7 +21,7 @@ import {
 } from '@/components/ui/select';
 import { Loader2, ArrowRightLeft } from 'lucide-react';
 import { toast } from 'sonner';
-import { PaddockSelect, NO_PADDOCK } from './paddock-select';
+import { PaddockSelect } from './paddock-select';
 import { MOVEMENT_REASON_LABELS, type MovementReason } from '@/lib/models/movement';
 
 interface MoveAnimalsDialogProps {

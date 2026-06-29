@@ -29,6 +29,7 @@ export default function AdicionarAnimalPage() {
             mark: "",
             breeding: undefined,
             observation: "",
+            currentPaddockId: null,
 
             dateOfBirth: undefined,
             weightInBirthKG: undefined,
