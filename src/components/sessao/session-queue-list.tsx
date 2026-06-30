@@ -20,12 +20,14 @@ export function SessionQueueList({
 }) {
   if (queue.length === 0) {
     return (
-      <div className="flex flex-col items-center justify-center gap-3 py-12 text-muted-foreground">
-        <ClipboardList className="h-8 w-8 opacity-30" />
-        <div className="text-center space-y-1">
-          <p className="text-sm font-medium">Nenhuma entrada na fila</p>
-          <p className="text-xs max-w-[260px]">
-            Informe o brinco e o peso acima e toque em Adicionar.
+      <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-dashed border-border bg-card py-10 text-center">
+        <div className="grid size-11 place-items-center rounded-full bg-primary-light text-primary">
+          <ClipboardList className="size-5" aria-hidden />
+        </div>
+        <div className="space-y-1">
+          <p className="text-sm font-semibold text-ink">Nenhuma entrada na fila</p>
+          <p className="mx-auto max-w-[260px] text-xs text-muted-foreground">
+            Informe o brinco e o peso acima e toque em &quot;Adicionar à fila&quot;.
           </p>
         </div>
       </div>
@@ -33,7 +35,7 @@ export function SessionQueueList({
   }
 
   return (
-    <ul className="divide-y rounded-md border bg-card">
+    <ul className="divide-y divide-border rounded-lg border border-border bg-card">
       {/* Newest on top for one-handed review. */}
       {[...queue].reverse().map((row) => {
         const isDup = duplicateTags.has(row.bovineEarTag);
@@ -44,19 +46,19 @@ export function SessionQueueList({
           >
             <div className="min-w-0">
               <div className="flex items-center gap-2">
-                <span className="font-mono font-medium truncate">
+                <span className="text-base font-bold tabular-nums text-ink truncate">
                   {row.bovineEarTag}
                 </span>
                 {isDup && (
                   <Badge
                     variant="secondary"
-                    className="shrink-0 text-[10px] font-medium uppercase tracking-wide"
+                    className="shrink-0 text-[11px] font-semibold uppercase tracking-wide"
                   >
                     já na fila
                   </Badge>
                 )}
               </div>
-              <span className="text-sm text-muted-foreground tabular-nums">
+              <span className="text-sm font-medium text-muted-foreground tabular-nums">
                 {row.weightKG} kg
               </span>
             </div>
@@ -64,9 +66,9 @@ export function SessionQueueList({
               type="button"
               onClick={() => onRemove(row.clientRef)}
               aria-label={`Remover entrada do brinco ${row.bovineEarTag}`}
-              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive"
+              className="flex h-11 w-11 shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-destructive/10 hover:text-destructive focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
             >
-              <Trash2 className="h-4 w-4" />
+              <Trash2 className="h-5 w-5" />
             </button>
           </li>
         );

@@ -12,8 +12,8 @@ interface StatPillProps {
 
 const variants = {
   green: {
-    active: "bg-[#008754] text-white border-[#008754]",
-    inactive: "bg-[#d6f5e4] text-[#008754] border-[#b3e6ce] hover:bg-[#c4f0d8]",
+    active: "bg-primary text-primary-foreground border-primary",
+    inactive: "bg-primary-light text-primary border-primary/25 hover:bg-primary-light/70",
   },
   amber: {
     active: "bg-[#f1b42f] text-white border-[#f1b42f]",
@@ -28,8 +28,8 @@ const variants = {
     inactive: "bg-slate-100 text-slate-600 border-slate-200 hover:bg-slate-200",
   },
   default: {
-    active: "bg-[#1e3129] text-white border-[#1e3129]",
-    inactive: "bg-[#f3f7f6] text-[#1e3129] border-[#d4e4de] hover:bg-[#e8f2ee]",
+    active: "bg-ink text-white border-ink",
+    inactive: "bg-muted/50 text-ink border-border hover:bg-muted",
   },
 };
 

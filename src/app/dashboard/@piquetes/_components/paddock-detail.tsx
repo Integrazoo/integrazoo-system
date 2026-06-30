@@ -2,6 +2,7 @@
 
 import { useEffect, useState, useCallback } from 'react';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import {
   Table,
   TableBody,
@@ -18,10 +19,12 @@ import {
   Weight,
   Loader2,
   MapPin,
+  Beef,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { cn } from '@/lib/utils';
 import type { Bovine } from '@/lib/models/bovine';
+import { SexBadge } from '@/components/bovine/bovine_badges';
 import { PaddockFormDialog } from '@/components/paddock/paddock-form-dialog';
 import { MoveAnimalsDialog } from '@/components/paddock/move-animals-dialog';
 import { BulkWeighingModal } from '@/components/weighing/bulk-weighing-modal';
@@ -146,44 +149,50 @@ export function PaddockDetail({ paddockId, onBack, onChanged }: PaddockDetailPro
 
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-start justify-between gap-3">
-        <div className="flex items-center gap-3">
-          <Button variant="outline" size="icon" onClick={onBack} aria-label="Voltar">
-            <ArrowLeft className="h-4 w-4" />
-          </Button>
-          <div className="flex items-center gap-2">
-            <div className="flex h-10 w-10 items-center justify-center rounded-lg bg-[#e4f5ec]">
-              <MapPin className="h-5 w-5 text-[#008754]" />
+      <div>
+        <Button
+          variant="ghost"
+          size="sm"
+          onClick={onBack}
+          className="mb-3 -ml-2 h-9 gap-1.5 text-muted-foreground hover:text-foreground"
+        >
+          <ArrowLeft className="h-4 w-4" /> Voltar aos piquetes
+        </Button>
+        <div className="flex flex-wrap items-start justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <div className="flex h-11 w-11 shrink-0 items-center justify-center rounded-lg bg-primary-light">
+              <MapPin className="h-5 w-5 text-primary" />
             </div>
-            <div>
-              <h2 className="text-xl font-extrabold text-[#1e3129] leading-tight">{paddock.name}</h2>
-              <p className="text-sm text-muted-foreground">
+            <div className="min-w-0">
+              <h1 className="font-[family-name:var(--font-display)] text-2xl font-extrabold leading-tight tracking-tight text-ink truncate">
+                {paddock.name}
+              </h1>
+              <p className="mt-0.5 text-sm text-muted-foreground tabular-nums">
                 {paddock.areaHectares != null ? `${paddock.areaHectares.toLocaleString('pt-BR')} ha` : 'Área não informada'}
                 {paddock.forageType ? ` · ${paddock.forageType}` : ''} · {animals.length} cabeça
                 {animals.length !== 1 ? 's' : ''}
               </p>
             </div>
           </div>
-        </div>
-        <div className="flex flex-wrap items-center gap-2">
-          <Button variant="outline" size="sm" onClick={() => setEditOpen(true)}>
-            <Pencil className="mr-1.5 h-4 w-4" /> Editar
-          </Button>
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleDelete}
-            disabled={isDeleting || animals.length > 0}
-            title={animals.length > 0 ? 'Mova os animais antes de excluir' : undefined}
-            className="text-destructive hover:text-destructive"
-          >
-            <Trash2 className="mr-1.5 h-4 w-4" /> Excluir
-          </Button>
+          <div className="flex flex-wrap items-center gap-2">
+            <Button variant="outline" onClick={() => setEditOpen(true)}>
+              <Pencil className="mr-1.5 h-4 w-4" /> Editar
+            </Button>
+            <Button
+              variant="outline"
+              onClick={handleDelete}
+              disabled={isDeleting || animals.length > 0}
+              title={animals.length > 0 ? 'Mova os animais antes de excluir' : undefined}
+              className="text-destructive hover:text-destructive"
+            >
+              <Trash2 className="mr-1.5 h-4 w-4" /> Excluir
+            </Button>
+          </div>
         </div>
       </div>
 
       {paddock.notes && (
-        <p className="rounded-lg bg-[#fafcfb] border border-[#f0f5f2] px-4 py-3 text-sm text-muted-foreground">
+        <p className="rounded-lg bg-muted/40 border border-border px-4 py-3 text-sm text-muted-foreground">
           {paddock.notes}
         </p>
       )}
@@ -191,17 +200,14 @@ export function PaddockDetail({ paddockId, onBack, onChanged }: PaddockDetailPro
       {/* Bulk action bar */}
       <div className="flex flex-wrap items-center gap-2">
         <Button
-          size="sm"
           onClick={() => setMoveOpen(true)}
           disabled={selected.size === 0}
-          className="bg-[#008754] hover:bg-[#006e43]"
         >
           <ArrowRightLeft className="mr-1.5 h-4 w-4" />
           Mover {selected.size > 0 ? `(${selected.size})` : 'animais'}
         </Button>
         <Button
-          size="sm"
-          variant="secondary"
+          variant="outline"
           onClick={() => setWeighOpen(true)}
           disabled={animals.length === 0}
         >
@@ -211,71 +217,70 @@ export function PaddockDetail({ paddockId, onBack, onChanged }: PaddockDetailPro
       </div>
 
       {/* Animal list */}
-      <div className="bg-white border-[1.5px] border-border rounded-xl overflow-hidden">
-        <Table>
-          <TableHeader>
-            <TableRow className="bg-[#fafcfb]">
-              <TableHead className="w-10 pl-4">
-                <input
-                  type="checkbox"
-                  className="h-4 w-4 accent-[#008754]"
-                  checked={animals.length > 0 && selected.size === animals.length}
-                  onChange={toggleAll}
-                  aria-label="Selecionar todos"
-                  disabled={animals.length === 0}
-                />
-              </TableHead>
-              <TableHead className="text-[10px] uppercase tracking-wider font-bold text-[#6b857c]">Brinco</TableHead>
-              <TableHead className="text-[10px] uppercase tracking-wider font-bold text-[#6b857c]">Nome</TableHead>
-              <TableHead className="text-[10px] uppercase tracking-wider font-bold text-[#6b857c]">Sexo</TableHead>
-              <TableHead className="text-[10px] uppercase tracking-wider font-bold text-[#6b857c]">Raça</TableHead>
-            </TableRow>
-          </TableHeader>
-          <TableBody>
-            {animals.length > 0 ? (
-              animals.map((a) => (
+      {animals.length === 0 ? (
+        <EmptyState
+          icon={Beef}
+          title="Nenhum animal neste piquete"
+          description="Mova animais de outro piquete para cá pela tela do Rebanho ou pelo botão Mover."
+        />
+      ) : (
+        <div className="bg-card border border-border rounded-xl overflow-hidden">
+          <Table>
+            <TableHeader>
+              <TableRow className="bg-muted/40 hover:bg-muted/40">
+                <TableHead className="w-10 pl-4">
+                  <input
+                    type="checkbox"
+                    className="h-4 w-4 accent-primary"
+                    checked={selected.size === animals.length}
+                    onChange={toggleAll}
+                    aria-label="Selecionar todos"
+                  />
+                </TableHead>
+                <TableHead className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground">Brinco</TableHead>
+                <TableHead className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground">Nome</TableHead>
+                <TableHead className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground">Sexo</TableHead>
+                <TableHead className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground">Raça</TableHead>
+              </TableRow>
+            </TableHeader>
+            <TableBody>
+              {animals.map((a) => (
                 <TableRow
                   key={a.earTag}
                   className={cn(
-                    'border-b border-[#f3f8f5] last:border-b-0 cursor-pointer hover:bg-[#f7fdf9]',
-                    selected.has(a.earTag) && 'bg-[#f0faf4]',
+                    'border-b border-[#f3f8f5] last:border-b-0 cursor-pointer transition-colors hover:bg-[#f7fdf9]',
+                    selected.has(a.earTag) && 'bg-primary-light/40',
                   )}
                   onClick={() => toggle(a.earTag)}
                 >
                   <TableCell className="pl-4">
                     <input
                       type="checkbox"
-                      className="h-4 w-4 accent-[#008754]"
+                      className="h-4 w-4 accent-primary"
                       checked={selected.has(a.earTag)}
                       onChange={() => toggle(a.earTag)}
                       onClick={(e) => e.stopPropagation()}
-                      aria-label={`Selecionar ${a.earTag}`}
+                      aria-label={`Selecionar brinco ${a.earTag}`}
                     />
                   </TableCell>
                   <TableCell>
-                    <span className="font-mono font-semibold text-[#008754] text-[13.5px]">#{a.earTag}</span>
+                    <span className="font-semibold text-primary tabular-nums text-sm">{a.earTag}</span>
                   </TableCell>
                   <TableCell>
                     {a.name ? (
                       <span className="font-medium text-sm">{a.name}</span>
                     ) : (
-                      <span className="text-muted-foreground/40 italic text-sm">Sem nome</span>
+                      <span className="text-muted-foreground italic text-sm">Sem nome</span>
                     )}
                   </TableCell>
-                  <TableCell className="text-sm capitalize">{a.sex}</TableCell>
+                  <TableCell><SexBadge sex={a.sex} /></TableCell>
                   <TableCell className="text-sm">{a.breed || '—'}</TableCell>
                 </TableRow>
-              ))
-            ) : (
-              <TableRow>
-                <TableCell colSpan={5} className="h-32 text-center text-muted-foreground">
-                  Nenhum animal neste piquete.
-                </TableCell>
-              </TableRow>
-            )}
-          </TableBody>
-        </Table>
-      </div>
+              ))}
+            </TableBody>
+          </Table>
+        </div>
+      )}
 
       <PaddockFormDialog
         isOpen={editOpen}

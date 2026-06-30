@@ -52,7 +52,7 @@ export function buildColumns(
       accessorKey: "earTag",
       header: ({ column }) => <SortableHeader column={column} label="Brinco" />,
       cell: ({ getValue }) => (
-        <span className="font-mono font-semibold text-[#008754] tracking-wide tabular-nums text-[13.5px]">
+        <span className="font-mono font-semibold text-primary tracking-wide tabular-nums text-[13.5px]">
           #{getValue() as string}
         </span>
       ),
@@ -138,29 +138,29 @@ export function buildColumns(
             <Button
               variant="ghost"
               size="icon"
-              className="h-7 w-7 text-muted-foreground hover:text-[#008754] hover:bg-[#e4f5ec] border border-[#c5e6d4] bg-[#f7fcf9]"
+              className="h-7 w-7 text-primary hover:text-primary-dark hover:bg-primary-light border border-primary/25 bg-primary-light/40"
               onClick={(e) => {
                 e.stopPropagation();
                 onMove(row.original.earTag);
               }}
               aria-label={`Mover bovino ${row.original.earTag}`}
             >
-              <ArrowRightLeft className="h-3.5 w-3.5 text-[#008754]" />
+              <ArrowRightLeft className="h-3.5 w-3.5" />
             </Button>
           )}
           <Button
             variant="ghost"
             size="icon"
-            className="relative h-7 w-7 text-muted-foreground hover:text-destructive hover:bg-destructive/10 border border-[#ffc5c5] bg-[#fff5f5] before:absolute before:left-1/2 before:top-1/2 before:size-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']"
+            className="relative h-7 w-7 text-destructive hover:text-destructive hover:bg-destructive/10 border border-destructive/25 bg-destructive/5 before:absolute before:left-1/2 before:top-1/2 before:size-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']"
             onClick={(e) => {
               e.stopPropagation();
               onDelete(row.original.earTag);
             }}
             aria-label={`Excluir bovino ${row.original.earTag}`}
           >
-            <Trash2 className="h-3.5 w-3.5 text-[#d63c3c]" />
+            <Trash2 className="h-3.5 w-3.5" />
           </Button>
-          <ChevronRight className="h-4 w-4 text-[#008754] shrink-0" />
+          <ChevronRight className="h-4 w-4 text-primary shrink-0" />
         </div>
       ),
     },

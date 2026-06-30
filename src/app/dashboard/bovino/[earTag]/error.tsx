@@ -4,8 +4,8 @@ import { useEffect } from 'react';
 import Link from 'next/link';
 import { AlertCircle } from 'lucide-react';
 
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 
 export default function BovineDetailError({
   error,
@@ -20,26 +20,20 @@ export default function BovineDetailError({
 
   return (
     <div className="flex h-full w-full items-center justify-center p-6">
-      <Card className="max-w-md w-full">
-        <CardHeader>
-          <CardTitle className="flex items-center gap-2">
-            <AlertCircle className="h-5 w-5 text-destructive" />
-            Algo deu errado
-          </CardTitle>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <p className="text-sm text-muted-foreground">
-            Não foi possível carregar os dados deste animal. Tente novamente ou
-            volte para o rebanho.
-          </p>
-          <div className="flex flex-wrap gap-2">
+      <EmptyState
+        className="max-w-md w-full"
+        icon={AlertCircle}
+        title="Algo deu errado"
+        description="Não foi possível carregar os dados deste animal. Tente novamente ou volte para o rebanho."
+        action={
+          <div className="flex flex-wrap items-center justify-center gap-2">
             <Button onClick={() => reset()}>Tentar novamente</Button>
             <Button variant="outline" asChild>
               <Link href="/dashboard?pagina=rebanho">Voltar ao rebanho</Link>
             </Button>
           </div>
-        </CardContent>
-      </Card>
+        }
+      />
     </div>
   );
 }

@@ -34,7 +34,7 @@ function UserAvatar({
   return (
     <Avatar className={className}>
       {image && <AvatarImage src={image} alt={name ?? "User"} />}
-      <AvatarFallback className="rounded-lg bg-[#008754] text-white font-bold text-xs">
+      <AvatarFallback className="rounded-lg bg-primary text-xs font-bold text-primary-foreground">
         {name ? (
           name.substring(0, 2).toUpperCase()
         ) : (
@@ -72,7 +72,7 @@ export function NavUser({}) {
           <DropdownMenuTrigger asChild>
             <SidebarMenuButton
               size="lg"
-              className="rounded-lg hover:bg-[#e4f5ec] data-[state=open]:bg-[#DFF6EA] data-[state=open]:text-[#008754]"
+              className="rounded-lg hover:bg-primary-light/60 data-[state=open]:bg-primary-light data-[state=open]:text-primary"
             >
               <UserAvatar
                 name={user?.name}
@@ -80,18 +80,18 @@ export function NavUser({}) {
                 className="h-8 w-8 rounded-lg"
               />
               <div className="grid flex-1 text-left text-sm leading-tight">
-                <span className="truncate font-semibold text-[#1e3129]">
+                <span className="truncate font-semibold text-ink">
                   {user?.name}
                 </span>
-                <span className="truncate text-xs text-[#7a9085]">
+                <span className="truncate text-xs text-muted-foreground">
                   {user?.email}
                 </span>
               </div>
-              <ChevronsUpDown className="ml-auto size-4 text-[#7a9085]" />
+              <ChevronsUpDown className="ml-auto size-4 text-muted-foreground" />
             </SidebarMenuButton>
           </DropdownMenuTrigger>
           <DropdownMenuContent
-            className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg border-[#d4eddf]"
+            className="w-(--radix-dropdown-menu-trigger-width) min-w-56 rounded-lg border-primary-light"
             side={isMobile ? "bottom" : "right"}
             align="end"
             sideOffset={4}

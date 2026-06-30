@@ -19,6 +19,8 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SectionHead } from '@/components/ui/section-head';
+import { PageHeader } from '@/components/ui/page-header';
+import { EmptyState } from '@/components/ui/empty-state';
 import {
   Select,
   SelectContent,
@@ -203,20 +205,12 @@ export default function RelatoriosPage() {
 
   if (!report) {
     return (
-      <div className="flex items-center justify-center h-full p-6">
-        <Card className="max-w-md">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <AlertCircle className="h-5 w-5 text-yellow-500" />
-              Sem dados disponíveis
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              Não foi possível carregar os relatórios do rebanho.
-            </p>
-          </CardContent>
-        </Card>
+      <div className="p-6 md:p-10 max-w-screen-2xl">
+        <EmptyState
+          icon={AlertCircle}
+          title="Não foi possível carregar os relatórios"
+          description="O resumo do rebanho não pôde ser carregado agora. Verifique sua conexão e atualize a página."
+        />
       </div>
     );
   }
@@ -230,47 +224,44 @@ export default function RelatoriosPage() {
     <div className="p-6 md:p-10 max-w-screen-2xl">
 
       {/* ── Header ─────────────────────────────────────────────── */}
-      <div className="flex items-start justify-between flex-wrap gap-3 mb-6">
-        <div>
-          <h1 className="text-[26px] font-extrabold tracking-tight leading-none text-[#1e3129]">
-            Relatórios
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1.5">
-            Resumo do rebanho e exportação de relatórios em PDF
-          </p>
-        </div>
-        <Button onClick={handleExportHerd} disabled={exporting !== null} className="gap-2 shrink-0">
-          {exporting === 'herd' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
-          {exporting === 'herd' ? 'Gerando PDF…' : 'Exportar PDF'}
-        </Button>
-      </div>
+      <PageHeader
+        className="mb-6"
+        title="Relatórios"
+        description="Resumo do rebanho e exportação de relatórios em PDF"
+        actions={
+          <Button onClick={handleExportHerd} disabled={exporting !== null} className="gap-2">
+            {exporting === 'herd' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
+            {exporting === 'herd' ? 'Gerando PDF…' : 'Exportar PDF'}
+          </Button>
+        }
+      />
 
       {/* ── Overview strip ─────────────────────────────────────── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-border rounded-xl overflow-hidden border mb-10">
         <div className="bg-card p-5 flex flex-col gap-2.5">
           <span className="text-[13px] font-medium text-muted-foreground">Total de Animais</span>
-          <div className="text-[28px] leading-none font-extrabold tabular-nums text-[#1e3129]">
+          <div className="text-[28px] leading-none font-extrabold tabular-nums text-ink">
             {overview.total}
           </div>
           <p className="text-xs text-muted-foreground mt-auto">{overview.active} ativos</p>
         </div>
         <div className="bg-card p-5 flex flex-col gap-2.5">
           <span className="text-[13px] font-medium text-muted-foreground">Peso Médio (rebanho ativo)</span>
-          <div className="text-[28px] leading-none font-extrabold tabular-nums text-[#1e3129]">
+          <div className="text-[28px] leading-none font-extrabold tabular-nums text-ink">
             {overview.averageWeight != null ? `${overview.averageWeight} kg` : 'N/A'}
           </div>
           <p className="text-xs text-muted-foreground mt-auto">por peso atual registrado</p>
         </div>
         <div className="bg-card p-5 flex flex-col gap-2.5">
           <span className="text-[13px] font-medium text-muted-foreground">Peso Médio · Fêmea</span>
-          <div className="text-[28px] leading-none font-extrabold tabular-nums text-[#1e3129]">
+          <div className="text-[28px] leading-none font-extrabold tabular-nums text-ink">
             {overview.averageWeightFemale != null ? `${overview.averageWeightFemale} kg` : 'N/A'}
           </div>
           <p className="text-xs text-muted-foreground mt-auto">animais ativos</p>
         </div>
         <div className="bg-card p-5 flex flex-col gap-2.5">
           <span className="text-[13px] font-medium text-muted-foreground">Peso Médio · Macho</span>
-          <div className="text-[28px] leading-none font-extrabold tabular-nums text-[#1e3129]">
+          <div className="text-[28px] leading-none font-extrabold tabular-nums text-ink">
             {overview.averageWeightMale != null ? `${overview.averageWeightMale} kg` : 'N/A'}
           </div>
           <p className="text-xs text-muted-foreground mt-auto">animais ativos</p>
@@ -285,7 +276,7 @@ export default function RelatoriosPage() {
           <div className="grid gap-4 md:grid-cols-2">
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-semibold text-[#1e3129]">Por status</CardTitle>
+                <CardTitle className="text-sm font-semibold text-ink">Por status</CardTitle>
               </CardHeader>
               <CardContent>
                 <HerdStatusDonut data={distribution.byStatus} />
@@ -293,7 +284,7 @@ export default function RelatoriosPage() {
             </Card>
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-semibold text-[#1e3129]">Por faixa etária (ativos)</CardTitle>
+                <CardTitle className="text-sm font-semibold text-ink">Por faixa etária (ativos)</CardTitle>
               </CardHeader>
               <CardContent>
                 <HerdAgeDistribution data={distribution.byClass} />
@@ -308,27 +299,27 @@ export default function RelatoriosPage() {
           <div className="grid gap-4 lg:grid-cols-5">
             <Card className="lg:col-span-2">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-semibold text-[#1e3129]">Indicadores</CardTitle>
+                <CardTitle className="text-sm font-semibold text-ink">Indicadores</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-3 divide-x">
                   <div className="pr-4 space-y-1">
                     <p className="text-xs text-muted-foreground uppercase tracking-wide">Prenhez</p>
-                    <p className="text-2xl font-bold tabular-nums text-[#1e3129]">
+                    <p className="text-2xl font-bold tabular-nums text-ink">
                       {reproduction?.pregnancyRate != null ? `${reproduction.pregnancyRate}%` : 'N/A'}
                     </p>
                     <p className="text-xs text-muted-foreground">positivas / insem.</p>
                   </div>
                   <div className="px-4 space-y-1">
                     <p className="text-xs text-muted-foreground uppercase tracking-wide">IEP</p>
-                    <p className="text-2xl font-bold tabular-nums text-[#1e3129]">
+                    <p className="text-2xl font-bold tabular-nums text-ink">
                       {reproduction?.avgIEPDays ? `${reproduction.avgIEPDays}` : 'N/A'}
                     </p>
                     <p className="text-xs text-muted-foreground">dias (média)</p>
                   </div>
                   <div className="pl-4 space-y-1">
                     <p className="text-xs text-muted-foreground uppercase tracking-wide">IPP</p>
-                    <p className="text-2xl font-bold tabular-nums text-[#1e3129]">
+                    <p className="text-2xl font-bold tabular-nums text-ink">
                       {reproduction?.avgIPPDays ? `${Math.round(reproduction.avgIPPDays / 30)}` : 'N/A'}
                     </p>
                     <p className="text-xs text-muted-foreground">meses (média)</p>
@@ -339,7 +330,7 @@ export default function RelatoriosPage() {
 
             <Card className="lg:col-span-3">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-semibold text-[#1e3129] flex items-center justify-between flex-wrap gap-2">
+                <CardTitle className="text-sm font-semibold text-ink flex items-center justify-between flex-wrap gap-2">
                   <span>Partos esperados — próximos 30 dias</span>
                   {upcomingCalvings.length > 0 && (
                     <Badge variant="outline" className="bg-amber-50 text-amber-700 border-amber-200 font-medium">
@@ -388,7 +379,7 @@ export default function RelatoriosPage() {
           <div className="grid gap-4 lg:grid-cols-3">
             <Card className="lg:col-span-1">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-semibold text-[#1e3129]">GMD por raça</CardTitle>
+                <CardTitle className="text-sm font-semibold text-ink">GMD por raça</CardTitle>
               </CardHeader>
               <CardContent>
                 <BreedGMDChart data={breedGMD} />
@@ -397,7 +388,7 @@ export default function RelatoriosPage() {
 
             <Card className="lg:col-span-1">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-semibold text-[#1e3129]">Maiores GMD</CardTitle>
+                <CardTitle className="text-sm font-semibold text-ink">Maiores GMD</CardTitle>
               </CardHeader>
               <CardContent>
                 <PerformerList rows={performers.topGMD} empty="Sem dados de GMD suficientes." />
@@ -406,7 +397,7 @@ export default function RelatoriosPage() {
 
             <Card className="lg:col-span-1">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-semibold text-[#1e3129]">Menores GMD</CardTitle>
+                <CardTitle className="text-sm font-semibold text-ink">Menores GMD</CardTitle>
               </CardHeader>
               <CardContent>
                 <PerformerList rows={performers.bottomGMD} empty="Sem dados de GMD suficientes." />
@@ -421,7 +412,7 @@ export default function RelatoriosPage() {
           <Card>
             <CardHeader className="pb-3">
               <div className="flex items-center justify-between flex-wrap gap-3">
-                <CardTitle className="text-sm font-semibold text-[#1e3129] flex items-center gap-2">
+                <CardTitle className="text-sm font-semibold text-ink flex items-center gap-2">
                   <FileText className="h-4 w-4 text-muted-foreground" />
                   {filteredRoster.length} animai{filteredRoster.length !== 1 ? 's' : ''}
                 </CardTitle>
@@ -468,7 +459,7 @@ export default function RelatoriosPage() {
                     <TableBody>
                       {filteredRoster.map((r) => (
                         <TableRow key={r.earTag}>
-                          <TableCell className="font-medium">{r.earTag}</TableCell>
+                          <TableCell className="font-medium tabular-nums">{r.earTag}</TableCell>
                           <TableCell className="text-muted-foreground">{r.name || '—'}</TableCell>
                           <TableCell><SexBadge sex={r.sex as any} /></TableCell>
                           <TableCell><StatusBadge status={r.status as any} /></TableCell>
@@ -484,9 +475,12 @@ export default function RelatoriosPage() {
                   </Table>
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground text-center py-8">
-                  Nenhum animal para o filtro selecionado.
-                </p>
+                <div className="flex flex-col items-center justify-center py-8 text-center gap-2">
+                  <TableIcon className="h-8 w-8 text-muted-foreground/25" />
+                  <p className="text-sm text-muted-foreground">
+                    Nenhum animal para o filtro selecionado.
+                  </p>
+                </div>
               )}
             </CardContent>
           </Card>
@@ -500,7 +494,12 @@ export default function RelatoriosPage() {
 
 function PerformerList({ rows, empty }: { rows: HerdRosterRow[]; empty: string }) {
   if (!rows || rows.length === 0) {
-    return <p className="text-sm text-muted-foreground text-center py-6">{empty}</p>;
+    return (
+      <div className="flex flex-col items-center justify-center py-6 text-center gap-2">
+        <TrendingUp className="h-8 w-8 text-muted-foreground/25" />
+        <p className="text-sm text-muted-foreground">{empty}</p>
+      </div>
+    );
   }
   return (
     <ul className="divide-y">
@@ -513,7 +512,7 @@ function PerformerList({ rows, empty }: { rows: HerdRosterRow[]; empty: string }
               <Badge variant="outline" className="text-xs ml-2 hidden sm:inline-flex">{r.breed}</Badge>
             )}
           </div>
-          <span className="text-sm font-semibold tabular-nums text-[#1e3129] shrink-0">
+          <span className="text-sm font-semibold tabular-nums text-ink shrink-0">
             {r.gmd != null ? `${r.gmd.toFixed(3)} kg/d` : '—'}
           </span>
         </li>

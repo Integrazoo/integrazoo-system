@@ -11,6 +11,7 @@ import {
   LogOut,
 } from 'lucide-react';
 import { Skeleton } from '@/components/ui/skeleton';
+import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/utils';
 import { timelineResponseSchema, TimelineEvent, TimelineEventCategory } from '@/lib/models/timeline';
 
@@ -217,19 +218,11 @@ export default function TimelineBlock({ bovineEarTag }: { bovineEarTag: string }
 
   if (!events || events.length === 0) {
     return (
-      <div className="flex flex-col items-center gap-3 py-12 text-center">
-        <div className="rounded-full bg-muted/50 p-4">
-          <Leaf className="h-8 w-8 text-muted-foreground/40" />
-        </div>
-        <div className="space-y-1">
-          <p className="text-sm font-medium text-muted-foreground">
-            Nenhum evento registrado
-          </p>
-          <p className="text-xs text-muted-foreground/70 max-w-xs">
-            Eventos aparecerão aqui conforme você registrar pesagens, sanidade e reprodução.
-          </p>
-        </div>
-      </div>
+      <EmptyState
+        icon={Leaf}
+        title="Nenhum evento registrado"
+        description="Os eventos aparecerão aqui conforme você registrar pesagens, sanidade e reprodução para este animal."
+      />
     );
   }
 

@@ -10,7 +10,15 @@
       "Bash(echo \"EXIT=$?\")",
       "Bash(powershell *)",
       "Bash(npx skills *)",
-      "Bash(node *)"
+      "Bash(node *)",
+      "Bash(echo \"---EXIT:$?---\")",
+      "Bash(rtk ls *)",
+      "Bash(xargs wc -l)",
+      "Skill(artifact-design)",
+      "Bash(rtk git *)"
     ]
-  }
+  },
+  "disabledMcpjsonServers": [
+    "claude-flow"
+  ]
 }

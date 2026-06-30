@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { Users, Beef, LayoutDashboard, Settings } from 'lucide-react'
+import { Users, Beef, LayoutDashboard } from 'lucide-react'
 
 import {
   Sidebar,

@@ -19,10 +19,13 @@ import {
   TableRow,
 } from "@/components/ui/table";
 import { Button } from "@/components/ui/button";
+import { cn } from "@/lib/utils";
 
 import Link from "next/link";
-import { PlusCircle } from "lucide-react";
+import { PlusCircle, Search, ChevronLeft, ChevronRight, ChevronsLeft, ChevronsRight } from "lucide-react";
 import { toast } from "sonner";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import { DeleteBovineAlert } from "@/components/bovine/delete-bovine-alert";
 import { MoveAnimalsDialog } from "@/components/paddock/move-animals-dialog";
 import { Bovine } from "@/lib/models/bovine";
@@ -45,6 +48,20 @@ type HerdStats = {
   finalizado: number;
   femea: number;
 };
+
+// Windowed page list: first/last pages always shown, a window around the
+// current page, and "…" gaps elsewhere. Scales to any number of pages.
+function buildPageItems(current: number, total: number): (number | "ellipsis")[] {
+  if (total <= 7) return Array.from({ length: total }, (_, i) => i + 1);
+  const items: (number | "ellipsis")[] = [1];
+  const start = Math.max(2, current - 1);
+  const end = Math.min(total - 1, current + 1);
+  if (start > 2) items.push("ellipsis");
+  for (let p = start; p <= end; p++) items.push(p);
+  if (end < total - 1) items.push("ellipsis");
+  items.push(total);
+  return items;
+}
 
 // ---------- page ----------
 
@@ -169,26 +186,26 @@ export default function Page() {
     <div className="w-full p-6 md:p-10 space-y-5">
 
       {/* Page title + CTA */}
-      <div className="flex items-start justify-between gap-4">
-        <div>
-          <h1 className="text-[26px] font-extrabold tracking-tight leading-none text-[#1e3129]">
-            Rebanho
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1">
-            {stats ? `${stats.total} animais registrados` : "Carregando…"}
-          </p>
-        </div>
-        <div className="flex shrink-0 flex-wrap items-center gap-2">
-          <ExportCsvButton />
-          <ImportCsvDialog onImported={fetchData} />
-          <Link href="/dashboard?pagina=cadastrar">
-            <Button className="gap-2 bg-[#008754] hover:bg-[#006e43]">
-              <PlusCircle className="h-4 w-4" />
-              Cadastrar Animal
-            </Button>
-          </Link>
-        </div>
-      </div>
+      <PageHeader
+        title="Rebanho"
+        description={
+          stats
+            ? `${stats.total} ${stats.total === 1 ? "animal registrado" : "animais registrados"}`
+            : "Carregando…"
+        }
+        actions={
+          <>
+            <ExportCsvButton />
+            <ImportCsvDialog onImported={fetchData} />
+            <Link href="/dashboard?pagina=cadastrar">
+              <Button size="lg" className="gap-2">
+                <PlusCircle className="h-4 w-4" />
+                Cadastrar Animal
+              </Button>
+            </Link>
+          </>
+        }
+      />
 
       {/* Stat pills */}
       {stats && (
@@ -267,18 +284,18 @@ export default function Page() {
       )}
 
       {/* Table */}
-      <div className="bg-white border-[1.5px] border-border rounded-xl overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
+      <div className="bg-card border border-border rounded-xl overflow-hidden">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (
               <TableRow
                 key={headerGroup.id}
-                className="bg-[#fafcfb] border-b-2 border-[#f0f5f2] hover:bg-[#fafcfb]"
+                className="bg-muted/40 border-b border-border hover:bg-muted/40"
               >
                 {headerGroup.headers.map((header, i) => (
                   <TableHead
                     key={header.id}
-                    className={`whitespace-nowrap text-[10px] uppercase tracking-wider font-bold text-[#6b857c]${i === 0 ? " pl-6" : ""}`}
+                    className={`whitespace-nowrap text-[11px] uppercase tracking-wider font-bold text-muted-foreground${i === 0 ? " pl-6" : ""}`}
                     style={{
                       width: header.getSize() !== 150 ? header.getSize() : undefined,
                     }}
@@ -311,7 +328,7 @@ export default function Page() {
                       router.push(`/dashboard/bovino/${row.original.earTag}`);
                     }
                   }}
-                  className="group cursor-pointer border-b border-[#f3f8f5] last:border-b-0 transition-all duration-100 hover:bg-[#f7fdf9] hover:shadow-[inset_3px_0_0_#008754] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
+                  className="group cursor-pointer border-b border-border/60 last:border-b-0 transition-all duration-100 hover:bg-primary-light/35 hover:shadow-[inset_3px_0_0_var(--primary)] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1"
                 >
                   {row.getVisibleCells().map((cell, i) => (
                     <TableCell key={cell.id} className={i === 0 ? "pl-6" : ""}>
@@ -321,22 +338,31 @@ export default function Page() {
                 </TableRow>
               ))
             ) : (
-              <TableRow>
-                <TableCell
-                  colSpan={columns.length}
-                  className="h-36 text-center"
-                >
-                  <div className="flex flex-col items-center gap-2.5 text-muted-foreground">
-                    <div className="w-11 h-11 rounded-full bg-[#f3f8f6] flex items-center justify-center">
-                      <svg className="w-5 h-5 text-[#a8bfb8]" fill="none" stroke="currentColor" strokeWidth="2" viewBox="0 0 24 24">
-                        <circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" />
-                      </svg>
-                    </div>
-                    <div>
-                      <p className="font-semibold text-sm text-foreground">Nenhum animal encontrado</p>
-                      <p className="text-xs mt-0.5">Tente ajustar os filtros ou o termo de busca.</p>
-                    </div>
-                  </div>
+              <TableRow className="hover:bg-transparent">
+                <TableCell colSpan={columns.length} className="p-0">
+                  {hasActiveFilters ? (
+                    <EmptyState
+                      icon={Search}
+                      title="Nenhum animal encontrado"
+                      description="Nenhum animal corresponde aos filtros aplicados. Tente ajustar a busca ou limpar os filtros."
+                      className="border-0 rounded-none"
+                    />
+                  ) : (
+                    <EmptyState
+                      icon={PlusCircle}
+                      title="Seu rebanho está vazio"
+                      description="Cadastre o primeiro animal para começar a acompanhar pesagens, reprodução e saúde."
+                      className="border-0 rounded-none"
+                      action={
+                        <Link href="/dashboard?pagina=cadastrar">
+                          <Button size="lg" className="gap-2">
+                            <PlusCircle className="h-4 w-4" />
+                            Cadastrar Animal
+                          </Button>
+                        </Link>
+                      }
+                    />
+                  )}
                 </TableCell>
               </TableRow>
             )}
@@ -346,50 +372,92 @@ export default function Page() {
 
       {/* Pagination */}
       {pagination && pagination.totalPages > 1 && (
-        <div className="flex items-center justify-between pt-1">
-          <p className="text-sm text-muted-foreground">
-            <span className="font-medium text-foreground">
-              {(pagination.currentPage - 1) * (pagination.perPage) + 1}–
+        <nav
+          aria-label="Paginação do rebanho"
+          className="flex flex-col gap-3 pt-1 sm:flex-row sm:items-center sm:justify-between"
+        >
+          <p className="text-sm text-muted-foreground tabular-nums">
+            <span className="font-semibold text-foreground">
+              {(pagination.currentPage - 1) * pagination.perPage + 1}–
               {Math.min(pagination.currentPage * pagination.perPage, pagination.totalItems)}
             </span>{" "}
             de{" "}
-            <span className="font-medium text-foreground">{pagination.totalItems}</span>{" "}
+            <span className="font-semibold text-foreground">{pagination.totalItems}</span>{" "}
             animais
           </p>
-          <div className="flex gap-1.5 items-center">
+          <div className="flex items-center gap-1">
             <Button
               variant="outline"
-              size="sm"
+              size="icon"
+              className="size-9"
+              onClick={() => setCurrentPage(1)}
+              disabled={!pagination.hasPreviousPage}
+              aria-label="Primeira página"
+            >
+              <ChevronsLeft className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="size-9"
               onClick={() => setCurrentPage((p) => p - 1)}
               disabled={!pagination.hasPreviousPage}
               aria-label="Página anterior"
             >
-              Anterior
+              <ChevronLeft className="h-4 w-4" />
             </Button>
-            {Array.from({ length: pagination.totalPages }, (_, i) => i + 1).map((p) => (
-              <button
-                key={p}
-                onClick={() => setCurrentPage(p)}
-                className={`w-8 h-8 rounded-lg border text-sm font-medium transition-all ${
-                  p === pagination.currentPage
-                    ? "bg-[#008754] border-[#008754] text-white font-bold"
-                    : "bg-white border-border text-muted-foreground hover:bg-muted/50"
-                }`}
-              >
-                {p}
-              </button>
-            ))}
+
+            <div className="flex items-center gap-1 px-1">
+              {buildPageItems(pagination.currentPage, pagination.totalPages).map((item, i) =>
+                item === "ellipsis" ? (
+                  <span
+                    key={`gap-${i}`}
+                    aria-hidden
+                    className="grid size-9 place-items-center text-sm text-muted-foreground"
+                  >
+                    …
+                  </span>
+                ) : (
+                  <button
+                    key={item}
+                    onClick={() => setCurrentPage(item)}
+                    aria-label={`Página ${item}`}
+                    aria-current={item === pagination.currentPage ? "page" : undefined}
+                    className={cn(
+                      "grid size-9 place-items-center rounded-md border text-sm tabular-nums transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-1",
+                      item === pagination.currentPage
+                        ? "border-primary bg-primary font-bold text-primary-foreground"
+                        : "border-border bg-card font-medium text-foreground hover:bg-muted/60",
+                    )}
+                  >
+                    {item}
+                  </button>
+                ),
+              )}
+            </div>
+
             <Button
               variant="outline"
-              size="sm"
+              size="icon"
+              className="size-9"
               onClick={() => setCurrentPage((p) => p + 1)}
               disabled={!pagination.hasNextPage}
               aria-label="Próxima página"
             >
-              Próximo
+              <ChevronRight className="h-4 w-4" />
+            </Button>
+            <Button
+              variant="outline"
+              size="icon"
+              className="size-9"
+              onClick={() => setCurrentPage(pagination.totalPages)}
+              disabled={!pagination.hasNextPage}
+              aria-label="Última página"
+            >
+              <ChevronsRight className="h-4 w-4" />
             </Button>
           </div>
-        </div>
+        </nav>
       )}
 
       <DeleteBovineAlert

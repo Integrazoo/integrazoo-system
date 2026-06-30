@@ -1,57 +1,32 @@
-
-import { Button } from "@/components/ui/button";
-import Link from "next/link";
-import Image from "next/image";
 import { auth } from "@/lib/auth";
 import { headers } from "next/headers";
-import { redirect, RedirectType } from 'next/navigation'
+import { redirect, RedirectType } from "next/navigation";
+
+import "@/components/landing/landing.css";
+import { Hero } from "@/components/landing/hero";
+import { Capabilities } from "@/components/landing/capabilities";
+import { ProofBand } from "@/components/landing/proof-band";
+import { BuiltFor } from "@/components/landing/built-for";
+import { Closing } from "@/components/landing/closing";
 
 export default async function Home() {
-
   const session = await auth.api.getSession({
-      headers: await headers() 
-  })
+    headers: await headers(),
+  });
 
   if (session?.user) {
-    redirect('/dashboard', RedirectType.replace);
+    redirect("/dashboard", RedirectType.replace);
   }
 
   return (
-    <>
-      <section className="container mx-auto px-4 py-20 text-center sm:py-24 md:py-32">
-        <div className="mx-auto max-w-3xl">
-
-          <h1 className="text-4xl font-bold tracking-tight sm:text-5xl md:text-6xl">
-            A Gestão Zootécnica do Seu Rebanho, Simplificada.
-          </h1>
-
-          <p className="mt-6 text-lg leading-8 text-muted-foreground">
-            Deixe as planilhas para trás. Nosso sistema ajuda você a controlar
-            nascimentos, vacinas, estoque e o desempenho de cada animal de forma
-            fácil, visual e acessível de qualquer lugar.
-          </p>
-
-          <div className="mt-10 flex items-center justify-center gap-x-6">
-            <Button asChild size="lg">
-              <Link href="/signup">Começar Agora (Grátis)</Link>
-            </Button>
-          </div>
-        </div>
-
-        <div className="mt-16 flow-root sm:mt-24">
-          <div className="-m-2 rounded-xl bg-gray-900/5 p-2 ring-1 ring-inset ring-gray-900/10 lg:-m-4 lg:rounded-2xl lg:p-4">
-            <Image
-              src="/dashboard-print.png"
-              alt="Dashboard do aplicativo de gestão zootécnica"
-              width={2432}
-              height={1442}
-              className="rounded-md shadow-2xl ring-1 ring-gray-900/10"
-              priority 
-            />
-          </div>
-        </div>
-      </section>
-
-    </>
+    // self-start + w-full opt out of the shared <main> flex stretch so the
+    // page sizes to its content and scrolls naturally.
+    <div className="lp-root w-full self-start">
+      <Hero />
+      <Capabilities />
+      <ProofBand />
+      <BuiltFor />
+      <Closing />
+    </div>
   );
 }

@@ -100,7 +100,7 @@ export function RebanhoToolbar({
     <div
       role="toolbar"
       aria-label="Filtros do rebanho"
-      className="bg-white border-[1.5px] border-border rounded-xl p-[14px_16px] flex flex-wrap gap-3 items-center"
+      className="bg-card border border-border rounded-xl p-[14px_16px] flex flex-wrap gap-3 items-center"
     >
       {/* Search */}
       <div className="relative flex-1 min-w-48">
@@ -109,7 +109,7 @@ export function RebanhoToolbar({
           placeholder="Buscar por brinco ou nome…"
           value={searchTerm}
           onChange={(e) => onSearchChange(e.target.value)}
-          className="pl-8 bg-[#fafcfb] border-border"
+          className="pl-8 bg-muted/40 border-border"
           aria-label="Buscar bovino"
         />
       </div>
@@ -160,7 +160,7 @@ export function RebanhoToolbar({
             className={cn(
               "font-normal",
               hasWeightFilter &&
-                "border-[#b3e6ce] bg-[#DFF6EA] text-[#008754] hover:bg-[#cfeede] hover:text-[#006e43]",
+                "border-primary/30 bg-primary-light text-primary hover:bg-primary-light/80 hover:text-primary-dark",
             )}
             aria-label="Filtrar por faixa de peso"
           >
@@ -231,12 +231,12 @@ export function RebanhoToolbar({
             {activeFilters.map((f) => (
               <span
                 key={f.key}
-                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#DFF6EA] border border-[#b3e6ce] text-[#008754] text-xs font-semibold"
+                className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-light border border-primary/30 text-primary text-xs font-semibold"
               >
                 {f.label}
                 <button
                   onClick={f.clear}
-                  className="flex items-center text-[#008754] opacity-70 hover:opacity-100 transition-opacity"
+                  className="flex items-center text-primary opacity-70 hover:opacity-100 transition-opacity"
                   aria-label={`Remover filtro ${f.label}`}
                 >
                   <X className="h-3 w-3" />

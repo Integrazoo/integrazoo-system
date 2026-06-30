@@ -2,9 +2,9 @@ import { LoginForm } from "@/components/login-form"
 
 export default function Page() {
   return (
-    <div className="container flex justify-center items-center h-full">
-      <div className="w-full max-w-md flex justify-center items-center p-6">
-        <LoginForm></LoginForm>
+    <div className="flex w-full items-center justify-center px-4 py-8 sm:py-12">
+      <div className="w-full max-w-md">
+        <LoginForm />
       </div>
     </div>
   )

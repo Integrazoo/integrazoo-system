@@ -95,7 +95,7 @@ export function GlobalAnimalSearch({ className }: { className?: string }) {
                 onClick={() => setOpen(true)}
                 aria-label="Buscar animal"
                 className={cn(
-                    "inline-flex items-center gap-2 rounded-lg border border-[#d4eddf] bg-background px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:bg-[#e4f5ec] hover:text-[#1e3129] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#008754] focus-visible:ring-offset-2",
+                    "inline-flex h-10 items-center gap-2 rounded-lg border border-primary-light bg-background px-3 text-sm text-muted-foreground transition-colors hover:bg-primary-light/60 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2",
                     className,
                 )}
             >
@@ -134,7 +134,7 @@ export function GlobalAnimalSearch({ className }: { className?: string }) {
                                         onSelect={() => handleSelect(animal.earTag)}
                                         className="gap-3"
                                     >
-                                        <span className="font-mono font-semibold tabular-nums tracking-wide text-[#008754]">
+                                        <span className="font-mono font-semibold tabular-nums tracking-wide text-primary">
                                             #{animal.earTag}
                                         </span>
                                         {animal.name ? (

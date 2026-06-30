@@ -34,6 +34,9 @@
   --color-primary-foreground: var(--primary-foreground);
   --color-primary: var(--primary);
   --color-primary-light: var(--primary-light);
+  --color-primary-dark: var(--primary-dark);
+  --color-ink: var(--ink);
+  --font-display: var(--font-display);
   --color-popover-foreground: var(--popover-foreground);
   --color-popover: var(--popover);
   --color-card-foreground: var(--card-foreground);
@@ -58,6 +61,11 @@
   --primary: #008754;
   --primary-foreground: oklch(1 0 0);
   --primary-light: #DFF6EA;
+  --primary-dark: #006e43;
+
+  /* Dark green "ink" used for page titles and primary headings across the
+     app. Replaces the scattered #1e3129 literals. */
+  --ink: #1e3129;
 
   --secondary: #f1b42f;
   --secondary-foreground: oklch(1 0 0);

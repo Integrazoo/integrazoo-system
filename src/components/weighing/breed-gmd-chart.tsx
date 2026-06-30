@@ -20,7 +20,9 @@ interface BreedGMDChartProps {
   data: BreedGMDDataPoint[];
 }
 
-const COLORS = ['#008754', '#16a34a', '#0891b2', '#2563eb', '#7c3aed', '#f1b42f', '#dc2626', '#0d9488'];
+// Lead with the brand palette (primary green, secondary amber) pulled from the
+// theme tokens; the remaining hues give distinct bars for additional breeds.
+const COLORS = ['var(--primary)', '#16a34a', '#0891b2', '#2563eb', '#7c3aed', 'var(--secondary)', '#0d9488', '#a16207'];
 
 export function BreedGMDChart({ data }: BreedGMDChartProps) {
   if (!data || data.length === 0) {
@@ -66,7 +68,7 @@ export function BreedGMDChart({ data }: BreedGMDChartProps) {
           {data.map((entry, index) => (
             <Cell
               key={`cell-${index}`}
-              fill={entry.avgGMD >= 0 ? COLORS[index % COLORS.length] : '#ef4444'}
+              fill={entry.avgGMD >= 0 ? COLORS[index % COLORS.length] : 'var(--destructive)'}
             />
           ))}
         </Bar>

@@ -3,7 +3,8 @@
 import { useEffect, useState } from 'react';
 import { DollarSign } from 'lucide-react';
 
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
+import { SectionHead } from '@/components/ui/section-head';
 import { cn } from '@/lib/utils';
 
 /** R$ formatting; em-dash for null (NULL is never treated as 0). */
@@ -82,39 +83,32 @@ export default function FinanceiroInfoBlock({ bovineEarTag, acquisitionCost }: F
     salePrice != null && saleWeightKg ? Number((salePrice / saleWeightKg).toFixed(2)) : null;
 
   return (
-    <Card className="overflow-hidden pt-0 gap-0">
-      <div className="flex items-center gap-2.5 bg-muted/30 border-b px-5 py-3.5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <DollarSign className="h-4 w-4" />
-        </div>
-        <span className="font-semibold text-sm">Financeiro</span>
+    <Card className="px-5 sm:px-6 py-5">
+      <SectionHead icon={DollarSign} title="Financeiro" />
+      <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-6 gap-y-5">
+        <Field label="Custo de aquisição">{brl(acq)}</Field>
+        <Field label="Preço de venda">{loaded ? brl(salePrice) : '…'}</Field>
+        <Field label="Comprador">
+          <span className="font-normal">{buyer || '—'}</span>
+        </Field>
+        <Field label="Margem">
+          <span
+            className={cn(
+              'font-semibold',
+              margin === null
+                ? 'text-muted-foreground'
+                : margin > 0
+                  ? 'text-primary'
+                  : margin < 0
+                    ? 'text-destructive'
+                    : 'text-muted-foreground',
+            )}
+          >
+            {brl(margin)}
+          </span>
+        </Field>
+        {saleWeightKg ? <Field label="R$/kg (venda)">{brl(perKg)}</Field> : null}
       </div>
-      <CardContent className="pt-6 px-5 sm:px-6">
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-6 gap-y-5">
-          <Field label="Custo de aquisição">{brl(acq)}</Field>
-          <Field label="Preço de venda">{loaded ? brl(salePrice) : '…'}</Field>
-          <Field label="Comprador">
-            <span className="font-normal">{buyer || '—'}</span>
-          </Field>
-          <Field label="Margem">
-            <span
-              className={cn(
-                'font-semibold',
-                margin === null
-                  ? 'text-muted-foreground'
-                  : margin > 0
-                    ? 'text-emerald-600'
-                    : margin < 0
-                      ? 'text-red-600'
-                      : 'text-muted-foreground',
-              )}
-            >
-              {brl(margin)}
-            </span>
-          </Field>
-          {saleWeightKg ? <Field label="R$/kg (venda)">{brl(perKg)}</Field> : null}
-        </div>
-      </CardContent>
     </Card>
   );
 }

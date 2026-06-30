@@ -113,9 +113,9 @@ export function MoveAnimalsDialog({ isOpen, onClose, earTags, onMoved }: MoveAni
           </div>
 
           <div className="flex flex-col gap-2">
-            <Label>Motivo</Label>
+            <Label htmlFor="move-reason">Motivo</Label>
             <Select value={reason} onValueChange={(v) => setReason(v as MovementReason)}>
-              <SelectTrigger className="w-full">
+              <SelectTrigger id="move-reason" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>
@@ -129,24 +129,30 @@ export function MoveAnimalsDialog({ isOpen, onClose, earTags, onMoved }: MoveAni
           </div>
 
           <div className="flex flex-col gap-2">
-            <Label>Observação (opcional)</Label>
+            <Label htmlFor="move-observation">Observação (opcional)</Label>
             <Textarea
+              id="move-observation"
               value={observation}
               onChange={(e) => setObservation(e.target.value)}
-              placeholder="Ex: rotação de pasto programada"
+              placeholder="Ex.: rotação de pasto programada"
             />
           </div>
 
           {/* Selected ear tags preview */}
-          <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto rounded-md border bg-muted/30 p-2">
-            {earTags.map((t) => (
-              <span
-                key={t}
-                className="rounded bg-white border px-1.5 py-0.5 font-mono text-xs text-[#008754]"
-              >
-                #{t}
-              </span>
-            ))}
+          <div className="flex flex-col gap-1.5">
+            <span className="text-xs font-medium text-muted-foreground">
+              {earTags.length === 1 ? 'Brinco selecionado' : 'Brincos selecionados'}
+            </span>
+            <div className="flex flex-wrap gap-1.5 max-h-24 overflow-y-auto rounded-md border border-border bg-muted/30 p-2">
+              {earTags.map((t) => (
+                <span
+                  key={t}
+                  className="rounded-md border border-border bg-card px-2 py-0.5 text-xs font-semibold tabular-nums text-primary"
+                >
+                  {t}
+                </span>
+              ))}
+            </div>
           </div>
         </div>
 

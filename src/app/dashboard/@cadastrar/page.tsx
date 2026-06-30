@@ -5,8 +5,8 @@ import { useRef, useState } from 'react';
 import { useForm } from 'react-hook-form';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { toast } from 'sonner';
-import { Plus } from 'lucide-react';
 import { AddAnimalForm } from '@/components/add-animal-form';
+import { PageHeader } from '@/components/ui/page-header';
 import { BovineForm, bovineFormSchema } from '@/lib/models/bovine';
 import { queuedFetch, mintId } from '@/lib/offline/outbox';
 
@@ -79,10 +79,16 @@ export default function AdicionarAnimalPage() {
             const body = await response.json();
 
             if (body?.queued) {
-                toast.success(`Sem conexão — o animal ${payload.earTag} será sincronizado automaticamente.`);
+                toast.success(`Animal cadastrado · brinco ${payload.earTag}`, {
+                    description: "Sem conexão agora — será sincronizado automaticamente quando voltar a internet.",
+                });
             } else {
                 const newBovine = body.newBovine;
-                toast.success(`O animal ${newBovine.earTag} foi adicionado com sucesso! 🎉`);
+                toast.success(`Animal cadastrado · brinco ${newBovine.earTag}`, {
+                    description: newBovine.name
+                        ? `${newBovine.name} foi adicionado ao seu rebanho.`
+                        : "Adicionado ao seu rebanho.",
+                });
             }
             // Mint a fresh id for the next registration.
             requestIdRef.current = mintId();
@@ -96,16 +102,11 @@ export default function AdicionarAnimalPage() {
     }
 
     return (
-        <div className="w-full mx-auto p-6 md:p-10">
-            <div className="flex items-center gap-2.5 mb-6">
-                <div className="w-[38px] h-[38px] rounded-[10px] bg-primary-light border border-primary/15 flex items-center justify-center flex-shrink-0">
-                    <Plus className="w-[18px] h-[18px] text-primary" strokeWidth={2.5} />
-                </div>
-                <div>
-                    <h1 className="text-[22px] font-extrabold tracking-tight text-foreground leading-tight">Adicionar Novo Animal</h1>
-                    <p className="text-[13px] text-muted-foreground mt-1">Preencha as informações em 3 etapas simples</p>
-                </div>
-            </div>
+        <div className="w-full mx-auto p-6 md:p-10 space-y-6">
+            <PageHeader
+                title="Cadastrar animal"
+                description="Preencha os dados em 3 etapas simples. Só o brinco, o sexo e a raça são obrigatórios."
+            />
             <AddAnimalForm
                 form={form}
                 onSubmit={onSubmit}

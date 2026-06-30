@@ -3,7 +3,6 @@
 import { ColumnDef } from '@tanstack/react-table'
 import { ArrowUp, ArrowDown, ArrowUpDown, Edit2, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { Disposal } from '@/lib/models/disposal'
 import { ReasonBadge } from '@/components/bovine/bovine_badges'
 
@@ -49,7 +48,7 @@ export function buildColumns(
       accessorFn: (row) => row.bovineEarTag,
       id: 'bovineEarTag',
       header: ({ column }) => <SortableHeader column={column} label="Brinco" />,
-      cell: ({ getValue }) => <span className="font-medium tabular-nums">{getValue() as string}</span>,
+      cell: ({ getValue }) => <span className="font-semibold tabular-nums text-ink">{getValue() as string}</span>,
     },
     {
       accessorKey: 'date',
@@ -69,35 +68,44 @@ export function buildColumns(
     {
       accessorKey: 'observation',
       header: ({ column }) => <SortableHeader column={column} label="Descrição" />,
-      cell: ({ getValue }) => <span>{(getValue() as string) || 'N/A'}</span>,
+      cell: ({ getValue }) => {
+        const text = getValue() as string
+        return text ? (
+          <span className="block max-w-[280px] truncate text-foreground" title={text}>{text}</span>
+        ) : (
+          <span className="text-muted-foreground">—</span>
+        )
+      },
     },
     {
       id: 'actions',
       header: () => <span className="sr-only">Ações</span>,
       enableSorting: false,
       cell: ({ row }) => (
-        <div className="flex items-center justify-end gap-2">
+        <div className="flex items-center justify-end gap-1">
           <Button
             variant="ghost"
-            size="icon"
+            size="icon-sm"
+            className="text-muted-foreground hover:text-foreground"
             onClick={(e) => {
               e.stopPropagation()
               onEdit(row.original)
             }}
-            aria-label="Editar saída"
+            aria-label={`Editar saída do brinco ${row.original.bovineEarTag}`}
           >
             <Edit2 className="h-4 w-4" />
           </Button>
           <Button
             variant="ghost"
-            size="icon"
+            size="icon-sm"
+            className="text-muted-foreground hover:text-destructive"
             onClick={(e) => {
               e.stopPropagation()
               onDelete(row.original)
             }}
-            aria-label="Excluir saída"
+            aria-label={`Excluir saída do brinco ${row.original.bovineEarTag}`}
           >
-            <Trash2 className="h-4 w-4 text-red-500" />
+            <Trash2 className="h-4 w-4" />
           </Button>
         </div>
       ),

@@ -8,8 +8,9 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectTrigger, SelectContent, SelectItem, SelectValue } from "@/components/ui/select";
 import { Command, CommandInput, CommandList, CommandItem, CommandGroup, CommandEmpty } from "@/components/ui/command";
 import { Popover, PopoverTrigger, PopoverContent } from "@/components/ui/popover";
-import { Check, ChevronsUpDown, Loader2, CalendarIcon, X } from "lucide-react";
+import { Check, ChevronsUpDown, Loader2, CalendarIcon, X, HeartPulse } from "lucide-react";
 import { Calendar } from "@/components/ui/calendar";
+import { EarTag } from "@/components/landing/marks";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
 import { Bovine } from "@/lib/models/bovine";
@@ -24,6 +25,13 @@ interface AddReproductiveEventModalProps {
   onClose: () => void;
   onEventAdded?: () => void;
 }
+
+const EVENT_TYPE_LABELS: Record<string, string> = {
+  'inseminação': 'Inseminação',
+  monta: 'Monta',
+  'diagnóstico de gestação': 'Diagnóstico de gestação',
+  parto: 'Parto',
+};
 
 export function AddReproductiveEventModal({ isOpen, onClose, onEventAdded }: AddReproductiveEventModalProps) {
   const [bovineSearch, setBovineSearch] = useState("");
@@ -117,7 +125,10 @@ export function AddReproductiveEventModal({ isOpen, onClose, onEventAdded }: Add
       // different save in the same open session is not dropped by
       // onConflictDoNothing.
       if (!resp?.queued) setRequestId(mintId());
-      toast.success(resp?.queued ? 'Sem conexão — o evento será sincronizado automaticamente.' : 'Evento reprodutivo registrado');
+      toast.success(
+        resp?.queued ? 'Sem conexão — o evento será sincronizado automaticamente.' : 'Evento salvo',
+        { description: `Brinco ${selectedBovine.earTag} · ${EVENT_TYPE_LABELS[eventType] ?? eventType}` },
+      );
       onEventAdded?.();
       if (!resp?.queued) {
         try { window.dispatchEvent(new CustomEvent('reproduction:created', { detail: { event: resp } })); } catch(e) {}
@@ -132,31 +143,37 @@ export function AddReproductiveEventModal({ isOpen, onClose, onEventAdded }: Add
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[520px]">
         <DialogHeader>
-          <DialogTitle>Registrar Evento Reprodutivo</DialogTitle>
-          <DialogDescription>Informe os detalhes do evento reprodutivo.</DialogDescription>
+          <DialogTitle className="flex items-center gap-2">
+            <HeartPulse className="h-5 w-5 text-primary" />
+            Registrar evento reprodutivo
+          </DialogTitle>
+          <DialogDescription>Escolha a matriz e informe os detalhes do evento.</DialogDescription>
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-5 pt-1">
           {/* Animal */}
           <div className="space-y-1.5">
-            <Label>Animal <span className="text-destructive">*</span></Label>
+            <Label className="text-sm font-semibold">Animal <span className="text-destructive">*</span></Label>
             {selectedBovine ? (
-              <div className="flex items-center gap-2 rounded-md border bg-muted/40 px-3 py-2">
+              <div className="flex items-center gap-3 rounded-lg border border-primary/30 bg-primary-light px-3 py-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card text-primary">
+                  <EarTag style={{ width: 18, height: 18 }} />
+                </span>
                 <div className="flex-1 min-w-0">
-                  <span className="font-semibold text-sm">{selectedBovine.earTag}</span>
+                  <span className="block text-base font-bold tabular-nums leading-tight text-ink">{selectedBovine.earTag}</span>
                   {selectedBovine.name && (
-                    <span className="text-sm text-muted-foreground ml-2">— {selectedBovine.name}</span>
+                    <span className="block truncate text-sm text-primary-dark">{selectedBovine.name}</span>
                   )}
                 </div>
                 <Button
                   type="button"
                   variant="ghost"
-                  size="icon"
-                  className="h-6 w-6 shrink-0"
+                  size="icon-sm"
+                  className="shrink-0 text-primary-dark hover:bg-card/60"
                   onClick={() => setSelectedBovine(null)}
-                  aria-label="Remover seleção"
+                  aria-label="Trocar animal selecionado"
                 >
-                  <X className="h-3.5 w-3.5" />
+                  <X className="h-4 w-4" />
                 </Button>
               </div>
             ) : (
@@ -165,7 +182,7 @@ export function AddReproductiveEventModal({ isOpen, onClose, onEventAdded }: Add
                   <Button
                     type="button"
                     variant="outline"
-                    className="w-full justify-between font-normal text-muted-foreground"
+                    className="h-11 w-full justify-between font-normal text-muted-foreground"
                   >
                     Buscar por brinco ou nome…
                     <ChevronsUpDown className="h-4 w-4 opacity-50" />
@@ -174,7 +191,7 @@ export function AddReproductiveEventModal({ isOpen, onClose, onEventAdded }: Add
                 <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
                   <Command>
                     <CommandInput
-                      placeholder="Brinco ou nome..."
+                      placeholder="Ex.: 5123 ou Mimosa"
                       value={bovineSearch}
                       onValueChange={setBovineSearch}
                     />
@@ -212,13 +229,13 @@ export function AddReproductiveEventModal({ isOpen, onClose, onEventAdded }: Add
           {/* Date + Event Type */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>Data <span className="text-destructive">*</span></Label>
+              <Label className="text-sm font-semibold">Data <span className="text-destructive">*</span></Label>
               <Popover>
                 <PopoverTrigger asChild>
                   <Button
                     type="button"
                     variant="outline"
-                    className={cn('w-full justify-start text-left font-normal', !date && 'text-muted-foreground')}
+                    className={cn('h-11 w-full justify-start text-left font-normal', !date && 'text-muted-foreground')}
                   >
                     <CalendarIcon className="mr-2 h-4 w-4" />
                     {date ? format(date, 'dd/MM/yyyy', { locale: ptBR }) : 'Selecione'}
@@ -236,9 +253,9 @@ export function AddReproductiveEventModal({ isOpen, onClose, onEventAdded }: Add
               </Popover>
             </div>
             <div className="space-y-1.5">
-              <Label>Tipo <span className="text-destructive">*</span></Label>
+              <Label className="text-sm font-semibold">Tipo <span className="text-destructive">*</span></Label>
               <Select value={eventType} onValueChange={setEventType}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger className="h-11 w-full">
                   <SelectValue placeholder="Tipo de evento" />
                 </SelectTrigger>
                 <SelectContent>
@@ -254,9 +271,9 @@ export function AddReproductiveEventModal({ isOpen, onClose, onEventAdded }: Add
           {/* Result + Bull */}
           <div className="grid grid-cols-2 gap-3">
             <div className="space-y-1.5">
-              <Label>Resultado</Label>
+              <Label className="text-sm font-semibold">Resultado</Label>
               <Select value={result} onValueChange={setResult} disabled={!eventType}>
-                <SelectTrigger className="w-full">
+                <SelectTrigger className="h-11 w-full">
                   <SelectValue placeholder="Resultado" />
                 </SelectTrigger>
                 <SelectContent>
@@ -285,20 +302,21 @@ export function AddReproductiveEventModal({ isOpen, onClose, onEventAdded }: Add
               </Select>
             </div>
             <div className="space-y-1.5">
-              <Label>
+              <Label className="text-sm font-semibold">
                 Touro <span className="text-xs text-muted-foreground font-normal">(opcional)</span>
               </Label>
               <Input
-                placeholder="Brinco do touro"
+                placeholder="Ex.: T-204"
                 value={bullEarTag}
                 onChange={(e) => setBullEarTag(e.target.value)}
+                className="h-11 tabular-nums"
               />
             </div>
           </div>
 
           {/* Observation */}
           <div className="space-y-1.5">
-            <Label>
+            <Label className="text-sm font-semibold">
               Observação <span className="text-xs text-muted-foreground font-normal">(opcional)</span>
             </Label>
             <Textarea
@@ -311,11 +329,11 @@ export function AddReproductiveEventModal({ isOpen, onClose, onEventAdded }: Add
           </div>
 
           <div className="flex justify-end gap-2 pt-1">
-            <Button type="button" variant="outline" onClick={handleClose}>Cancelar</Button>
-            <Button type="submit" disabled={isSaving || !selectedBovine || !eventType}>
+            <Button type="button" variant="outline" size="lg" onClick={handleClose}>Cancelar</Button>
+            <Button type="submit" size="lg" disabled={isSaving || !selectedBovine || !eventType}>
               {isSaving
                 ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Salvando…</>
-                : 'Salvar Evento'
+                : 'Salvar evento'
               }
             </Button>
           </div>

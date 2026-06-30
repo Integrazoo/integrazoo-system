@@ -1,8 +1,9 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
 import { InlineEditableField } from '@/components/ui/inline-editable-field';
+import { SectionHead } from '@/components/ui/section-head';
 import { Bovine } from '@/lib/models/bovine';
 import { Baby, Calendar as CalendarIcon, Weight } from 'lucide-react';
 import { format } from 'date-fns';
@@ -24,14 +25,9 @@ export default function BirthInfoBlock({
   );
 
   return (
-    <Card className="overflow-hidden pt-0 gap-0">
-      <div className="flex items-center gap-2.5 bg-muted/30 border-b px-5 py-3.5">
-        <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-          <Baby className="h-4 w-4" />
-        </div>
-        <span className="font-semibold text-sm">Informações de Nascimento</span>
-      </div>
-      <CardContent className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6 pt-6">
+    <Card className="px-5 sm:px-6 py-5">
+      <SectionHead icon={Baby} title="Informações de nascimento" />
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
         <InlineEditableField
           label="Data de Nascimento"
           icon={<CalendarIcon className="h-3 w-3" />}
@@ -80,7 +76,7 @@ export default function BirthInfoBlock({
             ) : null
           }
         />
-      </CardContent>
+      </div>
     </Card>
   );
 }

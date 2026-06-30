@@ -235,7 +235,7 @@ export default function SessaoPage() {
   if (result) {
     return (
       <div className="mx-auto w-full max-w-md px-4 py-6">
-        <h1 className="mb-1 text-xl font-bold tracking-tight">
+        <h1 className="mb-1 font-[family-name:var(--font-display)] text-2xl font-extrabold leading-tight tracking-tight text-ink">
           Sessão de manejo
         </h1>
         <p className="mb-5 text-sm text-muted-foreground">
@@ -254,14 +254,16 @@ export default function SessaoPage() {
     <div className="mx-auto flex h-full w-full max-w-md flex-col">
       <div className="flex-1 space-y-5 px-4 py-6">
         <div>
-          <h1 className="text-xl font-bold tracking-tight">Sessão de manejo</h1>
+          <h1 className="font-[family-name:var(--font-display)] text-2xl font-extrabold leading-tight tracking-tight text-ink">
+            Sessão de manejo
+          </h1>
           <p className="mt-1 text-sm text-muted-foreground">
             Registre brinco e peso em sequência. A fila fica salva no aparelho.
           </p>
         </div>
 
         {savedOffline && (
-          <div className="flex items-center gap-2 rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-900">
+          <div className="flex items-center gap-2 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2.5 text-sm font-medium text-amber-900">
             <WifiOff className="h-4 w-4 shrink-0" />
             Salvo no aparelho — será enviado quando houver sinal.
           </div>
@@ -270,7 +272,7 @@ export default function SessaoPage() {
         {/* Inputs */}
         <div className="space-y-3">
           <div className="space-y-1.5">
-            <Label htmlFor="sessao-eartag">Brinco</Label>
+            <Label htmlFor="sessao-eartag" className="text-[15px]">Brinco</Label>
             <div className="flex gap-2">
               <Input
                 id="sessao-eartag"
@@ -287,7 +289,7 @@ export default function SessaoPage() {
                 placeholder="Ex.: 0427"
                 autoComplete="off"
                 autoCapitalize="characters"
-                className="h-12 text-base"
+                className="h-12 text-base tabular-nums"
               />
               <SessionScanButton
                 onResult={(value) => {
@@ -299,7 +301,7 @@ export default function SessaoPage() {
           </div>
 
           <div className="space-y-1.5">
-            <Label htmlFor="sessao-weight">Peso (kg)</Label>
+            <Label htmlFor="sessao-weight" className="text-[15px]">Peso (kg)</Label>
             <Input
               id="sessao-weight"
               value={weight}
@@ -313,17 +315,18 @@ export default function SessaoPage() {
               inputMode="numeric"
               placeholder="Ex.: 320"
               autoComplete="off"
-              className="h-12 text-base"
+              className="h-12 text-base tabular-nums"
             />
           </div>
 
           <Button
             type="button"
             onClick={handleAdd}
+            size="lg"
             className="h-14 w-full text-base"
           >
             <Plus className="mr-1 h-5 w-5" />
-            Adicionar
+            Adicionar à fila
           </Button>
         </div>
 
@@ -336,26 +339,42 @@ export default function SessaoPage() {
       </div>
 
       {/* Sticky footer: running count + total kg + finalize */}
-      <div className="sticky bottom-0 border-t bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80">
-        <div className="mx-auto flex w-full max-w-md flex-col gap-2">
-          <div className="flex items-center justify-between text-sm text-muted-foreground">
-            <span className="tabular-nums">
-              {queue.length}{" "}
-              {queue.length === 1 ? "entrada" : "entradas"}
-            </span>
-            <span className="font-medium tabular-nums text-foreground">
-              {totalKg} kg
-            </span>
+      <div className="sticky bottom-0 border-t border-border bg-background/95 px-4 py-3 backdrop-blur supports-[backdrop-filter]:bg-background/80">
+        <div className="mx-auto flex w-full max-w-md flex-col gap-2.5">
+          <div className="flex items-stretch gap-2">
+            <div className="flex-1 rounded-lg border border-border bg-card px-3 py-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                Na fila
+              </p>
+              <p className="text-xl font-extrabold tabular-nums text-ink">
+                {queue.length}{" "}
+                <span className="text-sm font-semibold text-muted-foreground">
+                  {queue.length === 1 ? "entrada" : "entradas"}
+                </span>
+              </p>
+            </div>
+            <div className="flex-1 rounded-lg border border-border bg-card px-3 py-2">
+              <p className="text-[11px] font-bold uppercase tracking-wider text-muted-foreground">
+                Peso total
+              </p>
+              <p className="text-xl font-extrabold tabular-nums text-ink">
+                {totalKg}{" "}
+                <span className="text-sm font-semibold text-muted-foreground">kg</span>
+              </p>
+            </div>
           </div>
           <Button
             type="button"
             onClick={handleFinalize}
             disabled={queue.length === 0 || isSaving}
+            size="lg"
             className="h-14 w-full text-base"
           >
             {isSaving
               ? "Salvando…"
-              : `Finalizar e salvar (${queue.length})`}
+              : queue.length === 0
+                ? "Finalizar e salvar"
+                : `Finalizar e salvar (${queue.length})`}
           </Button>
         </div>
       </div>

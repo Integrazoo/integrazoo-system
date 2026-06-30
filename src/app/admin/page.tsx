@@ -18,6 +18,7 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { Separator } from "@/components/ui/separator";
+import { PageHeader } from "@/components/ui/page-header";
 
 type BovineStatus = "ativo" | "vendido" | "finalizado" | "morto";
 
@@ -53,9 +54,9 @@ const STATUS_LABELS: Record<BovineStatus, string> = {
 };
 
 const STATUS_COLORS: Record<BovineStatus, string> = {
-  ativo: "bg-emerald-500",
-  vendido: "bg-blue-500",
-  finalizado: "bg-amber-500",
+  ativo: "bg-primary",
+  vendido: "bg-amber-500",
+  finalizado: "bg-slate-400",
   morto: "bg-rose-500",
 };
 
@@ -73,7 +74,7 @@ function StatCard({
   href?: string;
 }) {
   const inner = (
-    <Card className={href ? "transition-shadow hover:shadow-md" : ""}>
+    <Card className={href ? "transition-colors hover:border-primary/40" : ""}>
       <CardHeader className="flex flex-row items-center justify-between pb-2">
         <CardTitle className="text-sm font-medium text-muted-foreground">
           {title}
@@ -89,7 +90,16 @@ function StatCard({
       </CardContent>
     </Card>
   );
-  return href ? <Link href={href}>{inner}</Link> : inner;
+  return href ? (
+    <Link
+      href={href}
+      className="rounded-xl focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+    >
+      {inner}
+    </Link>
+  ) : (
+    inner
+  );
 }
 
 export default function AdminPage() {
@@ -111,12 +121,10 @@ export default function AdminPage() {
 
   return (
     <div className="flex flex-col gap-8">
-      <div>
-        <h1 className="text-2xl font-bold tracking-tight">Visão Geral</h1>
-        <p className="text-sm text-muted-foreground">
-          Estatísticas globais da plataforma INTEGRAZOO
-        </p>
-      </div>
+      <PageHeader
+        title="Visão geral"
+        description="Estatísticas globais da plataforma INTEGRAZOO."
+      />
 
       {/* Primary stats */}
       <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-4">

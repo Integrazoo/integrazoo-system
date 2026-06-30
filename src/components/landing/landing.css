@@ -1,0 +1,172 @@
+/* Landing-page-scoped styles. Everything is namespaced under .lp-* so it
+   never leaks into the app. Motion lives entirely inside
+   (prefers-reduced-motion: no-preference) so reduced-motion users and
+   browsers without scroll-driven-animation support always see final,
+   visible content — the reveals only enhance an already-visible page. */
+
+.lp-root {
+  font-family: var(--font-sans);
+  /* sturdy "field ledger" display face for headings */
+  --lp-display: var(--font-display), Georgia, "Times New Roman", serif;
+  /* committed brand greens */
+  --lp-green: #008754;
+  --lp-green-deep: #04321f;
+  --lp-green-700: #066b45;
+  --lp-mint: #dff6ea;
+  --lp-amber: #f1b42f;
+  --lp-amber-ink: #6b4a00;
+  --lp-ink: oklch(0.3163 0.035 259.38);
+  --lp-paper: oklch(0.9914 0.007 257.5);
+  color: var(--lp-ink);
+  line-height: 1.6;
+  text-rendering: optimizeLegibility;
+}
+
+.lp-display {
+  font-family: var(--lp-display);
+  font-weight: 800;
+  letter-spacing: -0.02em;
+  line-height: 1.04;
+  text-wrap: balance;
+}
+
+.lp-measure { max-width: 60ch; }
+.lp-tnum { font-variant-numeric: tabular-nums; }
+
+/* A quiet contour wash — evokes pasture/topography without stripes or
+   gradient-text. Pure radial soft light, brand-tinted. */
+.lp-hero-wash {
+  background:
+    radial-gradient(120% 90% at 50% -10%, color-mix(in oklch, var(--lp-mint) 70%, transparent) 0%, transparent 55%),
+    radial-gradient(80% 60% at 92% 8%, color-mix(in oklch, var(--lp-amber) 16%, transparent) 0%, transparent 45%),
+    var(--lp-paper);
+}
+
+/* Browser-chrome frame for the product screenshot. Elevation comes from a
+   layered box-shadow only (hairline ring + soft drop) — no border, so it
+   avoids the 1px-border + wide-shadow "ghost card" pairing. */
+.lp-frame {
+  border-radius: 14px;
+  background: #fff;
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--lp-ink) 9%, transparent),
+    0 2px 4px color-mix(in oklch, var(--lp-ink) 6%, transparent),
+    0 26px 50px -30px color-mix(in oklch, var(--lp-green-deep) 45%, transparent);
+  overflow: hidden;
+}
+
+/* Floating elevated chip/card (hero accent, save toast). Shadow-only edge. */
+.lp-pop {
+  background: #fff;
+  border-radius: 12px;
+  box-shadow:
+    0 0 0 1px color-mix(in oklch, var(--lp-ink) 8%, transparent),
+    0 18px 44px -26px color-mix(in oklch, var(--lp-green-deep) 50%, transparent);
+}
+.lp-frame-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  height: 34px;
+  padding: 0 14px;
+  border-bottom: 1px solid color-mix(in oklch, var(--lp-ink) 9%, transparent);
+  background: color-mix(in oklch, var(--lp-paper) 60%, #fff);
+}
+.lp-frame-dot { width: 9px; height: 9px; border-radius: 999px; }
+
+/* Status / sex pills that match the real app vocabulary exactly */
+.lp-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  line-height: 1.5;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+.lp-pill-ativo   { color: #08603e; background: var(--lp-mint); border-color: color-mix(in oklch, var(--lp-green) 22%, transparent); }
+.lp-pill-vendido { color: var(--lp-amber-ink); background: #fdf2d6; border-color: color-mix(in oklch, var(--lp-amber) 45%, transparent); }
+.lp-pill-fim     { color: #475569; background: #eef1f5; border-color: #d7dde6; }
+.lp-pill-macho   { color: #1d4ed8; background: #e7eeff; border-color: #c7d6fb; }
+.lp-pill-femea   { color: #be185d; background: #fde7f1; border-color: #f6cae0; }
+
+/* The ear-tag motif as a thin divider device */
+.lp-tag-rule {
+  height: 1px;
+  background: color-mix(in oklch, var(--lp-ink) 12%, transparent);
+}
+
+/* Bento cell — a single hairline border, no competing drop shadow */
+.lp-cell {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid color-mix(in oklch, var(--lp-ink) 11%, transparent);
+  border-radius: 14px;
+  background: #fff;
+  padding: clamp(1.1rem, 2.2vw, 1.5rem);
+  transition: border-color 200ms ease;
+}
+.lp-cell:hover { border-color: color-mix(in oklch, var(--lp-green) 35%, transparent); }
+
+/* Gentle placeholder under photos so a slow/lazy load never flashes stark
+   white — settles into the brand greens. */
+.lp-photo {
+  background:
+    linear-gradient(135deg,
+      color-mix(in oklch, var(--lp-green) 14%, var(--lp-mint)) 0%,
+      var(--lp-mint) 100%);
+}
+
+/* Small functional icon chip, matching the app's own iconography scale */
+.lp-icon {
+  display: inline-grid;
+  place-items: center;
+  width: 2rem;
+  height: 2rem;
+  border-radius: 9px;
+  background: var(--lp-mint);
+  color: var(--lp-green);
+}
+.lp-icon svg { width: 1.05rem; height: 1.05rem; }
+
+/* ---- Motion ----
+   Hard rule: the resting state of every element is fully VISIBLE. Motion is
+   only ever additive, so a static render, a headless renderer, a hidden tab,
+   reduced-motion, or an unsupported browser all show finished, visible
+   content. Nothing here can strand a section blank. */
+@keyframes lp-rise-in {
+  from { opacity: 0; transform: translateY(20px); }
+  to   { opacity: 1; transform: none; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  /* Hero: a single orchestrated entrance via @starting-style. The element's
+     normal style is visible; the starting style only applies on first paint
+     and transitions toward visible. Unsupported → instantly visible. */
+  .lp-rise {
+    transition:
+      opacity 0.6s ease,
+      transform 0.6s cubic-bezier(0.16, 1, 0.3, 1);
+    transition-delay: calc(var(--lp-d, 0) * 70ms);
+  }
+  @starting-style {
+    .lp-rise {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+  }
+
+  /* Below the fold: scroll-driven reveals, only where supported. The hidden
+     start state lives INSIDE @supports, so any browser without scroll-driven
+     animations keeps the visible resting state. */
+  @supports (animation-timeline: view()) {
+    .lp-reveal {
+      animation: lp-rise-in both linear;
+      animation-timeline: view();
+      animation-range: entry 2% cover 22%;
+    }
+  }
+}

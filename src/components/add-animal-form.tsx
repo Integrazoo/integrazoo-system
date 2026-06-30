@@ -43,8 +43,9 @@ const STEPS: StepperStep[] = [
     { id: 3, label: "Nascimento",    sub: "Data e peso",        icon: Baby },
 ];
 
-// Uppercase field label applied to every FormLabel in this form
-const FL = "text-[11px] font-bold text-muted-foreground uppercase tracking-[.05em]";
+// Field label applied to every FormLabel in this form. Plain, legible Inter
+// semibold (no tiny tracked-uppercase eyebrows) so labels read fast in the field.
+const FL = "text-sm font-semibold text-ink";
 
 export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setResetSteps }: AddAnimalFormProps) {
     const [step, setStep] = useState(1);
@@ -137,10 +138,10 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
     return (
         <Form {...form}>
             <form onSubmit={form.handleSubmit(onSubmit)}>
-                <div className="w-full bg-white border border-border rounded-2xl shadow-sm overflow-hidden">
+                <div className="w-full bg-card border border-border rounded-xl overflow-hidden">
 
                     {/* ── Card header ────────────────────────────── */}
-                    <div className="px-7 pt-[18px] pb-[18px] border-b border-[#f0f5f2] bg-[#fafcfb]">
+                    <div className="px-7 pt-[18px] pb-[18px] border-b border-border bg-muted/40">
                         <Stepper steps={STEPS} current={step} />
                     </div>
 
@@ -154,17 +155,25 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 mb-5">
                                     <FormField control={form.control} name="earTag" render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel className={FL}>Nº do Brinco <span className="text-primary normal-case">*</span></FormLabel>
+                                            <FormLabel className={FL}>Nº do brinco <span className="text-destructive">*</span></FormLabel>
                                             <FormControl>
-                                                <Input placeholder="Ex: 1234" {...field} className="font-mono tracking-[.04em]" />
+                                                <Input
+                                                    placeholder="Ex.: 5123"
+                                                    inputMode="numeric"
+                                                    autoComplete="off"
+                                                    {...field}
+                                                    className="font-mono tracking-[.04em] tabular-nums"
+                                                />
                                             </FormControl>
                                             <div className="min-h-[1.25rem]">
                                                 {isCheckingEarTag ? (
                                                     <p className="text-sm text-muted-foreground flex items-center">
-                                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Verificando...
+                                                        <Loader2 className="mr-2 h-4 w-4 animate-spin" /> Verificando…
                                                     </p>
                                                 ) : earTagStatus.available === true ? (
-                                                    <p className="text-sm text-green-600">{earTagStatus.message}</p>
+                                                    <p className="text-sm font-medium text-primary flex items-center">
+                                                        <Check className="mr-1.5 h-4 w-4" /> Brinco disponível
+                                                    </p>
                                                 ) : (
                                                     <FormMessage />
                                                 )}
@@ -173,14 +182,14 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                                     )} />
                                     <FormField control={form.control} name="name" render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel className={FL}>Nome</FormLabel>
-                                            <FormControl><Input placeholder="Ex: Mimosa" {...field} /></FormControl>
+                                            <FormLabel className={FL}>Nome <span className="text-xs font-normal text-muted-foreground">(opcional)</span></FormLabel>
+                                            <FormControl><Input placeholder="Ex.: Mimosa" {...field} /></FormControl>
                                             <div className="min-h-[1.25rem]"><FormMessage /></div>
                                         </FormItem>
                                     )} />
                                     <FormField control={form.control} name="sex" render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel className={FL}>Sexo <span className="text-primary normal-case">*</span></FormLabel>
+                                            <FormLabel className={FL}>Sexo <span className="text-destructive">*</span></FormLabel>
                                             <SexPicker value={field.value ?? ""} onChange={field.onChange} />
                                             <div className="min-h-[1.25rem]"><FormMessage /></div>
                                         </FormItem>
@@ -221,8 +230,8 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                                     )} />
                                     <FormField control={form.control} name="mark" render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel className={FL}>Marca ou Sinal</FormLabel>
-                                            <FormControl><Input placeholder="Ex: Marca da fazenda" {...field} /></FormControl>
+                                            <FormLabel className={FL}>Marca ou sinal</FormLabel>
+                                            <FormControl><Input placeholder="Ex.: Ferro da fazenda" {...field} /></FormControl>
                                             <div className="min-h-[1.25rem]"><FormMessage /></div>
                                         </FormItem>
                                     )} />
@@ -242,9 +251,9 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                                 </div>
                                 <FormField control={form.control} name="observation" render={({ field }) => (
                                     <FormItem>
-                                        <FormLabel className={FL}>Observações</FormLabel>
+                                        <FormLabel className={FL}>Observações <span className="text-xs font-normal text-muted-foreground">(opcional)</span></FormLabel>
                                         <FormControl>
-                                            <Textarea placeholder="Qualquer observação relevante sobre o animal…" {...field} />
+                                            <Textarea placeholder="Ex.: comprada na feira de março, mansa, cicatriz na orelha esquerda…" {...field} />
                                         </FormControl>
                                         <div className="min-h-[1.25rem]"><FormMessage /></div>
                                     </FormItem>
@@ -259,8 +268,8 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                                 <div className="mb-6">
                                     <FormField control={form.control} name="breed" render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel className={FL}>Raça <span className="text-primary normal-case">*</span></FormLabel>
-                                            <FormControl><Input placeholder="Ex: Nelore" {...field} /></FormControl>
+                                            <FormLabel className={FL}>Raça <span className="text-destructive">*</span></FormLabel>
+                                            <FormControl><Input placeholder="Ex.: Nelore" {...field} /></FormControl>
                                             <div className="min-h-[1.25rem]"><FormMessage /></div>
                                         </FormItem>
                                     )} />
@@ -275,22 +284,22 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4 mb-6">
                                     <FormField control={form.control} name="fatherEarTag" render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel className={FL}>Brinco do Pai</FormLabel>
-                                            <FormControl><Input placeholder="Brinco do reprodutor" {...field} className="font-mono tracking-[.04em]" /></FormControl>
+                                            <FormLabel className={FL}>Brinco do pai</FormLabel>
+                                            <FormControl><Input placeholder="Ex.: 1042" inputMode="numeric" {...field} className="font-mono tracking-[.04em] tabular-nums" /></FormControl>
                                             <div className="min-h-[1.25rem]"><FormMessage /></div>
                                         </FormItem>
                                     )} />
                                     <FormField control={form.control} name="fatherName" render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel className={FL}>Nome do Pai</FormLabel>
-                                            <FormControl><Input placeholder="Nome do reprodutor" {...field} /></FormControl>
+                                            <FormLabel className={FL}>Nome do pai</FormLabel>
+                                            <FormControl><Input placeholder="Ex.: Trovão" {...field} /></FormControl>
                                             <div className="min-h-[1.25rem]"><FormMessage /></div>
                                         </FormItem>
                                     )} />
                                     <FormField control={form.control} name="fatherBreed" render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel className={FL}>Raça do Pai</FormLabel>
-                                            <FormControl><Input placeholder="Raça do reprodutor" {...field} /></FormControl>
+                                            <FormLabel className={FL}>Raça do pai</FormLabel>
+                                            <FormControl><Input placeholder="Ex.: Angus" {...field} /></FormControl>
                                             <div className="min-h-[1.25rem]"><FormMessage /></div>
                                         </FormItem>
                                     )} />
@@ -305,22 +314,22 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                                 <div className="grid grid-cols-1 md:grid-cols-3 gap-x-6 gap-y-4">
                                     <FormField control={form.control} name="motherEarTag" render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel className={FL}>Brinco da Mãe</FormLabel>
-                                            <FormControl><Input placeholder="Brinco da matriz" {...field} className="font-mono tracking-[.04em]" /></FormControl>
+                                            <FormLabel className={FL}>Brinco da mãe</FormLabel>
+                                            <FormControl><Input placeholder="Ex.: 0987" inputMode="numeric" {...field} className="font-mono tracking-[.04em] tabular-nums" /></FormControl>
                                             <div className="min-h-[1.25rem]"><FormMessage /></div>
                                         </FormItem>
                                     )} />
                                     <FormField control={form.control} name="motherName" render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel className={FL}>Nome da Mãe</FormLabel>
-                                            <FormControl><Input placeholder="Nome da matriz" {...field} /></FormControl>
+                                            <FormLabel className={FL}>Nome da mãe</FormLabel>
+                                            <FormControl><Input placeholder="Ex.: Estrela" {...field} /></FormControl>
                                             <div className="min-h-[1.25rem]"><FormMessage /></div>
                                         </FormItem>
                                     )} />
                                     <FormField control={form.control} name="motherBreed" render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel className={FL}>Raça da Mãe</FormLabel>
-                                            <FormControl><Input placeholder="Raça da matriz" {...field} /></FormControl>
+                                            <FormLabel className={FL}>Raça da mãe</FormLabel>
+                                            <FormControl><Input placeholder="Ex.: Nelore" {...field} /></FormControl>
                                             <div className="min-h-[1.25rem]"><FormMessage /></div>
                                         </FormItem>
                                     )} />
@@ -335,11 +344,11 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 mb-7">
                                     <FormField control={form.control} name="dateOfBirth" render={({ field }) => (
                                         <FormItem className="flex flex-col">
-                                            <FormLabel className={cn(FL, "mb-1")}>Data de Nascimento</FormLabel>
+                                            <FormLabel className={cn(FL, "mb-1")}>Data de nascimento</FormLabel>
                                             <Popover>
                                                 <PopoverTrigger asChild>
                                                     <FormControl>
-                                                        <Button variant="outline" className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                                                        <Button variant="outline" className={cn("h-10 pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
                                                             {field.value ? format(field.value, "PPP", { locale: ptBR }) : <span>Escolha uma data</span>}
                                                             <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                                                         </Button>
@@ -354,10 +363,10 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                                     )} />
                                     <FormField control={form.control} name="weightInBirthKG" render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel className={FL}>Peso ao Nascer (kg)</FormLabel>
+                                            <FormLabel className={FL}>Peso ao nascer <span className="text-xs font-normal text-muted-foreground">(kg)</span></FormLabel>
                                             <div className="relative">
                                                 <FormControl>
-                                                    <Input type="number" placeholder="Ex: 35" {...field} value={field.value ?? ""} className="pr-10" />
+                                                    <Input type="number" inputMode="decimal" placeholder="Ex.: 35" {...field} value={field.value ?? ""} className="pr-10 tabular-nums" />
                                                 </FormControl>
                                                 <span className="absolute right-3 top-1/2 -translate-y-1/2 text-[12px] font-semibold text-muted-foreground pointer-events-none">kg</span>
                                             </div>
@@ -367,15 +376,15 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                                 </div>
 
                                 {/* Financeiro (Phase 1) — opcional, mas visualmente sugerido */}
-                                <SectionHead icon={DollarSign} title="Financeiro" sub="Opcional — custo e data de aquisição" accentBg="bg-[#dff6ea]" />
+                                <SectionHead icon={DollarSign} title="Financeiro" sub="Opcional — custo e data de aquisição" />
                                 <div className="grid grid-cols-1 md:grid-cols-2 gap-x-6 gap-y-4 mb-7">
                                     <FormField control={form.control} name="acquisitionCost" render={({ field }) => (
                                         <FormItem>
-                                            <FormLabel className={FL}>Custo de Aquisição (R$)</FormLabel>
+                                            <FormLabel className={FL}>Custo de aquisição <span className="text-xs font-normal text-muted-foreground">(R$)</span></FormLabel>
                                             <div className="relative">
                                                 <span className="absolute left-3 top-1/2 -translate-y-1/2 text-[12px] font-semibold text-muted-foreground pointer-events-none">R$</span>
                                                 <FormControl>
-                                                    <Input type="number" inputMode="decimal" step="0.01" min="0" placeholder="Ex: 2500,00" {...field} value={field.value ?? ""} className="pl-9" />
+                                                    <Input type="number" inputMode="decimal" step="0.01" min="0" placeholder="Ex.: 2500,00" {...field} value={field.value ?? ""} className="pl-9 tabular-nums" />
                                                 </FormControl>
                                             </div>
                                             <div className="min-h-[1.25rem]"><FormMessage /></div>
@@ -383,11 +392,11 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                                     )} />
                                     <FormField control={form.control} name="acquisitionDate" render={({ field }) => (
                                         <FormItem className="flex flex-col">
-                                            <FormLabel className={cn(FL, "mb-1")}>Data de Aquisição</FormLabel>
+                                            <FormLabel className={cn(FL, "mb-1")}>Data de aquisição</FormLabel>
                                             <Popover>
                                                 <PopoverTrigger asChild>
                                                     <FormControl>
-                                                        <Button variant="outline" className={cn("pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
+                                                        <Button variant="outline" className={cn("h-10 pl-3 text-left font-normal", !field.value && "text-muted-foreground")}>
                                                             {field.value ? format(field.value, "PPP", { locale: ptBR }) : <span>Escolha uma data</span>}
                                                             <CalendarIcon className="ml-auto h-4 w-4 opacity-50" />
                                                         </Button>
@@ -403,8 +412,8 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                                 </div>
 
                                 {/* Summary of previous steps */}
-                                <div className="bg-[#f7faf9] border border-[#e0ede8] rounded-xl px-[18px] py-4">
-                                    <div className="flex items-center gap-1.5 text-[11.5px] font-bold uppercase tracking-[.05em] text-[#7a9085] mb-3">
+                                <div className="bg-muted/40 border border-border rounded-xl px-[18px] py-4">
+                                    <div className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-[.05em] text-muted-foreground mb-3">
                                         <Info className="w-[13px] h-[13px]" />
                                         Resumo do cadastro
                                     </div>
@@ -427,29 +436,30 @@ export function AddAnimalForm({ onSubmit, isSubmitting, form, resetSteps, setRes
                     </div>
 
                     {/* ── Footer ─────────────────────────────────── */}
-                    <div className="px-7 py-3.5 border-t border-[#f0f5f2] flex items-center justify-between bg-[#fafcfb]">
+                    <div className="px-7 py-4 border-t border-border flex items-center justify-between gap-3 bg-muted/40">
                         <div>
                             {step > 1 && (
-                                <Button type="button" variant="outline" onClick={handleBack} disabled={isSubmitting}>
+                                <Button type="button" variant="outline" size="lg" onClick={handleBack} disabled={isSubmitting}>
                                     <ArrowLeft className="mr-2 h-4 w-4" /> Voltar
                                 </Button>
                             )}
                         </div>
                         <div className="flex gap-2.5 items-center">
                             {step < 3 && (
-                                <Button type="button" onClick={handleNext} disabled={submitDisabled}>
+                                <Button type="button" size="lg" onClick={handleNext} disabled={submitDisabled}>
                                     Próximo <ArrowRight className="ml-2 h-4 w-4" />
                                 </Button>
                             )}
                             {step === 3 && (
                                 <Button
                                     type="submit"
+                                    size="lg"
                                     disabled={isSubmitting}
-                                    className="px-7"
+                                    className="px-8 font-semibold"
                                 >
                                     {isSubmitting
-                                        ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Salvando...</>
-                                        : <><Save className="mr-2 h-4 w-4" /> Salvar Animal</>
+                                        ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" /> Cadastrando…</>
+                                        : <><Save className="mr-2 h-4 w-4" /> Cadastrar animal</>
                                     }
                                 </Button>
                             )}

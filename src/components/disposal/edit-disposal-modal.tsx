@@ -14,8 +14,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Command, CommandInput, CommandList, CommandItem, CommandGroup, CommandEmpty } from "@/components/ui/command";
-import { Check, ChevronsUpDown, Loader2, CalendarIcon } from "lucide-react";
+import { Check, ChevronsUpDown, Loader2, CalendarIcon, LogOut, X } from "lucide-react";
 import { toast } from "sonner";
+import { EarTag } from "@/components/landing/marks";
 import { Calendar } from "@/components/ui/calendar";
 import { format } from "date-fns";
 import { ptBR } from "date-fns/locale";
@@ -117,7 +118,9 @@ export function EditDisposalModal({ isOpen, onClose, disposal, onDisposalUpdated
       const resp = await res.json();
       if (!res.ok) throw new Error(resp.error || 'Falha ao atualizar registro');
 
-      toast.success('Registro atualizado com sucesso');
+      toast.success('Saída atualizada', {
+        description: selectedBovine?.earTag ? `Brinco ${selectedBovine.earTag}` : undefined,
+      });
       onDisposalUpdated?.();
       onClose();
       router.refresh();
@@ -130,33 +133,60 @@ export function EditDisposalModal({ isOpen, onClose, disposal, onDisposalUpdated
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[520px]">
+      <DialogContent className="sm:max-w-[440px]">
         <DialogHeader>
-          <DialogTitle>Editar Registro de Saída</DialogTitle>
-          <DialogDescription>Atualize os campos necessários.</DialogDescription>
+          <DialogTitle className="flex items-center gap-2">
+            <LogOut className="h-5 w-5 text-secondary" />
+            Editar saída
+          </DialogTitle>
+          <DialogDescription>Atualize os dados desta saída.</DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit}>
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label className="text-right">Brinco</Label>
+        <form onSubmit={handleSubmit} className="space-y-5 pt-1">
+          {/* Animal */}
+          <div className="space-y-1.5">
+            <Label className="text-sm font-semibold">Animal</Label>
+            {selectedBovine ? (
+              <div className="flex items-center gap-3 rounded-lg border border-primary/30 bg-primary-light px-3 py-2.5">
+                <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card text-primary">
+                  <EarTag style={{ width: 18, height: 18 }} />
+                </span>
+                <div className="min-w-0 flex-1">
+                  <span className="block text-base font-bold tabular-nums leading-tight text-ink">{selectedBovine.earTag}</span>
+                  {selectedBovine.name && (
+                    <span className="block truncate text-sm text-primary-dark">{selectedBovine.name}</span>
+                  )}
+                </div>
+                <Button
+                  type="button"
+                  variant="ghost"
+                  size="icon-sm"
+                  className="shrink-0 text-primary-dark hover:bg-card/60"
+                  onClick={() => setSelectedBovine(null)}
+                  aria-label="Trocar animal selecionado"
+                >
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+            ) : (
               <Popover>
-                <PopoverTrigger asChild className="col-span-3">
-                  <Button variant="outline" className="w-full justify-between">
-                    {selectedBovine ? `${selectedBovine.earTag} ${selectedBovine.name ? '- ' + selectedBovine.name : ''}` : 'Selecione ou busque um animal...'}
+                <PopoverTrigger asChild>
+                  <Button variant="outline" className="h-11 w-full justify-between font-normal text-muted-foreground">
+                    Buscar por brinco ou nome…
                     <ChevronsUpDown className="ml-2 h-4 w-4 shrink-0 opacity-50" />
                   </Button>
                 </PopoverTrigger>
-                <PopoverContent className="w-[300px] p-0">
+                <PopoverContent className="w-[var(--radix-popover-trigger-width)] p-0" align="start">
                   <Command>
-                    <CommandInput placeholder="Buscar por brinco ou nome..." value={bovineSearch} onValueChange={setBovineSearch} />
+                    <CommandInput placeholder="Ex.: 5123 ou Mimosa" value={bovineSearch} onValueChange={setBovineSearch} />
                     <CommandList>
-                      {isSearching && <div className="flex justify-center py-2"><Loader2 className="h-4 w-4 animate-spin" /></div>}
+                      {isSearching && <div className="flex justify-center py-3"><Loader2 className="h-4 w-4 animate-spin text-muted-foreground" /></div>}
                       <CommandEmpty>Nenhum animal encontrado.</CommandEmpty>
                       <CommandGroup>
                         {foundBovines.map((b) => (
                           <CommandItem key={b.earTag} value={`${b.earTag} ${b.name}`} onSelect={() => { setSelectedBovine(b); setBovineSearch(''); }}>
-                            <Check className="mr-2 h-4 w-4" />
-                            {b.earTag} - {b.name}
+                            <Check className="mr-2 h-4 w-4 opacity-0" />
+                            <span className="font-semibold tabular-nums">{b.earTag}</span>
+                            {b.name && <span className="ml-2 text-muted-foreground">{b.name}</span>}
                           </CommandItem>
                         ))}
                       </CommandGroup>
@@ -164,63 +194,75 @@ export function EditDisposalModal({ isOpen, onClose, disposal, onDisposalUpdated
                   </Command>
                 </PopoverContent>
               </Popover>
-            </div>
+            )}
+          </div>
 
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label className="text-right">Motivo</Label>
-              <Select value={reason} onValueChange={(v) => setReason(v as any)}>
-                <SelectTrigger className="col-span-3"><SelectValue placeholder="Selecione o motivo" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="venda">Venda</SelectItem>
-                  <SelectItem value="finalizado">Finalizado</SelectItem>
-                  <SelectItem value="morte">Morte</SelectItem>
-                </SelectContent>
-              </Select>
-            </div>
+          {/* Motivo */}
+          <div className="space-y-1.5">
+            <Label className="text-sm font-semibold">Motivo</Label>
+            <Select value={reason} onValueChange={(v) => setReason(v as any)}>
+              <SelectTrigger className="h-11 w-full"><SelectValue placeholder="Selecione o motivo" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="venda">Venda</SelectItem>
+                <SelectItem value="morte">Morte</SelectItem>
+                <SelectItem value="finalizado">Finalizado</SelectItem>
+              </SelectContent>
+            </Select>
+          </div>
 
-            {(reason as string) === 'venda' && (
-              <div className="grid grid-cols-4 items-start gap-4">
-                <Label className="text-right mt-2">Venda</Label>
-                <div className="col-span-3 grid grid-cols-2 gap-3 rounded-lg border border-[#dff6ea] bg-[#f7fcf9] p-3">
-                  <div className="flex flex-col gap-1.5">
-                    <Label className="text-xs font-semibold">Preço (R$)</Label>
-                    <Input type="number" inputMode="decimal" step="0.01" min="0" placeholder="Ex: 4500,00" value={salePrice} onChange={(e) => setSalePrice(e.target.value)} />
-                  </div>
-                  <div className="flex flex-col gap-1.5">
-                    <Label className="text-xs font-semibold">Peso na venda (kg)</Label>
-                    <Input type="number" inputMode="numeric" min="0" placeholder="Ex: 480" value={saleWeightKg} onChange={(e) => setSaleWeightKg(e.target.value)} />
-                  </div>
-                  <div className="col-span-2 flex flex-col gap-1.5">
-                    <Label className="text-xs font-semibold">Comprador</Label>
-                    <Input placeholder="Nome do comprador" value={buyer} onChange={(e) => setBuyer(e.target.value)} />
-                  </div>
+          {/* Campos financeiros — apenas para venda */}
+          {(reason as string) === 'venda' && (
+            <div className="grid grid-cols-2 gap-3 rounded-lg border border-[#b3e6ce] bg-primary-light/50 p-3">
+              <div className="flex flex-col gap-1.5">
+                <Label className="text-sm font-semibold">Preço (R$)</Label>
+                <div className="relative">
+                  <span className="absolute left-2.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-muted-foreground pointer-events-none">R$</span>
+                  <Input type="number" inputMode="decimal" step="0.01" min="0" placeholder="Ex.: 4500,00" className="h-11 pl-8 tabular-nums" value={salePrice} onChange={(e) => setSalePrice(e.target.value)} />
                 </div>
               </div>
-            )}
-
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label className="text-right">Descrição</Label>
-              <Textarea className="col-span-3" value={observation} onChange={(e) => setObservation(e.target.value)} />
+              <div className="flex flex-col gap-1.5">
+                <Label className="text-sm font-semibold">Peso na venda (kg)</Label>
+                <div className="relative">
+                  <Input type="number" inputMode="numeric" min="0" placeholder="Ex.: 480" className="h-11 pr-8 tabular-nums" value={saleWeightKg} onChange={(e) => setSaleWeightKg(e.target.value)} />
+                  <span className="absolute right-2.5 top-1/2 -translate-y-1/2 text-sm font-semibold text-muted-foreground pointer-events-none">kg</span>
+                </div>
+              </div>
+              <div className="col-span-2 flex flex-col gap-1.5">
+                <Label className="text-sm font-semibold">Comprador</Label>
+                <Input className="h-11" placeholder="Ex.: Fazenda Boa Vista" value={buyer} onChange={(e) => setBuyer(e.target.value)} />
+              </div>
             </div>
+          )}
 
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label className="text-right">Data</Label>
-              <Popover>
-                <PopoverTrigger asChild className="col-span-3">
-                  <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !date && "text-muted-foreground") }>
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {date ? format(date, 'dd/MM/yyyy', { locale: ptBR }) : 'Selecione a data'}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar mode="single" selected={date || undefined} onSelect={(d) => d && setDate(d)} captionLayout="dropdown" locale={ptBR} />
-                </PopoverContent>
-              </Popover>
-            </div>
+          {/* Data */}
+          <div className="space-y-1.5">
+            <Label className="text-sm font-semibold">Data</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button variant="outline" className={cn("h-11 w-full justify-start text-left font-normal", !date && "text-muted-foreground") }>
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {date ? format(date, 'dd/MM/yyyy', { locale: ptBR }) : 'Selecione a data'}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar mode="single" selected={date || undefined} onSelect={(d) => d && setDate(d)} captionLayout="dropdown" locale={ptBR} />
+              </PopoverContent>
+            </Popover>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-            <Button type="submit" disabled={isSaving}>{isSaving ? 'Salvando...' : 'Salvar'}</Button>
+
+          {/* Descrição */}
+          <div className="space-y-1.5">
+            <Label className="text-sm font-semibold">
+              Descrição <span className="text-xs text-muted-foreground font-normal">(opcional)</span>
+            </Label>
+            <Textarea className="resize-none" rows={3} placeholder="Detalhe o motivo da saída…" value={observation} onChange={(e) => setObservation(e.target.value)} />
+          </div>
+
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" size="lg" onClick={onClose}>Cancelar</Button>
+            <Button type="submit" size="lg" variant="secondary" disabled={isSaving}>
+              {isSaving ? <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Salvando…</> : 'Salvar saída'}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

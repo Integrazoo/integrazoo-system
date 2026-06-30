@@ -37,6 +37,7 @@ import {
   AlertDialogTrigger,
 } from '@/components/ui/alert-dialog';
 import { Loader2, Plus, Edit2, Trash2, Syringe } from 'lucide-react';
+import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/utils';
 
 import { HealthEventType } from '@/lib/models/health_event';
@@ -261,7 +262,7 @@ export function ProtocolManagerModal({ open, onOpenChange, onChanged }: Protocol
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label>Nome *</Label>
-                <Input placeholder="ex: Aftosa anual" {...register('name')} />
+                <Input placeholder="Ex.: Aftosa anual" {...register('name')} />
                 {errors.name && <p className="text-xs text-destructive">{errors.name.message}</p>}
               </div>
               <div className="space-y-1.5">
@@ -289,7 +290,7 @@ export function ProtocolManagerModal({ open, onOpenChange, onChanged }: Protocol
                     className={cn(
                       'rounded-full border px-3 py-1 text-xs font-medium transition-colors',
                       audience === a
-                        ? 'bg-[#008754] border-[#008754] text-white'
+                        ? 'bg-primary border-primary text-primary-foreground'
                         : 'bg-white border-border text-muted-foreground hover:bg-muted/50',
                     )}
                   >
@@ -333,7 +334,7 @@ export function ProtocolManagerModal({ open, onOpenChange, onChanged }: Protocol
                     className={cn(
                       'flex-1 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors',
                       scheduleType === s
-                        ? 'bg-[#008754] border-[#008754] text-white'
+                        ? 'bg-primary border-primary text-primary-foreground'
                         : 'bg-white border-border text-muted-foreground hover:bg-muted/50',
                     )}
                   >
@@ -349,7 +350,7 @@ export function ProtocolManagerModal({ open, onOpenChange, onChanged }: Protocol
                 <Input
                   type="number"
                   min={1}
-                  placeholder="ex: 365"
+                  placeholder="Ex.: 365"
                   {...register('intervalDays', { setValueAs: (v) => (v === '' || v == null ? null : Number(v)) })}
                 />
                 {errors.intervalDays && <p className="text-xs text-destructive">{errors.intervalDays.message}</p>}
@@ -369,7 +370,7 @@ export function ProtocolManagerModal({ open, onOpenChange, onChanged }: Protocol
                         className={cn(
                           'rounded-md border px-2.5 py-1 text-xs font-medium transition-colors w-12',
                           active
-                            ? 'bg-[#008754] border-[#008754] text-white'
+                            ? 'bg-primary border-primary text-primary-foreground'
                             : 'bg-white border-border text-muted-foreground hover:bg-muted/50',
                         )}
                       >
@@ -386,7 +387,7 @@ export function ProtocolManagerModal({ open, onOpenChange, onChanged }: Protocol
             <div className="grid grid-cols-2 gap-3">
               <div className="space-y-1.5">
                 <Label>Produto padrão</Label>
-                <Input placeholder="ex: Aftosa Bivalente" {...register('productName')} />
+                <Input placeholder="Ex.: Aftosa Bivalente" {...register('productName')} />
               </div>
               <div className="space-y-1.5">
                 <Label>Tolerância (dias)</Label>
@@ -427,10 +428,16 @@ export function ProtocolManagerModal({ open, onOpenChange, onChanged }: Protocol
                 <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
               </div>
             ) : protocols.length === 0 ? (
-              <div className="flex flex-col items-center gap-2 py-10 text-center">
-                <Syringe className="h-8 w-8 text-muted-foreground/30" />
-                <p className="text-sm text-muted-foreground">Nenhum protocolo cadastrado.</p>
-              </div>
+              <EmptyState
+                icon={Syringe}
+                title="Nenhum protocolo cadastrado"
+                description="Crie o primeiro protocolo para o sistema acompanhar quem precisa de manejo."
+                action={
+                  <Button variant="outline" size="sm" onClick={openCreate}>
+                    <Plus className="h-3.5 w-3.5 mr-1.5" /> Novo protocolo
+                  </Button>
+                }
+              />
             ) : (
               <ul className="divide-y">
                 {protocols.map((p) => (

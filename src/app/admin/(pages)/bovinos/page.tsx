@@ -12,7 +12,7 @@ import {
   Check,
   ChevronsUpDown,
   Search,
-  Users,
+  Beef,
 } from "lucide-react";
 import { toast } from "sonner";
 
@@ -48,6 +48,8 @@ import {
   CommandList,
 } from "@/components/ui/command";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 
 import { cn } from "@/lib/utils";
 import { Bovine } from "@/lib/models/bovine";
@@ -178,13 +180,10 @@ export default function AdminPage() {
 
   return (
     <div className="w-full p-6 md:p-10 space-y-6">
-      {/* Header */}
-      <div className="flex items-center gap-3">
-        <Users className="h-7 w-7 text-muted-foreground" />
-        <h1 className="text-3xl font-bold tracking-tight">
-          Painel de Administração
-        </h1>
-      </div>
+      <PageHeader
+        title="Bovinos por usuário"
+        description="Selecione um usuário para inspecionar o rebanho registrado na conta dele."
+      />
 
       {/* User selector */}
       <Card>
@@ -336,7 +335,7 @@ export default function AdminPage() {
           </div>
 
           {/* Table */}
-          <div className="rounded-md border overflow-hidden">
+          <div className="rounded-xl border border-border overflow-hidden bg-card">
             <Table>
               <TableHeader>
                 {table.getHeaderGroups().map((headerGroup) => (
@@ -347,7 +346,7 @@ export default function AdminPage() {
                     {headerGroup.headers.map((header) => (
                       <TableHead
                         key={header.id}
-                        className="whitespace-nowrap font-semibold"
+                        className="whitespace-nowrap text-[11px] uppercase tracking-wider font-bold text-muted-foreground"
                         style={{
                           width:
                             header.getSize() !== 150
@@ -434,12 +433,11 @@ export default function AdminPage() {
           )}
         </>
       ) : (
-        <div className="flex flex-col items-center justify-center py-20 text-muted-foreground gap-3">
-          <Users className="h-12 w-12 opacity-30" />
-          <p className="text-base">
-            Selecione um usuário para visualizar o rebanho.
-          </p>
-        </div>
+        <EmptyState
+          icon={Beef}
+          title="Nenhum usuário selecionado"
+          description="Escolha um usuário acima para visualizar e filtrar o rebanho registrado na conta dele."
+        />
       )}
     </div>
   );

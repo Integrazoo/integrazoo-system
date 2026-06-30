@@ -16,16 +16,25 @@ interface DeleteDisposalAlertProps {
   onClose: () => void;
   onConfirm: () => void;
   isDeleting: boolean;
+  earTag?: string | null;
 }
 
-export function DeleteDisposalAlert({ isOpen, onClose, onConfirm, isDeleting }: DeleteDisposalAlertProps) {
+export function DeleteDisposalAlert({ isOpen, onClose, onConfirm, isDeleting, earTag }: DeleteDisposalAlertProps) {
   return (
     <AlertDialog open={isOpen} onOpenChange={onClose}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Você tem certeza absoluta?</AlertDialogTitle>
+          <AlertDialogTitle>Excluir este registro de saída?</AlertDialogTitle>
           <AlertDialogDescription>
-            Esta ação não pode ser desfeita. Isso irá remover permanentemente o registro de saída do sistema.
+            {earTag ? (
+              <>
+                A saída do brinco{" "}
+                <span className="font-semibold tabular-nums text-foreground">{earTag}</span>{" "}
+                será removida permanentemente. Essa ação não pode ser desfeita.
+              </>
+            ) : (
+              "Esta ação não pode ser desfeita. O registro de saída será removido permanentemente do sistema."
+            )}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -41,10 +50,10 @@ export function DeleteDisposalAlert({ isOpen, onClose, onConfirm, isDeleting }: 
             {isDeleting ? (
               <>
                 <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Excluindo...
+                Excluindo…
               </>
             ) : (
-              "Confirmar Exclusão"
+              "Excluir saída"
             )}
           </Button>
         </AlertDialogFooter>
