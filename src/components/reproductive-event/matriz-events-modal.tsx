@@ -193,7 +193,9 @@ export function MatrizEventsModal({
       })
       const json = await res.json()
       if (!res.ok) throw new Error(json.error || 'Falha ao criar evento')
-      toast.success('Evento registrado com sucesso')
+      toast.success('Evento salvo', {
+        description: `Brinco ${matriz.earTag} · ${getEventTypeConfig(formEventType).label}`,
+      })
       resetForm()
       setShowAddForm(false)
       await fetchEvents()
@@ -340,13 +342,11 @@ export function MatrizEventsModal({
           <div className="border-t px-6 py-4 shrink-0 bg-muted/20">
             {!showAddForm ? (
               <Button
-                variant="outline"
-                size="sm"
                 className="gap-2"
                 onClick={() => setShowAddForm(true)}
               >
                 <Plus className="h-4 w-4" />
-                Adicionar Evento
+                Adicionar evento
               </Button>
             ) : (
               <div className="space-y-4">
@@ -366,15 +366,14 @@ export function MatrizEventsModal({
                 <div className="grid grid-cols-2 gap-x-4 gap-y-3">
                   {/* Date */}
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-medium">Data <span className="text-destructive">*</span></Label>
+                    <Label className="text-sm font-semibold">Data <span className="text-destructive">*</span></Label>
                     <Popover>
                       <PopoverTrigger asChild>
                         <Button
                           variant="outline"
-                          size="sm"
-                          className={cn('w-full justify-start text-left font-normal', !formDate && 'text-muted-foreground')}
+                          className={cn('h-10 w-full justify-start text-left font-normal', !formDate && 'text-muted-foreground')}
                         >
-                          <CalendarIcon className="mr-2 h-3.5 w-3.5" />
+                          <CalendarIcon className="mr-2 h-4 w-4" />
                           {formDate ? format(formDate, 'dd/MM/yyyy', { locale: ptBR }) : 'Selecione'}
                         </Button>
                       </PopoverTrigger>
@@ -392,9 +391,9 @@ export function MatrizEventsModal({
 
                   {/* Event Type */}
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-medium">Tipo <span className="text-destructive">*</span></Label>
+                    <Label className="text-sm font-semibold">Tipo <span className="text-destructive">*</span></Label>
                     <Select value={formEventType} onValueChange={setFormEventType}>
-                      <SelectTrigger className="h-8 text-sm">
+                      <SelectTrigger className="h-10 text-sm">
                         <SelectValue placeholder="Selecione o tipo" />
                       </SelectTrigger>
                       <SelectContent>
@@ -408,9 +407,9 @@ export function MatrizEventsModal({
 
                   {/* Result */}
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-medium">Resultado</Label>
+                    <Label className="text-sm font-semibold">Resultado</Label>
                     <Select value={formResult} onValueChange={setFormResult} disabled={!formEventType}>
-                      <SelectTrigger className="h-8 text-sm">
+                      <SelectTrigger className="h-10 text-sm">
                         <SelectValue placeholder="Resultado" />
                       </SelectTrigger>
                       <SelectContent>
@@ -441,12 +440,12 @@ export function MatrizEventsModal({
 
                   {/* Bull EarTag */}
                   <div className="space-y-1.5">
-                    <Label className="text-xs font-medium">
+                    <Label className="text-sm font-semibold">
                       Touro <span className="text-muted-foreground font-normal">(opcional)</span>
                     </Label>
                     <Input
-                      className="h-8 text-sm"
-                      placeholder="Brinco do touro"
+                      className="h-10 text-sm tabular-nums"
+                      placeholder="Ex.: T-204"
                       value={formBullEarTag}
                       onChange={(e) => setFormBullEarTag(e.target.value)}
                     />
@@ -455,7 +454,7 @@ export function MatrizEventsModal({
 
                 {/* Observation */}
                 <div className="space-y-1.5">
-                  <Label className="text-xs font-medium">
+                  <Label className="text-sm font-semibold">
                     Observação <span className="text-muted-foreground font-normal">(opcional)</span>
                   </Label>
                   <Textarea
@@ -468,21 +467,20 @@ export function MatrizEventsModal({
                 </div>
 
                 <div className="flex justify-end gap-2">
-                  <Button variant="outline" size="sm" onClick={handleCancelForm}>
+                  <Button variant="outline" onClick={handleCancelForm}>
                     Cancelar
                   </Button>
                   <Button
-                    size="sm"
                     disabled={isSaving || !formEventType}
                     onClick={handleAddSubmit}
                   >
                     {isSaving ? (
                       <>
-                        <Loader2 className="h-3.5 w-3.5 animate-spin mr-1.5" />
+                        <Loader2 className="h-4 w-4 animate-spin mr-2" />
                         Salvando…
                       </>
                     ) : (
-                      'Salvar Evento'
+                      'Salvar evento'
                     )}
                   </Button>
                 </div>

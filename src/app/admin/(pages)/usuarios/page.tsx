@@ -27,6 +27,7 @@ import {
   AlertDialogHeader,
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog";
+import { PageHeader } from "@/components/ui/page-header";
 
 type Role = "USER" | "ADMIN";
 
@@ -118,6 +119,11 @@ export default function UsuariosPage() {
   return (
     <>
       <div className="flex flex-col gap-6">
+        <PageHeader
+          title="Usuários"
+          description="Gerencie contas e cargos da plataforma."
+        />
+
         {/* Stats */}
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
           <Card>
@@ -128,7 +134,7 @@ export default function UsuariosPage() {
               <Users className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold">{loading ? "—" : users.length}</p>
+              <p className="text-2xl font-bold tabular-nums">{loading ? "—" : users.length}</p>
             </CardContent>
           </Card>
           <Card>
@@ -139,7 +145,7 @@ export default function UsuariosPage() {
               <Shield className="h-4 w-4 text-muted-foreground" />
             </CardHeader>
             <CardContent>
-              <p className="text-2xl font-bold">{loading ? "—" : adminCount}</p>
+              <p className="text-2xl font-bold tabular-nums">{loading ? "—" : adminCount}</p>
             </CardContent>
           </Card>
         </div>
@@ -161,12 +167,12 @@ export default function UsuariosPage() {
           <CardContent className="p-0">
             <Table>
               <TableHeader>
-                <TableRow>
-                  <TableHead className="pl-6">Nome</TableHead>
-                  <TableHead>E-mail</TableHead>
-                  <TableHead>Cargo</TableHead>
-                  <TableHead>Membro desde</TableHead>
-                  <TableHead className="pr-6 text-right">Ação</TableHead>
+                <TableRow className="bg-muted/40 hover:bg-muted/40">
+                  <TableHead className="pl-6 text-[11px] uppercase tracking-wider font-bold text-muted-foreground">Nome</TableHead>
+                  <TableHead className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground">E-mail</TableHead>
+                  <TableHead className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground">Cargo</TableHead>
+                  <TableHead className="text-[11px] uppercase tracking-wider font-bold text-muted-foreground">Membro desde</TableHead>
+                  <TableHead className="pr-6 text-right text-[11px] uppercase tracking-wider font-bold text-muted-foreground">Ação</TableHead>
                 </TableRow>
               </TableHeader>
               <TableBody>
@@ -207,7 +213,7 @@ export default function UsuariosPage() {
                           </Badge>
                         )}
                       </TableCell>
-                      <TableCell className="text-muted-foreground">
+                      <TableCell className="text-muted-foreground tabular-nums">
                         {new Date(u.createdAt).toLocaleDateString("pt-BR")}
                       </TableCell>
                       <TableCell className="pr-6 text-right">

@@ -7,6 +7,7 @@ import { CalendarClock, Settings2, Syringe } from 'lucide-react';
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
+import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/utils';
 import { ProtocolManagerModal } from '@/components/health/protocol-manager-modal';
 
@@ -97,9 +98,11 @@ export function HerdProtocolCalendarCard({ protocols, onChanged }: Props) {
     <>
       <Card>
         <CardHeader className="pb-3">
-          <CardTitle className="text-sm font-medium flex items-center justify-between flex-wrap gap-2">
-            <span className="flex items-center gap-2">
-              <CalendarClock className="h-4 w-4 text-muted-foreground" />
+          <CardTitle className="text-sm font-semibold flex items-center justify-between flex-wrap gap-2">
+            <span className="flex items-center gap-2.5">
+              <span className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-primary-light text-primary">
+                <CalendarClock className="h-3.5 w-3.5" />
+              </span>
               Calendário sanitário do rebanho
             </span>
             <Button
@@ -122,7 +125,7 @@ export function HerdProtocolCalendarCard({ protocols, onChanged }: Props) {
                   <li key={p.id} className="py-2.5">
                     <Link
                       href="/dashboard?pagina=rebanho"
-                      className="flex items-center justify-between gap-3 rounded-md -mx-2 px-2 py-1 hover:bg-muted/50 transition-colors"
+                      className="flex items-center justify-between gap-3 rounded-md -mx-2 px-2 py-1 hover:bg-muted/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 min-w-0">
@@ -131,11 +134,11 @@ export function HerdProtocolCalendarCard({ protocols, onChanged }: Props) {
                             {AUDIENCE_LABELS[p.audience] ?? p.audience}
                           </span>
                         </div>
-                        <p className="text-xs text-muted-foreground truncate">{headline(p)}</p>
+                        <p className="text-xs text-muted-foreground truncate tabular-nums">{headline(p)}</p>
                       </div>
                       <Badge
                         variant="outline"
-                        className={cn('text-xs font-semibold min-w-[5.5rem] justify-center shrink-0', badge.className)}
+                        className={cn('text-xs font-semibold min-w-[5.5rem] justify-center shrink-0 tabular-nums', badge.className)}
                       >
                         {badge.label}
                       </Badge>
@@ -145,15 +148,16 @@ export function HerdProtocolCalendarCard({ protocols, onChanged }: Props) {
               })}
             </ul>
           ) : (
-            <div className="flex flex-col items-center justify-center py-6 text-center gap-2">
-              <Syringe className="h-8 w-8 text-muted-foreground/25" />
-              <p className="text-sm text-muted-foreground">
-                Nenhum protocolo sanitário definido
-              </p>
-              <Button variant="outline" size="sm" className="mt-1" onClick={() => setManagerOpen(true)}>
-                <Settings2 className="h-3.5 w-3.5 mr-1.5" /> Definir protocolos
-              </Button>
-            </div>
+            <EmptyState
+              icon={Syringe}
+              title="Nenhum protocolo sanitário definido"
+              description="Crie protocolos (aftosa, vermífugo, campanhas) para acompanhar quais animais precisam de manejo e quando."
+              action={
+                <Button variant="outline" size="sm" onClick={() => setManagerOpen(true)}>
+                  <Settings2 className="h-3.5 w-3.5 mr-1.5" /> Definir protocolos
+                </Button>
+              }
+            />
           )}
         </CardContent>
       </Card>

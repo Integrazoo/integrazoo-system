@@ -3,7 +3,6 @@
 import { ColumnDef } from '@tanstack/react-table'
 import { ArrowUp, ArrowDown, ArrowUpDown, ChevronRight } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { Badge } from '@/components/ui/badge'
 import { MatrizRow } from '@/lib/models/bovine'
 
 type SortableColumn = Parameters<
@@ -63,7 +62,7 @@ export function buildColumns(
       ),
       cell: ({ getValue }) => (
         <div className="flex justify-center">
-          <span className="font-semibold tabular-nums">{getValue() as string}</span>
+          <span className="font-semibold tabular-nums text-ink">{getValue() as string}</span>
         </div>
       ),
     },
@@ -124,11 +123,22 @@ export function buildColumns(
           <SortableHeader column={column} label="Eventos" />
         </div>
       ),
-      cell: ({ getValue }) => (
-        <div className="flex justify-center">
-          <Badge variant="secondary">{getValue() as number}</Badge>
-        </div>
-      ),
+      cell: ({ getValue }) => {
+        const count = getValue() as number
+        return (
+          <div className="flex justify-center">
+            <span
+              className={
+                count > 0
+                  ? 'inline-flex min-w-7 items-center justify-center rounded-full bg-primary-light px-2 py-0.5 text-sm font-bold tabular-nums text-primary'
+                  : 'inline-flex min-w-7 items-center justify-center rounded-full bg-muted px-2 py-0.5 text-sm font-medium tabular-nums text-muted-foreground'
+              }
+            >
+              {count}
+            </span>
+          </div>
+        )
+      },
     },
     {
       id: 'actions',

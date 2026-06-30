@@ -24,9 +24,18 @@ export function DeleteBovineAlert({ isOpen, onClose, onConfirm, isDeleting, earT
     <AlertDialog open={isOpen} onOpenChange={onClose}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Você tem certeza absoluta?</AlertDialogTitle>
+          <AlertDialogTitle>Excluir este animal?</AlertDialogTitle>
           <AlertDialogDescription>
-            Esta ação não pode ser desfeita. Isso irá remover permanentemente o bovino {earTag ? `(${earTag})` : ''} e todos os dados relacionados.
+            Esta ação não pode ser desfeita. Todo o histórico de{' '}
+            {earTag ? (
+              <span className="font-semibold tabular-nums text-foreground">
+                brinco {earTag}
+              </span>
+            ) : (
+              'deste animal'
+            )}{' '}
+            — pesagens, sanidade, reprodução e saídas — será removido
+            permanentemente.
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>

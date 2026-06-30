@@ -35,10 +35,10 @@ export function DashboardSidebar({
   selectedPage: DashboardPages;
 }) {
   return (
-    <Sidebar className="pt-15 border-r border-[#d4eddf]">
+    <Sidebar className="border-r border-primary-light pt-15">
       <SidebarContent>
         <SidebarGroup>
-          <SidebarGroupLabel className="text-[10px] font-semibold uppercase tracking-widest text-[#7a9085]">
+          <SidebarGroupLabel className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
             Escrituração Zootécnica
           </SidebarGroupLabel>
           <SidebarGroupContent>
@@ -50,11 +50,11 @@ export function DashboardSidebar({
                     <SidebarMenuButton
                       asChild
                       isActive={isActive}
-                      className="rounded-lg text-[#4a6059] font-medium hover:bg-[#e4f5ec] hover:text-[#1e3129] data-[active=true]:bg-[#DFF6EA] data-[active=true]:text-[#008754] data-[active=true]:font-semibold"
+                      className="h-11 rounded-lg font-medium text-foreground hover:bg-primary-light/60 hover:text-ink data-[active=true]:bg-primary-light data-[active=true]:font-semibold data-[active=true]:text-primary"
                     >
                       <Link href={`/dashboard?pagina=${item.id}`}>
-                        <item.icon className="h-4 w-4 shrink-0" />
-                        <span className="text-[13.5px]">{item.label}</span>
+                        <item.icon className="size-4 shrink-0" />
+                        <span className="text-sm">{item.label}</span>
                       </Link>
                     </SidebarMenuButton>
                   </SidebarMenuItem>
@@ -64,7 +64,7 @@ export function DashboardSidebar({
           </SidebarGroupContent>
         </SidebarGroup>
       </SidebarContent>
-      <SidebarFooter className="border-t border-[#d4eddf]">
+      <SidebarFooter className="border-t border-primary-light">
         <NavUser />
       </SidebarFooter>
     </Sidebar>

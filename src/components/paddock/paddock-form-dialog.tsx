@@ -98,39 +98,40 @@ export function PaddockFormDialog({ isOpen, onClose, paddock, onSaved }: Paddock
 
         <form onSubmit={handleSubmit(onSubmit)} className="space-y-4">
           <div className="flex flex-col gap-2">
-            <Label>Nome <span className="text-primary">*</span></Label>
-            <Input placeholder="Ex: Piquete Sede" {...register('name')} />
-            <div className="h-[16px] text-xs text-red-500">{errors.name?.message}</div>
+            <Label htmlFor="paddock-name">Nome <span className="text-primary">*</span></Label>
+            <Input id="paddock-name" placeholder="Ex.: Piquete Sede" {...register('name')} />
+            <div className="h-[16px] text-xs text-destructive">{errors.name?.message}</div>
           </div>
 
           <div className="grid grid-cols-2 gap-3">
             <div className="flex flex-col gap-2">
-              <Label>Área (ha)</Label>
+              <Label htmlFor="paddock-area">Área (ha)</Label>
               <Input
+                id="paddock-area"
                 type="number"
                 step="0.01"
                 min="0"
                 inputMode="decimal"
-                placeholder="Ex: 12,5"
+                placeholder="Ex.: 12,5"
                 {...register('areaHectares', {
                   setValueAs: (v) => (v === '' || v == null ? null : Number(v)),
                 })}
               />
-              <div className="h-[16px] text-xs text-red-500">{errors.areaHectares?.message}</div>
+              <div className="h-[16px] text-xs text-destructive">{errors.areaHectares?.message}</div>
             </div>
             <div className="flex flex-col gap-2">
-              <Label>Forrageira</Label>
-              <Input placeholder="Ex: Brachiaria" {...register('forageType')} />
+              <Label htmlFor="paddock-forage">Forrageira</Label>
+              <Input id="paddock-forage" placeholder="Ex.: Brachiaria" {...register('forageType')} />
             </div>
           </div>
 
           <div className="flex flex-col gap-2">
-            <Label>Observações</Label>
-            <Textarea placeholder="Notas sobre o piquete…" {...register('notes')} />
+            <Label htmlFor="paddock-notes">Observações</Label>
+            <Textarea id="paddock-notes" placeholder="Ex.: pasto reformado em 2025, próximo ao curral…" {...register('notes')} />
           </div>
 
-          <label className="flex items-center gap-2 text-sm">
-            <input type="checkbox" {...register('active')} className="h-4 w-4 accent-[#008754]" />
+          <label className="flex items-center gap-2.5 text-sm">
+            <input type="checkbox" {...register('active')} className="h-4 w-4 accent-primary" />
             Piquete ativo
           </label>
 

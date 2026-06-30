@@ -13,8 +13,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover";
 import { Calendar } from "@/components/ui/calendar";
-import { CalendarIcon, Loader2 } from "lucide-react";
+import { CalendarIcon, Loader2, Scale } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { EarTag } from "@/components/landing/marks";
 import { Weighing } from "@/lib/models/wheaning";
 import { toast } from "sonner";
 import { format } from "date-fns";
@@ -62,7 +63,11 @@ export function EditWeighingModal({ isOpen, onClose, weighing, onWeighingUpdated
         throw new Error(resp.error || 'Falha ao atualizar a pesagem');
       }
 
-      toast.success('Pesagem atualizada com sucesso!');
+      toast.success('Pesagem atualizada', {
+        description: weighing.bovineEarTag
+          ? `Brinco ${weighing.bovineEarTag}${weight ? ` · ${parseInt(weight, 10)} kg` : ''}`
+          : undefined,
+      });
       onWeighingUpdated?.();
       onClose();
     } catch (err: any) {
@@ -74,35 +79,71 @@ export function EditWeighingModal({ isOpen, onClose, weighing, onWeighingUpdated
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="sm:max-w-[425px]">
+      <DialogContent className="sm:max-w-[440px]">
         <DialogHeader>
-          <DialogTitle>Editar Pesagem</DialogTitle>
-          <DialogDescription>Atualize o peso ou a data da pesagem.</DialogDescription>
+          <DialogTitle className="flex items-center gap-2">
+            <Scale className="h-5 w-5 text-primary" />
+            Editar pesagem
+          </DialogTitle>
+          <DialogDescription>Atualize o peso ou a data desta pesagem.</DialogDescription>
         </DialogHeader>
-        <form onSubmit={handleSubmit}>
-          <div className="grid gap-4 py-4">
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label className="text-right">Peso (KG)</Label>
-              <Input className="col-span-3" type="number" value={weight} onChange={(e) => setWeight(e.target.value)} />
-            </div>
-            <div className="grid grid-cols-4 items-center gap-4">
-              <Label className="text-right">Data</Label>
-              <Popover>
-                <PopoverTrigger asChild className="col-span-3">
-                  <Button variant="outline" className={cn("w-full justify-start text-left font-normal", !date && "text-muted-foreground") }>
-                    <CalendarIcon className="mr-2 h-4 w-4" />
-                    {date ? format(date, 'dd/MM/yyyy', { locale: ptBR }) : 'Selecione a data'}
-                  </Button>
-                </PopoverTrigger>
-                <PopoverContent className="w-auto p-0" align="start">
-                  <Calendar mode="single" selected={date || undefined} onSelect={(d) => d && setDate(d)} captionLayout="dropdown" locale={ptBR} />
-                </PopoverContent>
-              </Popover>
+
+        {/* Animal em foco */}
+        {weighing?.bovineEarTag && (
+          <div className="flex items-center gap-3 rounded-lg border border-primary/30 bg-primary-light px-3 py-2.5">
+            <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-full bg-card text-primary">
+              <EarTag style={{ width: 18, height: 18 }} />
+            </span>
+            <div className="min-w-0">
+              <span className="block text-xs font-medium text-primary-dark">Brinco</span>
+              <span className="block text-base font-bold tabular-nums leading-tight text-ink">
+                {weighing.bovineEarTag}
+              </span>
             </div>
           </div>
-          <DialogFooter>
-            <Button type="button" variant="outline" onClick={onClose}>Cancelar</Button>
-            <Button type="submit" disabled={isSaving}>{isSaving ? 'Salvando...' : 'Salvar'}</Button>
+        )}
+
+        <form onSubmit={handleSubmit} className="space-y-5 pt-1">
+          <div className="space-y-1.5">
+            <Label htmlFor="edit-weight" className="text-sm font-semibold">Peso (kg)</Label>
+            <div className="relative">
+              <Input
+                id="edit-weight"
+                type="number"
+                inputMode="numeric"
+                placeholder="Ex.: 412"
+                className="h-11 pr-10 text-base tabular-nums"
+                value={weight}
+                onChange={(e) => setWeight(e.target.value)}
+              />
+              <span className="pointer-events-none absolute right-3 top-1/2 -translate-y-1/2 text-sm font-semibold text-muted-foreground">
+                kg
+              </span>
+            </div>
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="edit-date" className="text-sm font-semibold">Data</Label>
+            <Popover>
+              <PopoverTrigger asChild>
+                <Button id="edit-date" variant="outline" className={cn("h-11 w-full justify-start text-left font-normal", !date && "text-muted-foreground") }>
+                  <CalendarIcon className="mr-2 h-4 w-4" />
+                  {date ? format(date, 'dd/MM/yyyy', { locale: ptBR }) : 'Selecione a data'}
+                </Button>
+              </PopoverTrigger>
+              <PopoverContent className="w-auto p-0" align="start">
+                <Calendar mode="single" selected={date || undefined} onSelect={(d) => d && setDate(d)} captionLayout="dropdown" locale={ptBR} />
+              </PopoverContent>
+            </Popover>
+          </div>
+          <DialogFooter className="gap-2">
+            <Button type="button" variant="outline" size="lg" onClick={onClose}>Cancelar</Button>
+            <Button type="submit" size="lg" disabled={isSaving}>
+              {isSaving ? (
+                <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Salvando…</>
+              ) : (
+                'Salvar pesagem'
+              )}
+            </Button>
           </DialogFooter>
         </form>
       </DialogContent>

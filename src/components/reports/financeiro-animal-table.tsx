@@ -9,7 +9,7 @@ import {
   createColumnHelper,
   type SortingState,
 } from '@tanstack/react-table';
-import { ArrowUpDown } from 'lucide-react';
+import { ArrowUpDown, DollarSign } from 'lucide-react';
 
 import {
   Table,
@@ -49,7 +49,7 @@ export function FinanceiroAnimalTable({ rows }: { rows: FinanceiroAnimalRow[] })
     () => [
       columnHelper.accessor('earTag', {
         header: 'Brinco',
-        cell: (info) => <span className="font-medium">{info.getValue()}</span>,
+        cell: (info) => <span className="font-medium tabular-nums">{info.getValue()}</span>,
       }),
       columnHelper.accessor('name', {
         header: 'Nome',
@@ -105,9 +105,12 @@ export function FinanceiroAnimalTable({ rows }: { rows: FinanceiroAnimalRow[] })
 
   if (rows.length === 0) {
     return (
-      <p className="text-sm text-muted-foreground text-center py-8">
-        Nenhum animal com dados financeiros registrados.
-      </p>
+      <div className="flex flex-col items-center justify-center py-8 text-center gap-2">
+        <DollarSign className="h-8 w-8 text-muted-foreground/25" />
+        <p className="text-sm text-muted-foreground">
+          Nenhum animal com dados financeiros registrados.
+        </p>
+      </div>
     );
   }
 

@@ -16,6 +16,8 @@ import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { SectionHead } from '@/components/ui/section-head';
+import { PageHeader } from '@/components/ui/page-header';
+import { EmptyState } from '@/components/ui/empty-state';
 import {
   Table,
   TableBody,
@@ -103,20 +105,12 @@ export default function FinanceiroPage() {
 
   if (!report) {
     return (
-      <div className="flex items-center justify-center h-full p-6">
-        <Card className="max-w-md">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <AlertCircle className="h-5 w-5 text-yellow-500" />
-              Sem dados disponíveis
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              Não foi possível carregar o relatório financeiro.
-            </p>
-          </CardContent>
-        </Card>
+      <div className="p-6 md:p-10 max-w-screen-2xl">
+        <EmptyState
+          icon={AlertCircle}
+          title="Não foi possível carregar o financeiro"
+          description="O relatório financeiro não pôde ser carregado agora. Verifique sua conexão e atualize a página."
+        />
       </div>
     );
   }
@@ -126,33 +120,30 @@ export default function FinanceiroPage() {
   return (
     <div className="p-6 md:p-10 max-w-screen-2xl">
       {/* ── Header ─────────────────────────────────────────────── */}
-      <div className="flex items-start justify-between flex-wrap gap-3 mb-6">
-        <div>
-          <h1 className="text-[26px] font-extrabold tracking-tight leading-none text-[#1e3129]">
-            Financeiro
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1.5">
-            Custos de aquisição, receitas de venda e margem por animal
-          </p>
-        </div>
-        <Button onClick={handleExport} disabled={exporting} className="gap-2 shrink-0">
-          {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
-          {exporting ? 'Gerando PDF…' : 'Exportar PDF'}
-        </Button>
-      </div>
+      <PageHeader
+        className="mb-6"
+        title="Financeiro"
+        description="Custos de aquisição, receitas de venda e margem por animal"
+        actions={
+          <Button onClick={handleExport} disabled={exporting} className="gap-2">
+            {exporting ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileDown className="h-4 w-4" />}
+            {exporting ? 'Gerando PDF…' : 'Exportar PDF'}
+          </Button>
+        }
+      />
 
       {/* ── Overview band ──────────────────────────────────────── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-border rounded-xl overflow-hidden border mb-10">
         <div className="bg-card p-5 flex flex-col gap-2.5">
           <span className="text-[13px] font-medium text-muted-foreground">Receita total</span>
-          <div className="text-[24px] leading-none font-extrabold tabular-nums text-[#1e3129]">
+          <div className="text-[24px] leading-none font-extrabold tabular-nums text-ink">
             {brl(overview.totalRevenue)}
           </div>
           <p className="text-xs text-muted-foreground mt-auto">somente vendas registradas</p>
         </div>
         <div className="bg-card p-5 flex flex-col gap-2.5">
           <span className="text-[13px] font-medium text-muted-foreground">Custo de aquisição</span>
-          <div className="text-[24px] leading-none font-extrabold tabular-nums text-[#1e3129]">
+          <div className="text-[24px] leading-none font-extrabold tabular-nums text-ink">
             {brl(overview.totalAcquisitionCost)}
           </div>
           <p className="text-xs text-muted-foreground mt-auto">total investido na compra</p>
@@ -166,7 +157,7 @@ export default function FinanceiroPage() {
         </div>
         <div className="bg-card p-5 flex flex-col gap-2.5">
           <span className="text-[13px] font-medium text-muted-foreground">Animais vendidos</span>
-          <div className="text-[24px] leading-none font-extrabold tabular-nums text-[#1e3129]">
+          <div className="text-[24px] leading-none font-extrabold tabular-nums text-ink">
             {overview.soldCount}
           </div>
           <p className="text-xs text-muted-foreground mt-auto">com preço de venda</p>
@@ -207,9 +198,12 @@ export default function FinanceiroPage() {
                   </Table>
                 </div>
               ) : (
-                <p className="text-sm text-muted-foreground text-center py-8">
-                  Nenhum dado financeiro por lote.
-                </p>
+                <div className="flex flex-col items-center justify-center py-8 text-center gap-2">
+                  <Layers className="h-8 w-8 text-muted-foreground/25" />
+                  <p className="text-sm text-muted-foreground">
+                    Nenhum dado financeiro por lote ainda.
+                  </p>
+                </div>
               )}
             </CardContent>
           </Card>
@@ -230,7 +224,7 @@ export default function FinanceiroPage() {
           <SectionHead icon={TableIcon} title="Detalhe por animal" sub="Custo, venda, comprador e margem por animal" />
           <Card>
             <CardHeader className="pb-3">
-              <CardTitle className="text-sm font-semibold text-[#1e3129] flex items-center gap-2">
+              <CardTitle className="text-sm font-semibold text-ink flex items-center gap-2">
                 <DollarSign className="h-4 w-4 text-muted-foreground" />
                 {perAnimal.length} animai{perAnimal.length !== 1 ? 's' : ''}
               </CardTitle>

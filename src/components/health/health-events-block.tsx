@@ -6,7 +6,8 @@ import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Textarea } from '@/components/ui/textarea';
@@ -334,13 +335,13 @@ export default function HealthEventsBlock({ bovineEarTag, openAddSignal }: Healt
 
   return (
     <>
-      <Card className="overflow-hidden pt-0 gap-0">
-        <div className="flex items-center justify-between gap-3 bg-muted/30 border-b px-5 py-3.5">
+      <Card className="px-5 sm:px-6 py-5">
+        <div className="flex items-center justify-between gap-3 py-3 border-b border-[#f0f5f2] mb-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-              <ShieldCheck className="h-4 w-4" />
+            <div className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-primary-light text-primary">
+              <ShieldCheck className="h-3.5 w-3.5" />
             </div>
-            <span className="font-semibold text-sm">Sanidade</span>
+            <span className="font-bold text-sm text-foreground">Sanidade</span>
           </div>
           <Button size="sm" className="shrink-0" onClick={openAdd}>
             <Plus className="h-4 w-4 mr-1.5" />
@@ -348,28 +349,22 @@ export default function HealthEventsBlock({ bovineEarTag, openAddSignal }: Healt
           </Button>
         </div>
 
-        <CardContent className="pt-6">
+        <div>
           {isLoading ? (
             <div className="flex justify-center py-8">
               <Loader2 className="h-6 w-6 animate-spin text-muted-foreground" />
             </div>
           ) : events.length === 0 ? (
-            <div className="flex flex-col items-center gap-3 py-12 text-center">
-              <div className="rounded-full bg-muted/50 p-4">
-                <ShieldCheck className="h-8 w-8 text-muted-foreground/40" />
-              </div>
-              <div className="space-y-1">
-                <p className="text-sm font-medium text-muted-foreground">
-                  Nenhum evento sanitário registrado
-                </p>
-                <p className="text-xs text-muted-foreground/70 max-w-xs">
-                  Registre vacinas, vermifugações, tratamentos e consultas veterinárias.
-                </p>
-              </div>
-              <Button variant="outline" size="sm" onClick={openAdd} className="mt-1">
-                <Plus className="h-3.5 w-3.5 mr-1.5" /> Registrar primeiro evento
-              </Button>
-            </div>
+            <EmptyState
+              icon={ShieldCheck}
+              title="Nenhum evento sanitário registrado"
+              description="Registre vacinas, vermifugações, tratamentos e consultas veterinárias para manter o histórico de saúde do animal."
+              action={
+                <Button variant="outline" size="sm" onClick={openAdd}>
+                  <Plus className="h-3.5 w-3.5 mr-1.5" /> Registrar primeiro evento
+                </Button>
+              }
+            />
           ) : (
             <ResponsiveRecordList
               columns={[
@@ -482,7 +477,7 @@ export default function HealthEventsBlock({ bovineEarTag, openAddSignal }: Healt
               )}
             />
           )}
-        </CardContent>
+        </div>
       </Card>
 
       {/* ── Add / Edit Dialog ─────────────────────────────────────────────── */}
@@ -542,7 +537,7 @@ export default function HealthEventsBlock({ bovineEarTag, openAddSignal }: Healt
                 <div className="space-y-1.5">
                   <Label>Produto / Vacina</Label>
                   <Input
-                    placeholder="ex: Aftosa Bivalente"
+                    placeholder="Ex.: Aftosa Bivalente"
                     value={form.productName}
                     onChange={(e) => setForm((f) => ({ ...f, productName: e.target.value }))}
                   />
@@ -550,7 +545,7 @@ export default function HealthEventsBlock({ bovineEarTag, openAddSignal }: Healt
                 <div className="space-y-1.5">
                   <Label>Dose</Label>
                   <Input
-                    placeholder="ex: 2 ml"
+                    placeholder="Ex.: 2 ml"
                     value={form.dose}
                     onChange={(e) => setForm((f) => ({ ...f, dose: e.target.value }))}
                   />

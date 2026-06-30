@@ -2,7 +2,8 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card, CardContent } from '@/components/ui/card';
+import { Card } from '@/components/ui/card';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
@@ -257,13 +258,13 @@ export default function WeighingHistoryBlock({
   ];
 
   return (
-    <Card className="overflow-hidden pt-0 gap-0">
-      <div className="flex items-center justify-between gap-3 bg-muted/30 border-b px-5 py-3.5">
+    <Card className="px-5 sm:px-6 py-5">
+      <div className="flex items-center justify-between gap-3 py-3 border-b border-[#f0f5f2] mb-4">
         <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-            <BarChart3 className="h-4 w-4" />
+          <div className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-primary-light text-primary">
+            <BarChart3 className="h-3.5 w-3.5" />
           </div>
-          <span className="font-semibold text-sm">Histórico de Pesagem</span>
+          <span className="font-bold text-sm text-foreground">Histórico de pesagem</span>
         </div>
 
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
@@ -333,7 +334,7 @@ export default function WeighingHistoryBlock({
                   type="number"
                   inputMode="decimal"
                   enterKeyHint="done"
-                  placeholder="Ex: 120"
+                  placeholder="Ex.: 412"
                   value={newWeighingData.weightKG}
                   onChange={(e) =>
                     setNewWeighingData({
@@ -364,7 +365,7 @@ export default function WeighingHistoryBlock({
         </Dialog>
       </div>
 
-      <CardContent className="space-y-6 pt-6">
+      <div className="space-y-6">
         {/* ── Stats Strip ────────────────────────────────────────────── */}
         {stats && (
           <div className="grid grid-cols-3 gap-3">
@@ -390,10 +391,10 @@ export default function WeighingHistoryBlock({
 
         {/* ── Chart ────────────────────────────────────────────────── */}
         {weighings.length > 1 && (
-          <div className="rounded-lg border bg-card p-4">
-            <h3 className="text-sm font-semibold mb-4 flex items-center gap-2 text-muted-foreground uppercase tracking-wide">
+          <div className="rounded-lg bg-muted/40 p-4">
+            <h3 className="text-[11px] font-bold mb-4 flex items-center gap-2 text-muted-foreground uppercase tracking-wider">
               <LineChartIcon className="h-4 w-4" />
-              Evolução do Peso
+              Evolução do peso
             </h3>
             <div style={{ width: '100%', height: 260 }}>
               <ResponsiveContainer>
@@ -453,33 +454,26 @@ export default function WeighingHistoryBlock({
 
         {/* ── Empty state ────────────────────────────────────────── */}
         {weighings.length === 0 && (
-          <div className="flex flex-col items-center gap-3 py-10 text-center">
-            <div className="rounded-full bg-muted/50 p-4">
-              <Scale className="h-8 w-8 text-muted-foreground/40" />
-            </div>
-            <div className="space-y-1">
-              <p className="text-sm font-medium text-muted-foreground">
-                Nenhuma pesagem registrada
-              </p>
-              <p className="text-xs text-muted-foreground/70">
-                Registre a primeira pesagem para começar a acompanhar a evolução.
-              </p>
-            </div>
-            <Button
-              variant="outline"
-              size="sm"
-              onClick={() => setDialogOpen(true)}
-              className="mt-1"
-            >
-              <PlusCircle className="h-3.5 w-3.5 mr-1.5" /> Primeira pesagem
-            </Button>
-          </div>
+          <EmptyState
+            icon={Scale}
+            title="Nenhuma pesagem registrada"
+            description="Registre a primeira pesagem para começar a acompanhar a evolução do peso deste animal."
+            action={
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setDialogOpen(true)}
+              >
+                <PlusCircle className="h-3.5 w-3.5 mr-1.5" /> Primeira pesagem
+              </Button>
+            }
+          />
         )}
 
         {/* ── List ──────────────────────────────────────────────── */}
         {weighings.length > 0 && (
           <div className="space-y-3">
-            <h3 className="text-sm font-semibold text-muted-foreground uppercase tracking-wide">
+            <h3 className="text-[11px] font-bold text-muted-foreground uppercase tracking-wider">
               Registros
             </h3>
             <ResponsiveRecordList
@@ -530,7 +524,7 @@ export default function WeighingHistoryBlock({
             )}
           </div>
         )}
-      </CardContent>
+      </div>
 
       <AlertDialog
         open={variationPrompt !== null}

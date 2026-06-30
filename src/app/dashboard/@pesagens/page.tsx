@@ -22,8 +22,9 @@ import {
   DropdownMenuItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu";
-import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import { DeleteWeighingAlert } from "@/components/weighing/delete-wighing-alert";
 import { AddWeighingModal } from "@/components/weighing/add-weighing-modal";
 import { EditWeighingModal } from "@/components/weighing/edit-weighing-modal";
@@ -172,6 +173,8 @@ export default function Weighings() {
         onClose={() => setWeighingToDelete(null)}
         onConfirm={handleConfirmDelete}
         isDeleting={isDeleting}
+        earTag={weighingToDelete?.bovineEarTag ?? null}
+        weightKG={weighingToDelete?.weightKG ?? null}
       />
       <BulkWeighingModal
         isOpen={isBulkOpen}
@@ -181,60 +184,58 @@ export default function Weighings() {
 
       <div className="w-full p-6 md:p-10 space-y-6">
         {/* Page header */}
-        <div className="flex flex-wrap gap-4 justify-between items-start">
-          <div>
-            <h1 className="text-2xl font-bold tracking-tight">Pesagens</h1>
-            <p className="text-sm text-muted-foreground mt-1">
-              Controle de peso e evolução do rebanho.
-            </p>
-          </div>
-          <DropdownMenu>
-            <DropdownMenuTrigger asChild>
-              <Button className="w-full sm:w-auto">
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Registrar Pesagem
-                <ChevronDown className="ml-2 h-4 w-4" />
-              </Button>
-            </DropdownMenuTrigger>
-            <DropdownMenuContent align="end">
-              <DropdownMenuItem onClick={() => setIsModalOpen(true)}>
-                <Scale className="mr-2 h-4 w-4" />
-                Pesagem Individual
-              </DropdownMenuItem>
-              <DropdownMenuItem onClick={() => setIsBulkOpen(true)}>
-                <Layers className="mr-2 h-4 w-4" />
-                Pesagem em Lote
-              </DropdownMenuItem>
-            </DropdownMenuContent>
-          </DropdownMenu>
-        </div>
+        <PageHeader
+          title="Pesagens"
+          description="Controle de peso e evolução do rebanho."
+          actions={
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <Button size="lg" className="w-full gap-2 sm:w-auto">
+                  <PlusCircle className="h-4 w-4" />
+                  Registrar pesagem
+                  <ChevronDown className="h-4 w-4 opacity-80" />
+                </Button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent align="end">
+                <DropdownMenuItem onClick={() => setIsModalOpen(true)}>
+                  <Scale className="mr-2 h-4 w-4" />
+                  Pesagem individual
+                </DropdownMenuItem>
+                <DropdownMenuItem onClick={() => setIsBulkOpen(true)}>
+                  <Layers className="mr-2 h-4 w-4" />
+                  Pesagem em lote
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          }
+        />
 
         {/* Resumo */}
-        <div className="grid grid-cols-1 divide-y rounded-md border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
-          <div className="px-5 py-3.5">
-            <p className="text-xs text-muted-foreground">Total de pesagens</p>
+        <div className="grid grid-cols-1 divide-y rounded-xl border bg-card sm:grid-cols-3 sm:divide-x sm:divide-y-0">
+          <div className="px-5 py-4">
+            <p className="text-sm text-muted-foreground">Total de pesagens</p>
             {isLoading ? (
-              <Skeleton className="mt-1.5 h-6 w-12" />
+              <Skeleton className="mt-1.5 h-7 w-12" />
             ) : (
-              <p className="mt-0.5 text-xl font-semibold tabular-nums">{totalWeighings}</p>
+              <p className="mt-0.5 text-2xl font-semibold tabular-nums text-ink">{totalWeighings}</p>
             )}
           </div>
-          <div className="px-5 py-3.5">
-            <p className="text-xs text-muted-foreground">Peso médio</p>
+          <div className="px-5 py-4">
+            <p className="text-sm text-muted-foreground">Peso médio</p>
             {isLoading ? (
-              <Skeleton className="mt-1.5 h-6 w-20" />
+              <Skeleton className="mt-1.5 h-7 w-20" />
             ) : (
-              <p className="mt-0.5 text-xl font-semibold tabular-nums">
+              <p className="mt-0.5 text-2xl font-semibold tabular-nums text-ink">
                 {averageWeight > 0 ? `${averageWeight.toFixed(1)} kg` : "—"}
               </p>
             )}
           </div>
-          <div className="px-5 py-3.5">
-            <p className="text-xs text-muted-foreground">Último registro</p>
+          <div className="px-5 py-4">
+            <p className="text-sm text-muted-foreground">Último registro</p>
             {isLoading ? (
-              <Skeleton className="mt-1.5 h-6 w-24" />
+              <Skeleton className="mt-1.5 h-7 w-24" />
             ) : (
-              <p className="mt-0.5 text-xl font-semibold tabular-nums">
+              <p className="mt-0.5 text-2xl font-semibold tabular-nums text-ink">
                 {lastWeighingDate
                   ? lastWeighingDate.toLocaleDateString("pt-BR", { timeZone: "UTC" })
                   : "—"}
@@ -244,83 +245,88 @@ export default function Weighings() {
         </div>
 
         {/* Histórico */}
-        <div className="rounded-md border overflow-hidden">
-          <Table>
-            <TableHeader>
-              <TableRow className="bg-muted/40 hover:bg-muted/40">
-                <TableHead className="whitespace-nowrap font-semibold">Brinco</TableHead>
-                <TableHead className="whitespace-nowrap font-semibold">Peso</TableHead>
-                <TableHead className="whitespace-nowrap font-semibold">Data</TableHead>
-                <TableHead className="whitespace-nowrap font-semibold text-right">Ações</TableHead>
-              </TableRow>
-            </TableHeader>
-            <TableBody>
-              {isLoading ? (
-                Array.from({ length: 6 }).map((_, i) => (
-                  <TableRow key={i}>
-                    <TableCell><Skeleton className="h-4 w-20" /></TableCell>
-                    <TableCell><Skeleton className="h-5 w-16 rounded-full" /></TableCell>
-                    <TableCell><Skeleton className="h-4 w-24" /></TableCell>
-                    <TableCell><Skeleton className="h-8 w-16 ml-auto rounded-md" /></TableCell>
-                  </TableRow>
-                ))
-              ) : weighings.length > 0 ? (
-                weighings.map((weighing) => (
-                  <TableRow key={weighing.id} className="transition-colors hover:bg-muted/50">
-                    <TableCell className="font-mono font-medium">
-                      {weighing.bovineEarTag}
-                    </TableCell>
-                    <TableCell>
-                      <Badge variant="secondary" className="font-mono tabular-nums">
-                        {weighing.weightKG} kg
-                      </Badge>
-                    </TableCell>
-                    <TableCell className="text-muted-foreground tabular-nums">
-                      {new Date(weighing.date).toLocaleDateString("pt-BR", { timeZone: "UTC" })}
-                    </TableCell>
-                    <TableCell className="text-right">
-                      <div className="flex items-center justify-end gap-1">
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="relative h-8 w-8 text-muted-foreground hover:text-foreground before:absolute before:left-1/2 before:top-1/2 before:size-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']"
-                          onClick={() => handleEditClick(weighing)}
-                          aria-label={`Editar pesagem do brinco ${weighing.bovineEarTag}`}
-                        >
-                          <Edit2 className="h-3.5 w-3.5" />
-                        </Button>
-                        <Button
-                          variant="ghost"
-                          size="icon"
-                          className="relative h-8 w-8 text-muted-foreground hover:text-destructive before:absolute before:left-1/2 before:top-1/2 before:size-11 before:-translate-x-1/2 before:-translate-y-1/2 before:content-['']"
-                          onClick={() => handleDeleteClick(weighing)}
-                          disabled={isDeleting && weighingToDelete?.id === weighing.id}
-                          aria-label={`Excluir pesagem do brinco ${weighing.bovineEarTag}`}
-                        >
-                          <Trash2 className="h-3.5 w-3.5" />
-                        </Button>
-                      </div>
-                    </TableCell>
-                  </TableRow>
-                ))
-              ) : (
-                <TableRow className="hover:bg-transparent">
-                  <TableCell colSpan={4}>
-                    <div className="flex flex-col items-center justify-center h-40 gap-3 text-muted-foreground">
-                      <Scale className="h-8 w-8 opacity-30" />
-                      <div className="text-center space-y-1">
-                        <p className="text-sm font-medium">Nenhuma pesagem registrada</p>
-                        <p className="text-xs max-w-[280px]">
-                          Use o botão acima para adicionar a primeira pesagem.
-                        </p>
-                      </div>
-                    </div>
-                  </TableCell>
+        {!isLoading && weighings.length === 0 ? (
+          <EmptyState
+            icon={Scale}
+            title="Nenhuma pesagem registrada"
+            description="Registre o peso dos seus animais para acompanhar o ganho e a evolução do rebanho ao longo do tempo."
+            action={
+              <Button size="lg" className="gap-2" onClick={() => setIsModalOpen(true)}>
+                <PlusCircle className="h-4 w-4" />
+                Registrar primeira pesagem
+              </Button>
+            }
+          />
+        ) : (
+          <div className="bg-card border-[1.5px] border-border rounded-xl overflow-hidden shadow-[0_1px_4px_rgba(0,0,0,0.04)]">
+            <Table>
+              <TableHeader>
+                <TableRow className="bg-[#fafcfb] border-b-2 border-[#f0f5f2] hover:bg-[#fafcfb]">
+                  <TableHead className="whitespace-nowrap pl-6 text-[10px] uppercase tracking-wider font-bold text-[#6b857c]">Brinco</TableHead>
+                  <TableHead className="whitespace-nowrap text-[10px] uppercase tracking-wider font-bold text-[#6b857c]">Peso</TableHead>
+                  <TableHead className="whitespace-nowrap text-[10px] uppercase tracking-wider font-bold text-[#6b857c]">Data</TableHead>
+                  <TableHead className="whitespace-nowrap text-right text-[10px] uppercase tracking-wider font-bold text-[#6b857c]">Ações</TableHead>
                 </TableRow>
-              )}
-            </TableBody>
-          </Table>
-        </div>
+              </TableHeader>
+              <TableBody>
+                {isLoading ? (
+                  Array.from({ length: 6 }).map((_, i) => (
+                    <TableRow key={i} className="hover:bg-transparent">
+                      <TableCell className="pl-6"><Skeleton className="h-4 w-20" /></TableCell>
+                      <TableCell><Skeleton className="h-7 w-16 rounded-full" /></TableCell>
+                      <TableCell><Skeleton className="h-4 w-24" /></TableCell>
+                      <TableCell><Skeleton className="ml-auto h-8 w-16 rounded-md" /></TableCell>
+                    </TableRow>
+                  ))
+                ) : (
+                  weighings.map((weighing) => (
+                    <TableRow
+                      key={weighing.id}
+                      className="border-b border-[#f3f8f5] last:border-b-0 transition-colors hover:bg-[#f7fdf9]"
+                    >
+                      <TableCell className="pl-6">
+                        <span className="font-semibold tabular-nums text-ink">
+                          {weighing.bovineEarTag}
+                        </span>
+                      </TableCell>
+                      <TableCell>
+                        <span className="inline-flex items-center rounded-full bg-primary-light px-2.5 py-1 text-sm font-bold tabular-nums text-primary">
+                          {weighing.weightKG} kg
+                        </span>
+                      </TableCell>
+                      <TableCell className="text-muted-foreground tabular-nums">
+                        {new Date(weighing.date).toLocaleDateString("pt-BR", { timeZone: "UTC" })}
+                      </TableCell>
+                      <TableCell className="text-right">
+                        <div className="flex items-center justify-end gap-1">
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            className="text-muted-foreground hover:text-foreground"
+                            onClick={() => handleEditClick(weighing)}
+                            aria-label={`Editar pesagem do brinco ${weighing.bovineEarTag}`}
+                          >
+                            <Edit2 className="h-4 w-4" />
+                          </Button>
+                          <Button
+                            variant="ghost"
+                            size="icon-sm"
+                            className="text-muted-foreground hover:text-destructive"
+                            onClick={() => handleDeleteClick(weighing)}
+                            disabled={isDeleting && weighingToDelete?.id === weighing.id}
+                            aria-label={`Excluir pesagem do brinco ${weighing.bovineEarTag}`}
+                          >
+                            <Trash2 className="h-4 w-4" />
+                          </Button>
+                        </div>
+                      </TableCell>
+                    </TableRow>
+                  ))
+                )}
+              </TableBody>
+            </Table>
+          </div>
+        )}
 
         {/* Pagination */}
         {pagination && pagination.totalPages > 1 && (

@@ -210,7 +210,7 @@ export function BulkWeighingModal({ isOpen, onClose, onBulkAdded, initialEarTags
         <DialogHeader>
           <div className="flex items-center gap-2">
             <Layers className="h-5 w-5 text-primary" />
-            <DialogTitle>Pesagem em Lote</DialogTitle>
+            <DialogTitle>Pesagem em lote</DialogTitle>
           </div>
           <DialogDescription>
             Registre o peso de vários animais de uma vez. Informe o brinco e o peso de cada animal.
@@ -288,8 +288,8 @@ export function BulkWeighingModal({ isOpen, onClose, onBulkAdded, initialEarTags
                   <TableRow
                     key={row.id}
                     className={cn(
-                      row.status === "success" && "bg-emerald-50/50 dark:bg-emerald-950/20",
-                      row.status === "error" && "bg-red-50/50 dark:bg-red-950/20"
+                      row.status === "success" && "bg-primary-light/50",
+                      row.status === "error" && "bg-destructive/5"
                     )}
                   >
                     <TableCell className="text-muted-foreground text-xs text-center">
@@ -304,7 +304,7 @@ export function BulkWeighingModal({ isOpen, onClose, onBulkAdded, initialEarTags
                           disabled={isSubmitting || row.status === "success"}
                           className={cn(
                             "h-8 font-mono text-sm",
-                            row.status === "error" && "border-red-400 focus-visible:ring-red-400"
+                            row.status === "error" && "border-destructive focus-visible:ring-destructive"
                           )}
                           onKeyDown={(e) => {
                             if (e.key === "Enter") {
@@ -314,7 +314,7 @@ export function BulkWeighingModal({ isOpen, onClose, onBulkAdded, initialEarTags
                           }}
                         />
                         {row.status === "error" && row.errorMsg && (
-                          <p className="text-xs text-red-500 px-1">{row.errorMsg}</p>
+                          <p className="text-xs text-destructive px-1">{row.errorMsg}</p>
                         )}
                       </div>
                     </TableCell>
@@ -328,7 +328,7 @@ export function BulkWeighingModal({ isOpen, onClose, onBulkAdded, initialEarTags
                         min={1}
                         className={cn(
                           "h-8 text-sm",
-                          row.status === "error" && "border-red-400 focus-visible:ring-red-400"
+                          row.status === "error" && "border-destructive focus-visible:ring-destructive"
                         )}
                       />
                     </TableCell>
@@ -340,10 +340,10 @@ export function BulkWeighingModal({ isOpen, onClose, onBulkAdded, initialEarTags
                         <Loader2 className="h-4 w-4 animate-spin mx-auto text-muted-foreground" />
                       )}
                       {row.status === "success" && (
-                        <CheckCircle2 className="h-4 w-4 mx-auto text-emerald-500" />
+                        <CheckCircle2 className="h-4 w-4 mx-auto text-primary" />
                       )}
                       {row.status === "error" && (
-                        <XCircle className="h-4 w-4 mx-auto text-red-500" />
+                        <XCircle className="h-4 w-4 mx-auto text-destructive" />
                       )}
                     </TableCell>
                     <TableCell className="py-2">
@@ -382,10 +382,11 @@ export function BulkWeighingModal({ isOpen, onClose, onBulkAdded, initialEarTags
               Corrija os erros e tente novamente.
             </p>
           )}
-          <Button variant="outline" onClick={handleClose} disabled={isSubmitting}>
+          <Button variant="outline" size="lg" onClick={handleClose} disabled={isSubmitting}>
             {allSuccess ? "Fechar" : "Cancelar"}
           </Button>
           <Button
+            size="lg"
             onClick={handleSubmit}
             disabled={isSubmitting || validRows.length === 0}
           >
@@ -397,7 +398,7 @@ export function BulkWeighingModal({ isOpen, onClose, onBulkAdded, initialEarTags
             ) : (
               <>
                 <CheckCircle2 className="mr-2 h-4 w-4" />
-                Salvar {validRows.length > 0 ? `${validRows.length} Pesagem${validRows.length > 1 ? "s" : ""}` : "Pesagens"}
+                Salvar {validRows.length > 0 ? `${validRows.length} pesagem${validRows.length > 1 ? "s" : ""}` : "pesagens"}
               </>
             )}
           </Button>

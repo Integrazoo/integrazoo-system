@@ -9,23 +9,38 @@ import {
   AlertDialogTitle,
 } from "@/components/ui/alert-dialog"
 import { Button } from "@/components/ui/button"
+import { Loader2 } from "lucide-react"
 
 interface DeleteWeighingAlertProps {
     isOpen: boolean;
     onClose: () => void;
     onConfirm: () => void;
     isDeleting: boolean;
+    earTag?: string | null;
+    weightKG?: number | null;
 }
 
-export function DeleteWeighingAlert({ isOpen, onClose, onConfirm, isDeleting }: DeleteWeighingAlertProps) {
+export function DeleteWeighingAlert({ isOpen, onClose, onConfirm, isDeleting, earTag, weightKG }: DeleteWeighingAlertProps) {
   return (
     <AlertDialog open={isOpen} onOpenChange={onClose}>
       <AlertDialogContent>
         <AlertDialogHeader>
-          <AlertDialogTitle>Você tem certeza absoluta?</AlertDialogTitle>
+          <AlertDialogTitle>Excluir esta pesagem?</AlertDialogTitle>
           <AlertDialogDescription>
-            Essa ação não pode ser desfeita. Isso excluirá permanentemente o
-            registro de pesagem.
+            {earTag ? (
+              <>
+                A pesagem do brinco{" "}
+                <span className="font-semibold tabular-nums text-foreground">{earTag}</span>
+                {weightKG != null && (
+                  <>
+                    {" "}(<span className="font-semibold tabular-nums text-foreground">{weightKG} kg</span>)
+                  </>
+                )}{" "}
+                será removida permanentemente. Essa ação não pode ser desfeita.
+              </>
+            ) : (
+              "Essa ação não pode ser desfeita. O registro de pesagem será excluído permanentemente."
+            )}
           </AlertDialogDescription>
         </AlertDialogHeader>
         <AlertDialogFooter>
@@ -35,7 +50,14 @@ export function DeleteWeighingAlert({ isOpen, onClose, onConfirm, isDeleting }: 
             onClick={onConfirm}
             disabled={isDeleting}
           >
-            {isDeleting ? "Excluindo..." : "Continuar"}
+            {isDeleting ? (
+              <>
+                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                Excluindo…
+              </>
+            ) : (
+              "Excluir pesagem"
+            )}
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

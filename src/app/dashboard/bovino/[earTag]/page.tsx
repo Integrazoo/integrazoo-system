@@ -9,6 +9,7 @@ import { toast } from 'sonner';
 import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
+import { EmptyState } from '@/components/ui/empty-state';
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import {
@@ -19,6 +20,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { InlineEditableField } from '@/components/ui/inline-editable-field';
+import { SectionHead } from '@/components/ui/section-head';
 
 import BasicInfoBlock from '@/components/bovine/basic_info_block';
 import BirthInfoBlock from '@/components/bovine/birth_info_block';
@@ -26,6 +28,7 @@ import FinanceiroInfoBlock from '@/components/bovine/financeiro_info_block';
 import GenealogyBlock from '@/components/bovine/genealogy_info_block';
 import WeighingHistoryBlock from '@/components/bovine/weighing_info_block';
 import { SexBadge, StatusBadge } from '@/components/bovine/bovine_badges';
+import { EarTag as EarTagGlyph } from '@/components/landing/marks';
 import { DeleteBovineAlert } from '@/components/bovine/delete-bovine-alert';
 import {
   paginatedWeighingResponseSchema,
@@ -39,7 +42,6 @@ import {
   CalendarDays,
   Weight,
   TrendingUp,
-  Tag,
   Info,
   GitBranch,
   BarChart3,
@@ -52,6 +54,8 @@ import {
   Loader2,
   Dna,
   Plus,
+  AlertCircle,
+  Search,
 } from 'lucide-react';
 import HealthEventsBlock from '@/components/health/health-events-block';
 import TimelineBlock from '@/components/bovine/timeline-block';
@@ -210,7 +214,8 @@ export default function BovineDetailPage() {
       });
       if (!res.ok) throw new Error('Falha ao excluir bovino.');
       toast.success('Bovino excluído com sucesso!');
-      router.push('/dashboard/rebanho');
+      // Navigation is param-based (?pagina=rebanho); /dashboard/rebanho 404s.
+      router.push('/dashboard?pagina=rebanho');
     } catch {
       toast.error('Falha ao excluir bovino.');
     } finally {
@@ -223,19 +228,33 @@ export default function BovineDetailPage() {
 
   if (error)
     return (
-      <div className="container mx-auto px-4 py-8 max-w-5xl">
-        <Card className="border-destructive bg-destructive/5">
-          <CardContent className="p-6 text-destructive font-medium">
-            {error}
-          </CardContent>
-        </Card>
+      <div className="container mx-auto px-4 py-10 max-w-5xl">
+        <EmptyState
+          icon={AlertCircle}
+          title="Não foi possível carregar este animal"
+          description={error}
+          action={
+            <Button variant="outline" asChild>
+              <Link href="/dashboard?pagina=rebanho">Voltar ao rebanho</Link>
+            </Button>
+          }
+        />
       </div>
     );
 
   if (!bovine)
     return (
-      <div className="container mx-auto px-4 py-8 text-muted-foreground">
-        Bovino não encontrado.
+      <div className="container mx-auto px-4 py-10 max-w-5xl">
+        <EmptyState
+          icon={Search}
+          title="Animal não encontrado"
+          description="Não localizamos um animal com este brinco no seu rebanho. Ele pode ter sido excluído ou o brinco pode estar incorreto."
+          action={
+            <Button variant="outline" asChild>
+              <Link href="/dashboard?pagina=rebanho">Voltar ao rebanho</Link>
+            </Button>
+          }
+        />
       </div>
     );
 
@@ -359,16 +378,13 @@ export default function BovineDetailPage() {
           value="timeline"
           className="mt-0 animate-in fade-in-0 duration-200"
         >
-          <Card className="overflow-hidden pt-0 gap-0">
-            <div className="flex items-center gap-2.5 bg-muted/30 border-b px-5 py-3.5">
-              <div className="flex h-8 w-8 items-center justify-center rounded-lg bg-primary/10 text-primary">
-                <Clock className="h-4 w-4" />
-              </div>
-              <span className="font-semibold text-sm">Histórico de Eventos</span>
-            </div>
-            <CardContent className="pt-6 px-4 sm:px-6">
-              <TimelineBlock bovineEarTag={earTag} />
-            </CardContent>
+          <Card className="px-4 sm:px-6 py-5">
+            <SectionHead
+              icon={Clock}
+              title="Histórico de eventos"
+              sub="Tudo o que aconteceu com este animal, do mais recente ao mais antigo"
+            />
+            <TimelineBlock bovineEarTag={earTag} />
           </Card>
         </TabsContent>
 
@@ -442,40 +458,51 @@ function HeroCard({
     <Card className="mb-6 overflow-hidden border bg-card relative !py-0 !gap-0">
       <CardContent className="relative p-5 sm:p-6">
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-3">
-          <Link href="/dashboard/rebanho" className="hover:text-foreground transition-colors">
+          <Link
+            href="/dashboard?pagina=rebanho"
+            className="rounded hover:text-foreground transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
             Rebanho
           </Link>
-          <span className="opacity-40">›</span>
+          <span className="opacity-40" aria-hidden>
+            ›
+          </span>
           <span className="text-foreground font-semibold">
             {bovine.name || `Bovino ${bovine.earTag}`}
           </span>
         </div>
         <div className="flex flex-col sm:flex-row sm:items-start sm:justify-between gap-4">
           <div className="flex-1 min-w-0">
-            <InlineEditableField
-              label=""
-              variant="hero"
-              value={bovine.name || ''}
-              onSave={async (newName) => {
-                await onUpdate({ name: newName || undefined });
-              }}
-              formatDisplay={(v: string) => (
-                <span className="truncate">
-                  {v || `Bovino ${bovine.earTag}`}
-                </span>
-              )}
-              placeholder={`Bovino ${bovine.earTag}`}
-            />
+            {/* Brinco — the animal's identity, the unmistakable anchor */}
+            <span className="inline-flex items-center gap-1.5 rounded-full bg-primary-light px-3 py-1 text-base font-bold tabular-nums tracking-wide text-primary-dark">
+              <EarTagGlyph
+                title="Brinco"
+                style={{
+                  width: 16,
+                  height: 16,
+                  color: 'currentColor',
+                  ['--lp-hole' as string]: 'transparent',
+                }}
+              />
+              {bovine.earTag}
+            </span>
+            <div className="mt-2">
+              <InlineEditableField
+                label=""
+                variant="hero"
+                value={bovine.name || ''}
+                onSave={async (newName) => {
+                  await onUpdate({ name: newName || undefined });
+                }}
+                formatDisplay={(v: string) => (
+                  <span className="truncate">
+                    {v || `Bovino ${bovine.earTag}`}
+                  </span>
+                )}
+                placeholder={`Bovino ${bovine.earTag}`}
+              />
+            </div>
             <div className="mt-2 flex flex-wrap items-center gap-2">
-              <Badge
-                variant="outline"
-                className="flex items-center gap-1.5 text-sm font-semibold bg-muted/40"
-              >
-                <Tag className="h-3.5 w-3.5" />
-                <span className="font-mono tracking-wide">
-                  {bovine.earTag}
-                </span>
-              </Badge>
               <SexBadge sex={bovine.sex} />
               <StatusBadge status={bovine.status} />
               {bovine.breed && (

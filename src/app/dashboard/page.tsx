@@ -5,6 +5,8 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Skeleton } from "@/components/ui/skeleton";
 import { SectionHead } from "@/components/ui/section-head";
+import { PageHeader } from "@/components/ui/page-header";
+import { EmptyState } from "@/components/ui/empty-state";
 import {
   Table,
   TableBody,
@@ -30,7 +32,7 @@ import {
 import Link from "next/link";
 import { toast } from "sonner";
 import { cn } from "@/lib/utils";
-import { SexBadge, StatusBadge } from "@/components/bovine/bovine_badges";
+import { SexBadge, StatusBadge, ReasonBadge } from "@/components/bovine/bovine_badges";
 import { WeighingChart } from "@/components/weighing/weighing-chart";
 import { BreedGMDChart } from "@/components/weighing/breed-gmd-chart";
 import {
@@ -295,20 +297,12 @@ export default function DashboardPage() {
 
   if (!stats) {
     return (
-      <div className="flex items-center justify-center h-full p-6">
-        <Card className="max-w-md">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <AlertCircle className="h-5 w-5 text-yellow-500" />
-              Sem dados disponíveis
-            </CardTitle>
-          </CardHeader>
-          <CardContent>
-            <p className="text-sm text-muted-foreground">
-              Não foi possível carregar as estatísticas do dashboard.
-            </p>
-          </CardContent>
-        </Card>
+      <div className="p-6 md:p-10 max-w-screen-2xl">
+        <EmptyState
+          icon={AlertCircle}
+          title="Não foi possível carregar o dashboard"
+          description="As estatísticas do rebanho não puderam ser carregadas agora. Verifique sua conexão e atualize a página."
+        />
       </div>
     );
   }
@@ -325,24 +319,21 @@ export default function DashboardPage() {
     <div className="p-6 md:p-10 max-w-screen-2xl">
 
       {/* ── Header ─────────────────────────────────────────────── */}
-      <div className="flex items-start justify-between flex-wrap gap-3 mb-6">
-        <div>
-          <h1 className="text-[26px] font-extrabold tracking-tight leading-none text-[#1e3129]">
-            Dashboard
-          </h1>
-          <p className="text-sm text-muted-foreground mt-1.5">
-            Visão geral do rebanho e estatísticas em tempo real
-          </p>
-        </div>
-        <span className="text-sm text-muted-foreground self-center capitalize tabular-nums">
-          {new Date().toLocaleDateString('pt-BR', {
-            weekday: 'long',
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-          })}
-        </span>
-      </div>
+      <PageHeader
+        className="mb-6"
+        title="Dashboard"
+        description="Visão geral do rebanho e estatísticas em tempo real"
+        actions={
+          <span className="text-sm text-muted-foreground capitalize tabular-nums">
+            {new Date().toLocaleDateString('pt-BR', {
+              weekday: 'long',
+              day: 'numeric',
+              month: 'long',
+              year: 'numeric',
+            })}
+          </span>
+        }
+      />
 
       {/* ── Overview strip ─────────────────────────────────────── */}
       <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-border rounded-xl overflow-hidden border mb-10">
@@ -353,7 +344,7 @@ export default function DashboardPage() {
             <span className="text-[13px] font-medium text-muted-foreground">Total de Animais</span>
             <StatChip icon={Beef} tint="bg-emerald-50 text-emerald-600" />
           </div>
-          <div className="text-[28px] leading-none font-extrabold tabular-nums text-[#1e3129]">
+          <div className="text-[28px] leading-none font-extrabold tabular-nums text-ink">
             {stats.overview.totalBovines}
           </div>
           <p className="text-xs text-muted-foreground mt-auto">
@@ -370,14 +361,14 @@ export default function DashboardPage() {
           <div className="space-y-1">
             <div className="flex items-baseline gap-1.5">
               <span className="w-2 h-2 rounded-full bg-pink-500 shrink-0 self-center" />
-              <span className="text-lg font-extrabold tabular-nums text-[#1e3129] leading-none">
+              <span className="text-lg font-extrabold tabular-nums text-ink leading-none">
                 {stats.overview.averageWeightFemale ? `${stats.overview.averageWeightFemale} kg` : 'N/A'}
               </span>
               <span className="text-[11px] text-muted-foreground">fêmea</span>
             </div>
             <div className="flex items-baseline gap-1.5">
               <span className="w-2 h-2 rounded-full bg-sky-600 shrink-0 self-center" />
-              <span className="text-lg font-extrabold tabular-nums text-[#1e3129] leading-none">
+              <span className="text-lg font-extrabold tabular-nums text-ink leading-none">
                 {stats.overview.averageWeightMale ? `${stats.overview.averageWeightMale} kg` : 'N/A'}
               </span>
               <span className="text-[11px] text-muted-foreground">macho</span>
@@ -412,7 +403,7 @@ export default function DashboardPage() {
             <span className="text-[13px] font-medium text-muted-foreground">Saídas Registradas</span>
             <StatChip icon={AlertCircle} tint="bg-amber-50 text-amber-600" />
           </div>
-          <div className="text-[28px] leading-none font-extrabold tabular-nums text-[#1e3129]">
+          <div className="text-[28px] leading-none font-extrabold tabular-nums text-ink">
             {stats.overview.totalDisposals}
           </div>
           <p className="text-xs text-muted-foreground mt-auto">Total histórico</p>
@@ -428,13 +419,13 @@ export default function DashboardPage() {
 
             <Card className="lg:col-span-2">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-semibold text-[#1e3129]">Indicadores</CardTitle>
+                <CardTitle className="text-sm font-semibold text-ink">Indicadores</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="grid grid-cols-3 divide-x">
                   <div className="pr-4 space-y-1">
                     <p className="text-xs text-muted-foreground uppercase tracking-wide">Prenhez</p>
-                    <p className="text-2xl font-bold tabular-nums text-[#1e3129]">
+                    <p className="text-2xl font-bold tabular-nums text-ink">
                       {stats.reproduction?.pregnancyRate != null
                         ? `${stats.reproduction.pregnancyRate}%`
                         : 'N/A'}
@@ -443,14 +434,14 @@ export default function DashboardPage() {
                   </div>
                   <div className="px-4 space-y-1">
                     <p className="text-xs text-muted-foreground uppercase tracking-wide">IEP</p>
-                    <p className="text-2xl font-bold tabular-nums text-[#1e3129]">
+                    <p className="text-2xl font-bold tabular-nums text-ink">
                       {stats.reproduction?.avgIEPDays ? `${stats.reproduction.avgIEPDays}` : 'N/A'}
                     </p>
                     <p className="text-xs text-muted-foreground">dias (média)</p>
                   </div>
                   <div className="pl-4 space-y-1">
                     <p className="text-xs text-muted-foreground uppercase tracking-wide">IPP</p>
-                    <p className="text-2xl font-bold tabular-nums text-[#1e3129]">
+                    <p className="text-2xl font-bold tabular-nums text-ink">
                       {stats.reproduction?.avgIPPDays
                         ? `${Math.round(stats.reproduction.avgIPPDays / 30)}`
                         : 'N/A'}
@@ -463,7 +454,7 @@ export default function DashboardPage() {
 
             <Card className="lg:col-span-3">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-semibold text-[#1e3129] flex items-center justify-between flex-wrap gap-2">
+                <CardTitle className="text-sm font-semibold text-ink flex items-center justify-between flex-wrap gap-2">
                   <span>Partos esperados — próximos 30 dias</span>
                   {upcomingCalvings.length > 0 && (
                     <Badge
@@ -688,7 +679,7 @@ export default function DashboardPage() {
 
             <Card className="lg:col-span-2">
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-semibold text-[#1e3129]">
+                <CardTitle className="text-sm font-semibold text-ink">
                   Evolução do peso médio do rebanho
                 </CardTitle>
               </CardHeader>
@@ -696,8 +687,11 @@ export default function DashboardPage() {
                 {stats.chartData && stats.chartData.length > 0 ? (
                   <WeighingChart data={stats.chartData} />
                 ) : (
-                  <div className="flex items-center justify-center h-[220px] text-sm text-muted-foreground">
-                    Nenhum dado disponível para o gráfico
+                  <div className="flex flex-col items-center justify-center h-[220px] text-center gap-2">
+                    <AreaChartIcon className="h-8 w-8 text-muted-foreground/25" />
+                    <p className="text-sm text-muted-foreground">
+                      Registre pesagens para ver a evolução do peso
+                    </p>
                   </div>
                 )}
               </CardContent>
@@ -705,7 +699,7 @@ export default function DashboardPage() {
 
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-semibold text-[#1e3129]">GMD por raça</CardTitle>
+                <CardTitle className="text-sm font-semibold text-ink">GMD por raça</CardTitle>
               </CardHeader>
               <CardContent>
                 <BreedGMDChart data={breedGMD} />
@@ -721,7 +715,7 @@ export default function DashboardPage() {
 
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-semibold text-[#1e3129]">Por status</CardTitle>
+                <CardTitle className="text-sm font-semibold text-ink">Por status</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
@@ -751,7 +745,7 @@ export default function DashboardPage() {
 
             <Card>
               <CardHeader className="pb-3">
-                <CardTitle className="text-sm font-semibold text-[#1e3129]">Por sexo</CardTitle>
+                <CardTitle className="text-sm font-semibold text-ink">Por sexo</CardTitle>
               </CardHeader>
               <CardContent>
                 <div className="space-y-3">
@@ -789,7 +783,7 @@ export default function DashboardPage() {
 
               <Card>
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-semibold text-[#1e3129]">Pesagens recentes</CardTitle>
+                  <CardTitle className="text-sm font-semibold text-ink">Pesagens recentes</CardTitle>
                 </CardHeader>
                 <CardContent>
                   {stats.recent.weighings.length > 0 ? (
@@ -814,16 +808,19 @@ export default function DashboardPage() {
                       </TableBody>
                     </Table>
                   ) : (
-                    <p className="text-sm text-muted-foreground text-center py-6">
-                      Nenhuma pesagem registrada ainda
-                    </p>
+                    <div className="flex flex-col items-center justify-center py-6 text-center gap-2">
+                      <Weight className="h-8 w-8 text-muted-foreground/25" />
+                      <p className="text-sm text-muted-foreground">
+                        Nenhuma pesagem registrada ainda
+                      </p>
+                    </div>
                   )}
                 </CardContent>
               </Card>
 
               <Card>
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-semibold text-[#1e3129]">Animais cadastrados</CardTitle>
+                  <CardTitle className="text-sm font-semibold text-ink">Animais cadastrados</CardTitle>
                 </CardHeader>
                 <CardContent>
                   {stats.recent.bovines.length > 0 ? (
@@ -848,9 +845,12 @@ export default function DashboardPage() {
                       </TableBody>
                     </Table>
                   ) : (
-                    <p className="text-sm text-muted-foreground text-center py-6">
-                      Nenhum animal cadastrado ainda
-                    </p>
+                    <div className="flex flex-col items-center justify-center py-6 text-center gap-2">
+                      <Beef className="h-8 w-8 text-muted-foreground/25" />
+                      <p className="text-sm text-muted-foreground">
+                        Nenhum animal cadastrado ainda
+                      </p>
+                    </div>
                   )}
                 </CardContent>
               </Card>
@@ -859,35 +859,37 @@ export default function DashboardPage() {
             {stats.recent.disposals.length > 0 && (
               <Card>
                 <CardHeader className="pb-3">
-                  <CardTitle className="text-sm font-semibold text-[#1e3129]">Saídas recentes</CardTitle>
+                  <CardTitle className="text-sm font-semibold text-ink">Saídas recentes</CardTitle>
                 </CardHeader>
                 <CardContent>
-                  <Table>
-                    <TableHeader>
-                      <TableRow>
-                        <TableHead>Brinco</TableHead>
-                        <TableHead>Motivo</TableHead>
-                        <TableHead>Observação</TableHead>
-                        <TableHead className="text-right">Data</TableHead>
-                      </TableRow>
-                    </TableHeader>
-                    <TableBody>
-                      {stats.recent.disposals.map((d) => (
-                        <TableRow key={d.id}>
-                          <TableCell className="font-medium">{d.earTag}</TableCell>
-                          <TableCell>
-                            <Badge variant="outline" className="capitalize">{d.reason}</Badge>
-                          </TableCell>
-                          <TableCell className="max-w-xs truncate text-muted-foreground">
-                            {d.observation || '—'}
-                          </TableCell>
-                          <TableCell className="text-right text-sm text-muted-foreground tabular-nums">
-                            {new Date(d.date).toLocaleDateString('pt-BR')}
-                          </TableCell>
+                  <div className="overflow-x-auto">
+                    <Table>
+                      <TableHeader>
+                        <TableRow>
+                          <TableHead>Brinco</TableHead>
+                          <TableHead>Motivo</TableHead>
+                          <TableHead>Observação</TableHead>
+                          <TableHead className="text-right">Data</TableHead>
                         </TableRow>
-                      ))}
-                    </TableBody>
-                  </Table>
+                      </TableHeader>
+                      <TableBody>
+                        {stats.recent.disposals.map((d) => (
+                          <TableRow key={d.id}>
+                            <TableCell className="font-medium">{d.earTag}</TableCell>
+                            <TableCell>
+                              <ReasonBadge reason={d.reason} />
+                            </TableCell>
+                            <TableCell className="max-w-xs truncate text-muted-foreground">
+                              {d.observation || '—'}
+                            </TableCell>
+                            <TableCell className="text-right text-sm text-muted-foreground tabular-nums">
+                              {new Date(d.date).toLocaleDateString('pt-BR')}
+                            </TableCell>
+                          </TableRow>
+                        ))}
+                      </TableBody>
+                    </Table>
+                  </div>
                 </CardContent>
               </Card>
             )}
