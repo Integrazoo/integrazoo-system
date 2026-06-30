@@ -2,7 +2,7 @@
 
 import { useParams, useRouter } from 'next/navigation';
 import Link from 'next/link';
-import { useEffect, useState, useMemo, ReactNode } from 'react';
+import { useEffect, useState, useMemo, useRef, ReactNode } from 'react';
 import { format } from 'date-fns';
 import { toast } from 'sonner';
 
@@ -10,7 +10,6 @@ import { Card, CardContent } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Badge } from '@/components/ui/badge';
 import { EmptyState } from '@/components/ui/empty-state';
-import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -20,7 +19,8 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { InlineEditableField } from '@/components/ui/inline-editable-field';
-import { SectionHead } from '@/components/ui/section-head';
+import { InfoHint } from '@/components/ui/info-hint';
+import { CollapsibleSection } from '@/components/bovine/collapsible-section';
 
 import BasicInfoBlock from '@/components/bovine/basic_info_block';
 import BirthInfoBlock from '@/components/bovine/birth_info_block';
@@ -54,8 +54,10 @@ import {
   Loader2,
   Dna,
   Plus,
+  Pencil,
   AlertCircle,
   Search,
+  type LucideIcon,
 } from 'lucide-react';
 import HealthEventsBlock from '@/components/health/health-events-block';
 import TimelineBlock from '@/components/bovine/timeline-block';
@@ -78,16 +80,38 @@ export default function BovineDetailPage() {
   const [error, setError] = useState<string | null>(null);
   const [deleteOpen, setDeleteOpen] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
-  const [activeTab, setActiveTab] = useState('identificacao');
   const [weighingAddSignal, setWeighingAddSignal] = useState(0);
   const [healthAddSignal, setHealthAddSignal] = useState(0);
 
+  // Which collapsible sections are open. Pesagens (the most-used daily task)
+  // starts open; everything else is one tap away.
+  const [openSections, setOpenSections] = useState<Record<string, boolean>>({
+    pesagens: true,
+  });
+  const sectionRefs = useRef<Record<string, HTMLDivElement | null>>({});
+
+  const toggleSection = (id: string) =>
+    setOpenSections((prev) => ({ ...prev, [id]: !prev[id] }));
+
+  const goToSection = (id: string) => {
+    setOpenSections((prev) => ({ ...prev, [id]: true }));
+    // Two frames: let the section expand, then scroll it under the sticky header.
+    requestAnimationFrame(() =>
+      requestAnimationFrame(() =>
+        sectionRefs.current[id]?.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start',
+        }),
+      ),
+    );
+  };
+
   const handleQuickAddWeighing = () => {
-    setActiveTab('pesagens');
+    goToSection('pesagens');
     setWeighingAddSignal((s) => s + 1);
   };
   const handleQuickAddHealth = () => {
-    setActiveTab('sanidade');
+    goToSection('sanidade');
     setHealthAddSignal((s) => s + 1);
   };
 
@@ -260,6 +284,25 @@ export default function BovineDetailPage() {
 
   const isFemale = bovine.sex === 'fêmea';
 
+  // Quick-jump targets. Order matches the on-page section order below.
+  const jumpTargets: { id: string; icon: LucideIcon; label: string }[] = [
+    { id: 'dados', icon: Info, label: 'Dados' },
+    { id: 'pesagens', icon: BarChart3, label: 'Pesagens' },
+    { id: 'sanidade', icon: ShieldCheck, label: 'Saúde' },
+    { id: 'genealogia', icon: GitBranch, label: 'Genealogia' },
+    ...(isFemale
+      ? [{ id: 'reproducao', icon: Heart, label: 'Reprodução' }]
+      : []),
+    { id: 'timeline', icon: Clock, label: 'Histórico' },
+  ];
+
+  const sectionWrapper = (id: string) => ({
+    ref: (el: HTMLDivElement | null) => {
+      sectionRefs.current[id] = el;
+    },
+    className: 'scroll-mt-32',
+  });
+
   return (
     <div className="container mx-auto px-4 py-6 md:px-6 lg:px-8 mb-28 max-w-5xl">
       {/* ── Hero Card ─────────────────────────────────────────────────── */}
@@ -277,126 +320,136 @@ export default function BovineDetailPage() {
         onQuickAddHealth={handleQuickAddHealth}
       />
 
-      {/* ── Tabbed Sections ───────────────────────────────────────────── */}
-      <Tabs value={activeTab} onValueChange={setActiveTab} className="space-y-6">
-        <div className="relative">
-          <TabsList className="!bg-card border border-border rounded-xl p-1.5 flex w-full overflow-x-auto justify-start !h-auto no-scrollbar gap-1 shadow-none">
-            <TabsTrigger
-              value="identificacao"
-              className="group flex items-center gap-1.5 py-2 px-3 text-sm whitespace-nowrap rounded-lg text-muted-foreground data-[state=active]:!bg-primary data-[state=active]:!text-white data-[state=active]:!shadow-none data-[state=active]:!border-transparent"
-            >
-              <Info className="h-3.5 w-3.5 hidden sm:inline" />
-              Identificação
-            </TabsTrigger>
-            <TabsTrigger
-              value="pesagens"
-              className="group flex items-center gap-1.5 py-2 px-3 text-sm whitespace-nowrap rounded-lg text-muted-foreground data-[state=active]:!bg-primary data-[state=active]:!text-white data-[state=active]:!shadow-none data-[state=active]:!border-transparent"
-            >
-              <BarChart3 className="h-3.5 w-3.5 hidden sm:inline" />
-              Pesagens
-              {weighings && weighings.length > 0 && (
-                <CountBadge value={weighings.length} />
-              )}
-            </TabsTrigger>
-            <TabsTrigger
-              value="genealogia"
-              className="group flex items-center gap-1.5 py-2 px-3 text-sm whitespace-nowrap rounded-lg text-muted-foreground data-[state=active]:!bg-primary data-[state=active]:!text-white data-[state=active]:!shadow-none data-[state=active]:!border-transparent"
-            >
-              <GitBranch className="h-3.5 w-3.5 hidden sm:inline" />
-              Genealogia
-            </TabsTrigger>
-            <TabsTrigger
-              value="sanidade"
-              className="group flex items-center gap-1.5 py-2 px-3 text-sm whitespace-nowrap rounded-lg text-muted-foreground data-[state=active]:!bg-primary data-[state=active]:!text-white data-[state=active]:!shadow-none data-[state=active]:!border-transparent"
-            >
-              <ShieldCheck className="h-3.5 w-3.5 hidden sm:inline" />
-              Sanidade
-              {healthEventCount > 0 && <CountBadge value={healthEventCount} />}
-            </TabsTrigger>
-            <TabsTrigger
-              value="timeline"
-              className="group flex items-center gap-1.5 py-2 px-3 text-sm whitespace-nowrap rounded-lg text-muted-foreground data-[state=active]:!bg-primary data-[state=active]:!text-white data-[state=active]:!shadow-none data-[state=active]:!border-transparent"
-            >
-              <Clock className="h-3.5 w-3.5 hidden sm:inline" />
-              Histórico
-              {timelineEventCount > 0 && (
-                <CountBadge value={timelineEventCount} />
-              )}
-            </TabsTrigger>
-            {isFemale && (
-              <TabsTrigger
-                value="reproducao"
-                className="group flex items-center gap-1.5 py-2 px-3 text-sm whitespace-nowrap rounded-lg text-muted-foreground data-[state=active]:!bg-primary data-[state=active]:!text-white data-[state=active]:!shadow-none data-[state=active]:!border-transparent"
-              >
-                <Heart className="h-3.5 w-3.5 hidden sm:inline" />
-                Reprodução
-              </TabsTrigger>
-            )}
-          </TabsList>
+      {/* ── Quick-jump chips (replaces hidden tabs) ───────────────────── */}
+      <nav
+        aria-label="Atalhos das seções"
+        className="-mx-1 mb-5 flex gap-2 overflow-x-auto px-1 pb-1 no-scrollbar"
+      >
+        {jumpTargets.map((t) => (
+          <button
+            key={t.id}
+            type="button"
+            onClick={() => goToSection(t.id)}
+            className="inline-flex shrink-0 items-center gap-1.5 rounded-full border border-border bg-card px-3.5 py-2 text-[13px] font-semibold text-foreground transition-colors hover:border-primary/40 hover:bg-primary/5 hover:text-primary focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+          >
+            <t.icon className="h-4 w-4 text-primary" aria-hidden />
+            {t.label}
+          </button>
+        ))}
+      </nav>
+
+      {/* ── Sections ──────────────────────────────────────────────────── */}
+      <div className="space-y-3">
+        <div {...sectionWrapper('dados')}>
+          <CollapsibleSection
+            icon={Info}
+            title="Dados do animal"
+            description="Identificação, nascimento e financeiro"
+            open={!!openSections.dados}
+            onToggle={() => toggleSection('dados')}
+          >
+            <div className="space-y-8">
+              <div className="flex items-center gap-2 rounded-lg bg-primary-light/60 px-3 py-2 text-[13px] font-medium text-primary-dark">
+                <Pencil className="h-3.5 w-3.5 shrink-0" aria-hidden />
+                Toque em qualquer campo para editar.
+              </div>
+              <BasicInfoBlock initialData={bovine} onSave={handleUpdateBovine} />
+              <BirthInfoBlock initialData={bovine} onSave={handleUpdateBovine} />
+              <FinanceiroInfoBlock
+                bovineEarTag={bovine.earTag}
+                acquisitionCost={
+                  bovine.acquisitionCost as string | number | null | undefined
+                }
+              />
+            </div>
+          </CollapsibleSection>
         </div>
 
-        <TabsContent
-          value="identificacao"
-          className="space-y-6 mt-0 animate-in fade-in-0 duration-200"
-        >
-          <BasicInfoBlock initialData={bovine} onSave={handleUpdateBovine} />
-          <BirthInfoBlock initialData={bovine} onSave={handleUpdateBovine} />
-          <FinanceiroInfoBlock
-            bovineEarTag={bovine.earTag}
-            acquisitionCost={bovine.acquisitionCost as string | number | null | undefined}
-          />
-
-        </TabsContent>
-
-        <TabsContent
-          value="pesagens"
-          className="mt-0 animate-in fade-in-0 duration-200"
-        >
-          <WeighingHistoryBlock
-            bovineData={bovine}
-            initialWeighingData={weighings}
-            onSave={handleCreateWeighing}
-            openAddSignal={weighingAddSignal}
-          />
-        </TabsContent>
-
-        <TabsContent
-          value="genealogia"
-          className="mt-0 animate-in fade-in-0 duration-200"
-        >
-          <GenealogyBlock initialData={bovine} onSave={handleUpdateBovine} />
-        </TabsContent>
-
-        <TabsContent
-          value="sanidade"
-          className="mt-0 animate-in fade-in-0 duration-200"
-        >
-          <HealthEventsBlock bovineEarTag={earTag} openAddSignal={healthAddSignal} />
-        </TabsContent>
-
-        <TabsContent
-          value="timeline"
-          className="mt-0 animate-in fade-in-0 duration-200"
-        >
-          <Card className="px-4 sm:px-6 py-5">
-            <SectionHead
-              icon={Clock}
-              title="Histórico de eventos"
-              sub="Tudo o que aconteceu com este animal, do mais recente ao mais antigo"
+        <div {...sectionWrapper('pesagens')}>
+          <CollapsibleSection
+            icon={BarChart3}
+            title="Pesagens"
+            description="Peso atual e evolução ao longo do tempo"
+            badge={
+              weighings && weighings.length > 0 ? (
+                <CountChip value={weighings.length} />
+              ) : undefined
+            }
+            open={!!openSections.pesagens}
+            onToggle={() => toggleSection('pesagens')}
+          >
+            <WeighingHistoryBlock
+              bovineData={bovine}
+              initialWeighingData={weighings}
+              onSave={handleCreateWeighing}
+              openAddSignal={weighingAddSignal}
             />
-            <TimelineBlock bovineEarTag={earTag} />
-          </Card>
-        </TabsContent>
+          </CollapsibleSection>
+        </div>
+
+        <div {...sectionWrapper('sanidade')}>
+          <CollapsibleSection
+            icon={ShieldCheck}
+            title="Saúde"
+            description="Vacinas, vermifugações, tratamentos e exames"
+            badge={
+              healthEventCount > 0 ? (
+                <CountChip value={healthEventCount} />
+              ) : undefined
+            }
+            open={!!openSections.sanidade}
+            onToggle={() => toggleSection('sanidade')}
+          >
+            <HealthEventsBlock
+              bovineEarTag={earTag}
+              openAddSignal={healthAddSignal}
+            />
+          </CollapsibleSection>
+        </div>
+
+        <div {...sectionWrapper('genealogia')}>
+          <CollapsibleSection
+            icon={GitBranch}
+            title="Genealogia"
+            description="Pais e filhos deste animal"
+            open={!!openSections.genealogia}
+            onToggle={() => toggleSection('genealogia')}
+          >
+            <GenealogyBlock initialData={bovine} onSave={handleUpdateBovine} />
+          </CollapsibleSection>
+        </div>
 
         {isFemale && (
-          <TabsContent
-            value="reproducao"
-            className="mt-0 animate-in fade-in-0 duration-200"
-          >
-            <ReproStatsCard reproStats={reproStats} />
-          </TabsContent>
+          <div {...sectionWrapper('reproducao')}>
+            <CollapsibleSection
+              icon={Heart}
+              title="Reprodução"
+              description="Prenhez, partos e intervalos reprodutivos"
+              open={!!openSections.reproducao}
+              onToggle={() => toggleSection('reproducao')}
+            >
+              <ReproStats reproStats={reproStats} />
+            </CollapsibleSection>
+          </div>
         )}
-      </Tabs>
+
+        <div {...sectionWrapper('timeline')}>
+          <CollapsibleSection
+            icon={Clock}
+            title="Histórico"
+            description="Linha do tempo de tudo que aconteceu com o animal"
+            badge={
+              timelineEventCount > 0 ? (
+                <CountChip value={timelineEventCount} />
+              ) : undefined
+            }
+            open={!!openSections.timeline}
+            onToggle={() => toggleSection('timeline')}
+          >
+            <TimelineBlock bovineEarTag={earTag} />
+          </CollapsibleSection>
+        </div>
+      </div>
 
       <DeleteBovineAlert
         isOpen={deleteOpen}
@@ -455,7 +508,7 @@ function HeroCard({
       : null;
 
   return (
-    <Card className="mb-6 overflow-hidden border bg-card relative !py-0 !gap-0">
+    <Card className="mb-5 overflow-hidden border bg-card relative !py-0 !gap-0">
       <CardContent className="relative p-5 sm:p-6">
         <div className="flex items-center gap-1.5 text-xs text-muted-foreground mb-3">
           <Link
@@ -565,48 +618,63 @@ function HeroCard({
             icon={<CalendarDays className="h-3.5 w-3.5" />}
             label="Idade"
             value={age}
+            placeholder={age === 'Não informado'}
           />
           <MetricCard
             icon={<Weight className="h-3.5 w-3.5" />}
-            label="Peso Atual"
-            value={currentWeight ? `${currentWeight} kg` : 'N/A'}
-            subValue={lastWeighingDate ? `Última: ${lastWeighingDate}` : undefined}
+            label="Peso atual"
+            value={currentWeight ? `${currentWeight} kg` : 'Sem registro'}
+            placeholder={currentWeight == null}
+            sub={lastWeighingDate ? `Última: ${lastWeighingDate}` : undefined}
           />
           <MetricCard
             icon={<TrendingUp className="h-3.5 w-3.5" />}
-            label="GMD"
-            value={gmd}
-            subValue="Ganho médio diário"
+            label="Ganho por dia"
+            value={gmd === 'N/A' ? 'Sem registro' : gmd}
+            placeholder={gmd === 'N/A'}
+            hint={
+              <InfoHint title="Ganho Médio Diário (GMD)">
+                Quantos quilos o animal ganha, em média, por dia. Calculado entre
+                a primeira e a última pesagem registrada.
+              </InfoHint>
+            }
           />
           {isFemale && (
             <MetricCard
               icon={<Heart className="h-3.5 w-3.5" />}
-              label="Taxa de Prenhez"
+              label="Prenhez"
               value={
                 reproStats?.pregnancyRate != null
                   ? `${reproStats.pregnancyRate}%`
-                  : 'N/A'
+                  : 'Sem registro'
               }
-              subValue="Eventos reprodutivos"
+              placeholder={reproStats?.pregnancyRate == null}
+              hint={
+                <InfoHint title="Taxa de prenhez">
+                  Porcentagem de diagnósticos de gestação positivos entre os
+                  eventos reprodutivos deste animal.
+                </InfoHint>
+              }
             />
           )}
         </div>
 
         {/* ── Quick Actions ─────────────────────────────────────── */}
-        <div className="mt-4 flex flex-col sm:flex-row gap-2">
-          <Button onClick={onQuickAddWeighing} className="flex-1 gap-1.5">
-            <Weight className="h-4 w-4" />
-            <Plus className="h-3.5 w-3.5 -ml-1" />
-            Nova Pesagem
+        <div className="mt-5 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
+          <Button
+            onClick={onQuickAddWeighing}
+            className="h-12 gap-2 text-[15px]"
+          >
+            <Plus className="h-5 w-5" />
+            Registrar pesagem
           </Button>
           <Button
             variant="outline"
             onClick={onQuickAddHealth}
-            className="flex-1 gap-1.5"
+            className="h-12 gap-2 text-[15px]"
           >
-            <ShieldCheck className="h-4 w-4" />
-            <Plus className="h-3.5 w-3.5 -ml-1" />
-            Nova Sanidade
+            <Plus className="h-5 w-5" />
+            Registrar saúde
           </Button>
         </div>
       </CardContent>
@@ -616,9 +684,9 @@ function HeroCard({
 
 // ─── Sub-components ───────────────────────────────────────────────────────────
 
-function CountBadge({ value }: { value: number }) {
+function CountChip({ value }: { value: number }) {
   return (
-    <span className="ml-1 inline-flex items-center justify-center rounded-full text-[10px] font-bold px-1.5 min-w-[18px] h-[18px] bg-border text-muted-foreground group-data-[state=active]:bg-white/25 group-data-[state=active]:text-white transition-colors">
+    <span className="inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-primary-light px-1.5 text-[11px] font-bold tabular-nums text-primary-dark">
       {value}
     </span>
   );
@@ -628,42 +696,50 @@ function MetricCard({
   icon,
   label,
   value,
-  subValue,
+  sub,
+  hint,
+  placeholder,
 }: {
   icon: ReactNode;
   label: string;
   value: string;
-  subValue?: string;
+  sub?: string;
+  hint?: ReactNode;
+  /** No real data yet — render the value quiet so present numbers stand out. */
+  placeholder?: boolean;
 }) {
-  const isNeg = typeof value === 'string' && value.startsWith('-');
+  const isNeg = !placeholder && typeof value === 'string' && value.startsWith('-');
   return (
-    <div className="rounded-lg bg-muted/40 p-3 sm:p-4">
-      <div className="flex items-center gap-2 mb-2">
-        <div className="w-7 h-7 rounded-lg flex items-center justify-center bg-primary/10 text-primary shrink-0">
+    <div className="rounded-xl bg-muted/40 p-3.5 sm:p-4">
+      <div className="mb-2 flex items-center gap-1.5">
+        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-primary/10 text-primary">
           {icon}
-        </div>
-        <span className="text-[10px] sm:text-[11px] font-bold uppercase tracking-wider text-muted-foreground truncate">
+        </span>
+        <span className="text-[13px] font-semibold leading-tight text-muted-foreground">
           {label}
         </span>
+        {hint}
       </div>
       <div
         className={cn(
-          'text-lg sm:text-xl font-extrabold tracking-tight truncate tabular-nums',
+          placeholder
+            ? 'text-base font-semibold text-muted-foreground/70'
+            : 'text-xl sm:text-2xl font-extrabold tracking-tight tabular-nums',
           isNeg && 'text-destructive',
         )}
       >
         {value}
       </div>
-      {subValue && (
-        <div className="text-[11px] text-muted-foreground mt-0.5 font-medium truncate">
-          {subValue}
+      {sub && (
+        <div className="mt-0.5 text-[12px] font-medium text-muted-foreground">
+          {sub}
         </div>
       )}
     </div>
   );
 }
 
-function ReproStatsCard({ reproStats }: { reproStats: any }) {
+function ReproStats({ reproStats }: { reproStats: any }) {
   const avgIEP = reproStats?.intervalsDays?.length
     ? Math.round(
         reproStats.intervalsDays.reduce((a: number, b: number) => a + b, 0) /
@@ -671,29 +747,48 @@ function ReproStatsCard({ reproStats }: { reproStats: any }) {
       )
     : null;
   return (
-    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+    <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
       <MetricCard
         icon={<Heart className="h-3.5 w-3.5" />}
-        label="Taxa de Prenhez"
+        label="Taxa de prenhez"
         value={
           reproStats?.pregnancyRate != null
             ? `${reproStats.pregnancyRate}%`
-            : 'N/A'
+            : 'Sem registro'
         }
-        subValue="Eventos reprodutivos"
+        placeholder={reproStats?.pregnancyRate == null}
+        hint={
+          <InfoHint title="Taxa de prenhez">
+            Porcentagem de diagnósticos de gestação positivos entre os eventos
+            reprodutivos deste animal.
+          </InfoHint>
+        }
       />
       <MetricCard
         icon={<CalendarDays className="h-3.5 w-3.5" />}
-        label="IEP (média)"
-        value={avgIEP != null ? `${avgIEP} dias` : 'N/A'}
+        label="Intervalo entre partos"
+        value={avgIEP != null ? `${avgIEP} dias` : 'Sem registro'}
+        placeholder={avgIEP == null}
+        hint={
+          <InfoHint title="Intervalo Entre Partos (IEP)">
+            Tempo médio, em dias, entre um parto e o próximo. Quanto menor,
+            melhor a eficiência reprodutiva da fêmea.
+          </InfoHint>
+        }
       />
       <MetricCard
         icon={<Clock className="h-3.5 w-3.5" />}
-        label="IPP"
+        label="Idade ao 1º parto"
         value={
           reproStats?.ippDays
             ? `${Math.round(reproStats.ippDays / 30)} meses`
-            : 'N/A'
+            : 'Sem registro'
+        }
+        placeholder={!reproStats?.ippDays}
+        hint={
+          <InfoHint title="Idade ao Primeiro Parto (IPP)">
+            Com quantos meses a fêmea teve o primeiro bezerro.
+          </InfoHint>
         }
       />
     </div>
@@ -703,10 +798,11 @@ function ReproStatsCard({ reproStats }: { reproStats: any }) {
 function BovineDetailSkeleton() {
   return (
     <div className="container mx-auto px-4 py-6 md:px-6 lg:px-8 max-w-5xl">
-      <Card className="mb-6 border bg-card overflow-hidden">
+      <Card className="mb-5 border bg-card overflow-hidden">
         <CardContent className="p-5 sm:p-6 space-y-6">
           <div className="flex items-start justify-between gap-3">
             <div className="flex-1 space-y-3">
+              <Skeleton className="h-7 w-24 rounded-full" />
               <Skeleton className="h-9 w-2/3" />
               <div className="flex items-center gap-2">
                 <Skeleton className="h-5 w-20" />
@@ -716,34 +812,32 @@ function BovineDetailSkeleton() {
             </div>
             <Skeleton className="h-9 w-9 rounded-md" />
           </div>
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-            {[0, 1, 2, 3].map((i) => (
+          <div className="grid grid-cols-3 gap-3">
+            {[0, 1, 2].map((i) => (
               <div
                 key={i}
-                className="rounded-xl border p-4 space-y-2 bg-background/60"
+                className="rounded-xl bg-muted/40 p-4 space-y-2"
               >
                 <Skeleton className="h-3 w-16" />
                 <Skeleton className="h-7 w-20" />
               </div>
             ))}
           </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <Skeleton className="h-12 w-full rounded-md" />
+            <Skeleton className="h-12 w-full rounded-md" />
+          </div>
         </CardContent>
       </Card>
-      <Skeleton className="h-11 w-full mb-6 rounded-lg" />
-      <div className="space-y-4">
-        <Card className="overflow-hidden">
-          <div className="border-b bg-muted/30 p-4">
-            <Skeleton className="h-5 w-40" />
-          </div>
-          <CardContent className="p-6 grid grid-cols-1 md:grid-cols-3 gap-6">
-            {[0, 1, 2, 3, 4, 5].map((i) => (
-              <div key={i} className="space-y-2">
-                <Skeleton className="h-3 w-16" />
-                <Skeleton className="h-5 w-24" />
-              </div>
-            ))}
-          </CardContent>
-        </Card>
+      <div className="mb-5 flex gap-2">
+        {[0, 1, 2, 3].map((i) => (
+          <Skeleton key={i} className="h-9 w-24 rounded-full" />
+        ))}
+      </div>
+      <div className="space-y-3">
+        {[0, 1, 2].map((i) => (
+          <Skeleton key={i} className="h-[72px] w-full rounded-xl" />
+        ))}
       </div>
     </div>
   );

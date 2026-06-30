@@ -1,6 +1,5 @@
 'use client';
 
-import { Card } from '@/components/ui/card';
 import { InlineEditableField } from '@/components/ui/inline-editable-field';
 import { SectionHead } from '@/components/ui/section-head';
 import { SexBadge, StatusBadge } from './bovine_badges';
@@ -30,7 +29,7 @@ export default function BasicInfoBlock({
     };
 
   return (
-    <Card className="px-5 sm:px-6 py-5">
+    <div>
       <SectionHead icon={Info} title="Informações básicas" />
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-x-8 gap-y-6">
         <InlineEditableField
@@ -104,7 +103,7 @@ export default function BasicInfoBlock({
           className="col-span-full"
         />
       </div>
-    </Card>
+    </div>
   );
 }
 

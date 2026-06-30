@@ -1,7 +1,6 @@
 'use client';
 
 import { useMemo } from 'react';
-import { Card } from '@/components/ui/card';
 import { InlineEditableField } from '@/components/ui/inline-editable-field';
 import { SectionHead } from '@/components/ui/section-head';
 import { Bovine } from '@/lib/models/bovine';
@@ -25,7 +24,7 @@ export default function BirthInfoBlock({
   );
 
   return (
-    <Card className="px-5 sm:px-6 py-5">
+    <div>
       <SectionHead icon={Baby} title="Informações de nascimento" />
       <div className="grid grid-cols-1 md:grid-cols-2 gap-x-8 gap-y-6">
         <InlineEditableField
@@ -77,6 +76,6 @@ export default function BirthInfoBlock({
           }
         />
       </div>
-    </Card>
+    </div>
   );
 }

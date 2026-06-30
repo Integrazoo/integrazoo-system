@@ -96,7 +96,7 @@ export function HerdProtocolCalendarCard({ protocols, onChanged }: Props) {
 
   return (
     <>
-      <Card>
+      <Card className="gap-0">
         <CardHeader className="pb-3">
           <CardTitle className="text-sm font-semibold flex items-center justify-between flex-wrap gap-2">
             <span className="flex items-center gap-2.5">

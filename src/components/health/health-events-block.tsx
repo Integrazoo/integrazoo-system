@@ -6,7 +6,6 @@ import { ptBR } from 'date-fns/locale';
 import { toast } from 'sonner';
 
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -335,14 +334,8 @@ export default function HealthEventsBlock({ bovineEarTag, openAddSignal }: Healt
 
   return (
     <>
-      <Card className="px-5 sm:px-6 py-5">
-        <div className="flex items-center justify-between gap-3 py-3 border-b border-[#f0f5f2] mb-4">
-          <div className="flex items-center gap-2.5">
-            <div className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-primary-light text-primary">
-              <ShieldCheck className="h-3.5 w-3.5" />
-            </div>
-            <span className="font-bold text-sm text-foreground">Sanidade</span>
-          </div>
+      <div>
+        <div className="mb-4 flex justify-end">
           <Button size="sm" className="shrink-0" onClick={openAdd}>
             <Plus className="h-4 w-4 mr-1.5" />
             Registrar
@@ -478,7 +471,7 @@ export default function HealthEventsBlock({ bovineEarTag, openAddSignal }: Healt
             />
           )}
         </div>
-      </Card>
+      </div>
 
       {/* ── Add / Edit Dialog ─────────────────────────────────────────────── */}
       <Dialog open={isAddOpen} onOpenChange={(open) => { if (!isSaving) setIsAddOpen(open); }}>

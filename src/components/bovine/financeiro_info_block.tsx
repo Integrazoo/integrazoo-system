@@ -3,7 +3,6 @@
 import { useEffect, useState } from 'react';
 import { DollarSign } from 'lucide-react';
 
-import { Card } from '@/components/ui/card';
 import { SectionHead } from '@/components/ui/section-head';
 import { cn } from '@/lib/utils';
 
@@ -83,7 +82,7 @@ export default function FinanceiroInfoBlock({ bovineEarTag, acquisitionCost }: F
     salePrice != null && saleWeightKg ? Number((salePrice / saleWeightKg).toFixed(2)) : null;
 
   return (
-    <Card className="px-5 sm:px-6 py-5">
+    <div>
       <SectionHead icon={DollarSign} title="Financeiro" />
       <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-x-6 gap-y-5">
         <Field label="Custo de aquisição">{brl(acq)}</Field>
@@ -109,6 +108,6 @@ export default function FinanceiroInfoBlock({ bovineEarTag, acquisitionCost }: F
         </Field>
         {saleWeightKg ? <Field label="R$/kg (venda)">{brl(perKg)}</Field> : null}
       </div>
-    </Card>
+    </div>
   );
 }

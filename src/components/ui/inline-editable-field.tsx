@@ -134,10 +134,10 @@ export function InlineEditableField({
         )}
         <div
           className={cn(
-            'flex items-center gap-2 min-h-[30px] rounded-md -mx-1.5 px-1.5 py-0.5',
+            'flex items-center gap-2 min-h-[40px] rounded-md -mx-1.5 px-1.5 py-0.5',
             'transition-all duration-200',
             !disabled &&
-              'cursor-text hover:bg-primary/5 hover:ring-1 hover:ring-primary/15',
+              'cursor-text ring-1 ring-transparent hover:bg-primary/5 hover:ring-primary/20',
             isHero && 'min-h-[44px]',
           )}
           onClick={() => !disabled && setIsEditing(true)}
@@ -157,6 +157,14 @@ export function InlineEditableField({
               isHero
                 ? 'text-2xl sm:text-3xl font-bold tracking-tight text-foreground'
                 : 'text-[15px] font-semibold text-foreground',
+              // Persistent "this is editable" cue for typed fields: a dashed
+              // underline that always shows (so it works on touch, with no
+              // hover) and strengthens on hover. Skipped for selects (which
+              // render badges) and the hero heading.
+              !disabled &&
+                !isHero &&
+                type !== 'select' &&
+                'border-b border-dashed border-muted-foreground/30 pb-0.5 group-hover:border-primary/50',
               isEmpty && 'text-muted-foreground/70 italic font-normal',
             )}
           >
@@ -167,12 +175,7 @@ export function InlineEditableField({
           ) : disabled ? (
             <Lock className="h-3.5 w-3.5 text-muted-foreground/40 shrink-0" />
           ) : (
-            <Pencil
-              className={cn(
-                'h-3.5 w-3.5 text-muted-foreground/0 group-hover:text-primary/60 transition-all duration-200 shrink-0',
-                'group-hover:translate-x-0 translate-x-1',
-              )}
-            />
+            <Pencil className="h-3.5 w-3.5 shrink-0 text-muted-foreground/50 transition-colors duration-200 group-hover:text-primary" />
           )}
         </div>
       </div>

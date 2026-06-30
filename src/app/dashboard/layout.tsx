@@ -56,7 +56,7 @@ export default function Layout({ children, pesagens, rebanho, relatorios, cadast
           <SidebarTrigger className="size-10 [&_svg]:size-5!" />
           <GlobalAnimalSearch />
         </header>
-        <main className="size-full max-h-full flex-1 py-3 pb-0">
+        <main className="size-full max-h-full flex-1">
           {dashboardPageMap[currentPage]}
         </main>
       </div>

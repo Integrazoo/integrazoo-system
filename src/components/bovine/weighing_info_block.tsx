@@ -2,7 +2,6 @@
 
 import { useState, useMemo, useEffect } from 'react';
 import { Button } from '@/components/ui/button';
-import { Card } from '@/components/ui/card';
 import { EmptyState } from '@/components/ui/empty-state';
 import { Input } from '@/components/ui/input';
 import { Label } from '@/components/ui/label';
@@ -11,7 +10,6 @@ import { Calendar } from '@/components/ui/calendar';
 import {
   Calendar as CalendarIcon,
   PlusCircle,
-  BarChart3,
   LineChart as LineChartIcon,
   Save,
   XCircle,
@@ -258,15 +256,8 @@ export default function WeighingHistoryBlock({
   ];
 
   return (
-    <Card className="px-5 sm:px-6 py-5">
-      <div className="flex items-center justify-between gap-3 py-3 border-b border-[#f0f5f2] mb-4">
-        <div className="flex items-center gap-2.5">
-          <div className="flex h-8 w-8 items-center justify-center rounded-[9px] bg-primary-light text-primary">
-            <BarChart3 className="h-3.5 w-3.5" />
-          </div>
-          <span className="font-bold text-sm text-foreground">Histórico de pesagem</span>
-        </div>
-
+    <div>
+      <div className="mb-4 flex justify-end">
         <Dialog open={dialogOpen} onOpenChange={setDialogOpen}>
           <DialogTrigger asChild>
             <Button size="sm" className="shrink-0">
@@ -554,7 +545,7 @@ export default function WeighingHistoryBlock({
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-    </Card>
+    </div>
   );
 }
 
