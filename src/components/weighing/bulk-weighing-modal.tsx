@@ -157,7 +157,8 @@ export function BulkWeighingModal({ isOpen, onClose, onBulkAdded, initialEarTags
         });
 
         if (!response.ok) {
-          const err = await response.json();
+          // Guard against non-JSON error bodies (e.g. an HTML 5xx page).
+          const err = await response.json().catch(() => ({}));
           throw new Error(err.error || "Falha ao salvar");
         }
 

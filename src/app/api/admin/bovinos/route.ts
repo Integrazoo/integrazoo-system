@@ -3,7 +3,7 @@ import { headers } from "next/headers";
 import { db } from "@/db";
 import { bovine, bovineStatusEnum, bovineSexEnum } from "@/db/schema";
 import { auth, isAdmin } from "@/lib/auth";
-import { eq, and, or, ilike, desc } from "drizzle-orm";
+import { eq, and, or, ilike, desc, type SQL } from "drizzle-orm";
 
 type BovineSex = (typeof bovineSexEnum.enumValues)[number];
 type BovineStatus = (typeof bovineStatusEnum.enumValues)[number];
@@ -64,8 +64,11 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const page = parseInt(searchParams.get("page") || "1", 10);
-    const limit = parseInt(searchParams.get("limit") || "10", 10);
+    const page = Math.max(1, parseInt(searchParams.get("page") || "1", 10) || 1);
+    const limit = Math.min(
+      Math.max(1, parseInt(searchParams.get("limit") || "10", 10) || 10),
+      100
+    );
     const offset = (page - 1) * limit;
 
     const search = searchParams.get("search");
@@ -104,17 +107,14 @@ export async function GET(request: NextRequest) {
       );
     }
 
-    const conditions: ReturnType<typeof eq>[] = [
-      eq(bovine.userId, targetUserId),
-    ];
+    const conditions: SQL[] = [eq(bovine.userId, targetUserId)];
 
     if (search) {
-      conditions.push(
-        or(
-          ilike(bovine.earTag, `%${search}%`),
-          ilike(bovine.name, `%${search}%`)
-        ) as ReturnType<typeof eq>
+      const searchCondition = or(
+        ilike(bovine.earTag, `%${search}%`),
+        ilike(bovine.name, `%${search}%`)
       );
+      if (searchCondition) conditions.push(searchCondition);
     }
     if (status) conditions.push(eq(bovine.status, status as BovineStatus));
     if (sex) conditions.push(eq(bovine.sex, sex as BovineSex));

@@ -143,55 +143,85 @@ export async function GET(request: NextRequest) {
 
     const whereClause = conditions.length > 0 ? and(...conditions) : undefined;
 
-    // Fetch all matching data (without classification filter yet, to handle pagination correctly)
-    const allData = await db
-      .select()
-      .from(bovine)
-      .where(whereClause)
-      .orderBy(desc(bovine.createdAt));
+    // A "derived" filter (classification by age, or weight range from the latest
+    // weighing) cannot be expressed in the SQL WHERE, so those paths must load
+    // the matching rows and filter/paginate in memory. When NO derived filter is
+    // active we can let the database do the ordering + LIMIT/OFFSET and only
+    // count the matching rows, instead of pulling the whole table into JS.
+    const hasDerivedFilter = Boolean(classification) || hasWeightFilter;
 
-    // Apply classification filter if provided
-    let filteredData = allData;
-    if (classification) {
-      filteredData = filteredData.filter(b => {
-        const ageInMonths = calculateAgeInMonths(b.dateOfBirth);
-        return matchesClassification(ageInMonths, classification as BovineClassification);
-      });
-    }
+    let data;
+    let totalItems: number;
 
-    // Apply weight-range filter (based on each animal's most recent weighing).
-    if (hasWeightFilter) {
-      // Build a map of earTag -> latest weight for this user. Rows come ordered
-      // by date desc, so the first weight seen per ear tag is the most recent.
-      const weighingRows = await db
-        .select({
-          bovineEarTag: weighing.bovineEarTag,
-          weightKG: weighing.weightKG,
-          date: weighing.date,
-        })
-        .from(weighing)
-        .where(eq(weighing.bovineUserId, session.user.id))
-        .orderBy(desc(weighing.date));
+    if (!hasDerivedFilter) {
+      // Fast path: page directly in SQL.
+      const [countRow] = await db
+        .select({ value: count() })
+        .from(bovine)
+        .where(whereClause);
+      totalItems = countRow?.value ?? 0;
 
-      const latestWeight = new Map<string, number>();
-      for (const row of weighingRows) {
-        if (!latestWeight.has(row.bovineEarTag)) {
-          latestWeight.set(row.bovineEarTag, Number(row.weightKG));
-        }
+      data = await db
+        .select()
+        .from(bovine)
+        .where(whereClause)
+        .orderBy(desc(bovine.createdAt))
+        .limit(limit)
+        .offset(offset);
+    } else {
+      // Derived-filter path: in-memory filtering is unavoidable because the
+      // predicate depends on computed age and/or the latest weighing row, so we
+      // must load the full SQL-matched set before slicing for pagination.
+      const allData = await db
+        .select()
+        .from(bovine)
+        .where(whereClause)
+        .orderBy(desc(bovine.createdAt));
+
+      // Apply classification filter if provided
+      let filteredData = allData;
+      if (classification) {
+        filteredData = filteredData.filter(b => {
+          const ageInMonths = calculateAgeInMonths(b.dateOfBirth);
+          return matchesClassification(ageInMonths, classification as BovineClassification);
+        });
       }
 
-      filteredData = filteredData.filter(b => {
-        const w = latestWeight.get(b.earTag);
-        if (w == null) return false; // no weighing → excluded when a weight range is requested
-        if (minWeight != null && Number.isFinite(minWeight) && w < minWeight) return false;
-        if (maxWeight != null && Number.isFinite(maxWeight) && w > maxWeight) return false;
-        return true;
-      });
+      // Apply weight-range filter (based on each animal's most recent weighing).
+      if (hasWeightFilter) {
+        // Build a map of earTag -> latest weight for this user. Rows come ordered
+        // by date desc, so the first weight seen per ear tag is the most recent.
+        const weighingRows = await db
+          .select({
+            bovineEarTag: weighing.bovineEarTag,
+            weightKG: weighing.weightKG,
+            date: weighing.date,
+          })
+          .from(weighing)
+          .where(eq(weighing.bovineUserId, session.user.id))
+          .orderBy(desc(weighing.date));
+
+        const latestWeight = new Map<string, number>();
+        for (const row of weighingRows) {
+          if (!latestWeight.has(row.bovineEarTag)) {
+            latestWeight.set(row.bovineEarTag, Number(row.weightKG));
+          }
+        }
+
+        filteredData = filteredData.filter(b => {
+          const w = latestWeight.get(b.earTag);
+          if (w == null) return false; // no weighing → excluded when a weight range is requested
+          if (minWeight != null && Number.isFinite(minWeight) && w < minWeight) return false;
+          if (maxWeight != null && Number.isFinite(maxWeight) && w > maxWeight) return false;
+          return true;
+        });
+      }
+
+      // Apply pagination to filtered data
+      data = filteredData.slice(offset, offset + limit);
+      totalItems = filteredData.length;
     }
 
-    // Apply pagination to filtered data
-    const data = filteredData.slice(offset, offset + limit);
-    const totalItems = filteredData.length;
     const totalPages = Math.ceil(totalItems / limit);
 
     // Aggregate unfiltered counts for stat pills
@@ -283,7 +313,7 @@ export async function POST(request: Request) {
             }
         }
 
-        const { dateOfBirth, acquisitionDate, acquisitionCost, id: providedId, ...restOfData } = validatedData;
+        const { dateOfBirth, acquisitionDate, acquisitionCost, breeding, id: providedId, ...restOfData } = validatedData;
 
         // Logical request id used to derive a deterministic birth-weighing id so a
         // partial offline replay re-inserts the same child row idempotently.
@@ -292,6 +322,9 @@ export async function POST(request: Request) {
         const dataToInsert = {
             ...restOfData,
             userId: session.user.id,
+            // Zod field is `breeding`; DB column is `reproduction` — map explicitly
+            // (mirrors src/app/api/bovinos/import/route.ts) or the value is dropped.
+            reproduction: breeding ?? null,
             dateOfBirth: dateOfBirth ? dateOfBirth.toISOString().split('T')[0] : undefined,
             // numeric/date columns: stamp acquisition fields. date col wants a
             // YYYY-MM-DD string; numeric col (neon-http) wants a string|null.
@@ -326,7 +359,7 @@ export async function POST(request: Request) {
         // when the bovine was actually created by this request. Uses a
         // DETERMINISTIC id derived from the logical bovine id so a partial replay
         // re-inserts the same birth weighing idempotently rather than duplicating.
-        if (validatedData.weightInBirthKG && validatedData.dateOfBirth) {
+        if (validatedData.weightInBirthKG != null && validatedData.dateOfBirth) {
             await db.insert(weighing).values({
                 id: `${bovineId}:birth`,
                 date: new Date(validatedData.dateOfBirth),

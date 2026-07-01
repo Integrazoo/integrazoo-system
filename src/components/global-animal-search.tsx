@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { Loader2, Search } from "lucide-react";
+import { toast } from "sonner";
 
 import {
     CommandDialog,
@@ -55,6 +56,7 @@ export function GlobalAnimalSearch({ className }: { className?: string }) {
                 const params = new URLSearchParams({ limit: "20" });
                 if (query) params.set("search", query);
                 const res = await fetch(`/api/bovinos?${params.toString()}`);
+                if (!res.ok) throw new Error('Falha na busca');
                 const data = await res.json();
                 setResults(
                     (data.data ?? []).map(
@@ -67,6 +69,8 @@ export function GlobalAnimalSearch({ className }: { className?: string }) {
                 );
             } catch {
                 setResults([]);
+                // Surface the failure so it isn't mistaken for "no results".
+                toast.error("Não foi possível buscar os animais.");
             } finally {
                 setLoading(false);
             }

@@ -84,10 +84,26 @@ export async function PATCH(
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const validatedData = partialBovineSchema.parse(body);
-    const { dateOfBirth, acquisitionDate, acquisitionCost, ...restOfData } = validatedData;
+    const validationResult = partialBovineSchema.safeParse(body);
+
+    if (!validationResult.success) {
+      return NextResponse.json(
+        {
+          error: 'Invalid input',
+          details: validationResult.error.flatten().fieldErrors,
+        },
+        { status: 400 }
+      );
+    }
+
+    const validatedData = validationResult.data;
+    const { dateOfBirth, acquisitionDate, acquisitionCost, breeding, ...restOfData } = validatedData;
     const dataToUpdate = {
       ...restOfData,
+      // Zod field is `breeding`; DB column is `reproduction` — map explicitly
+      // (mirrors src/app/api/bovinos/import/route.ts) or the value is dropped.
+      // undefined => leave unchanged on a partial update.
+      reproduction: breeding === undefined ? undefined : breeding,
       dateOfBirth: dateOfBirth ? dateOfBirth.toISOString().split('T')[0] : undefined,
       // date column wants a string YYYY-MM-DD, mirror dateOfBirth handling
       acquisitionDate: acquisitionDate ? acquisitionDate.toISOString().split('T')[0] : undefined,

@@ -3,7 +3,7 @@ import { db } from '@/db';
 import { paddock, bovine, weighing } from '@/db/schema';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
-import { eq, and, desc } from 'drizzle-orm';
+import { eq, and, desc, sql } from 'drizzle-orm';
 import { paddockZodSchema, type PaddockWithStats } from '@/lib/models/paddock';
 
 // One animal unit (UA) = 450 kg of live weight.
@@ -26,42 +26,48 @@ export async function GET() {
       .where(eq(paddock.userId, userId))
       .orderBy(desc(paddock.active), paddock.name);
 
-    // Live animals (status='ativo') that are currently in some paddock.
-    const animals = await db
+    // Aggregate per-paddock stats in SQL so a large herd never loads every
+    // animal/weighing into memory. A DISTINCT ON subquery picks each animal's
+    // latest weighing; the outer query joins live animals to it and groups by
+    // paddock to produce headCount, summed weight (for UA), and the count of
+    // animals with no weighing (excludedHeadCount).
+    const aggRows = await db
       .select({
-        earTag: bovine.earTag,
-        currentPaddockId: bovine.currentPaddockId,
+        paddockId: bovine.currentPaddockId,
+        head: sql<number>`count(*)::int`,
+        weightSum: sql<number>`coalesce(sum(lw.weight_kg), 0)`,
+        excluded: sql<number>`count(*) filter (where lw.weight_kg is null)::int`,
       })
       .from(bovine)
-      .where(and(eq(bovine.userId, userId), eq(bovine.status, 'ativo')));
+      .leftJoin(
+        sql`(
+          select distinct on (${weighing.bovineEarTag})
+            ${weighing.bovineEarTag} as ear_tag,
+            ${weighing.weightKG} as weight_kg
+          from ${weighing}
+          where ${weighing.bovineUserId} = ${userId}
+          order by ${weighing.bovineEarTag}, ${weighing.date} desc
+        ) lw`,
+        sql`lw.ear_tag = ${bovine.earTag}`,
+      )
+      .where(
+        and(
+          eq(bovine.userId, userId),
+          eq(bovine.status, 'ativo'),
+          sql`${bovine.currentPaddockId} is not null`,
+        ),
+      )
+      .groupBy(bovine.currentPaddockId);
 
-    // Build earTag -> latest weight map. Rows ordered date desc, first seen wins.
-    const weighingRows = await db
-      .select({
-        bovineEarTag: weighing.bovineEarTag,
-        weightKG: weighing.weightKG,
-      })
-      .from(weighing)
-      .where(eq(weighing.bovineUserId, userId))
-      .orderBy(desc(weighing.date));
-
-    const latestWeight = new Map<string, number>();
-    for (const row of weighingRows) {
-      if (!latestWeight.has(row.bovineEarTag)) {
-        latestWeight.set(row.bovineEarTag, Number(row.weightKG));
-      }
-    }
-
-    // Aggregate per paddock.
+    // paddockId -> { head, ua, excluded }. UA = summed live weight / KG_PER_UA.
     const agg = new Map<string, { head: number; ua: number; excluded: number }>();
-    for (const a of animals) {
-      if (!a.currentPaddockId) continue;
-      const bucket = agg.get(a.currentPaddockId) ?? { head: 0, ua: 0, excluded: 0 };
-      bucket.head += 1;
-      const w = latestWeight.get(a.earTag);
-      if (w != null) bucket.ua += w / KG_PER_UA;
-      else bucket.excluded += 1;
-      agg.set(a.currentPaddockId, bucket);
+    for (const row of aggRows) {
+      if (!row.paddockId) continue;
+      agg.set(row.paddockId, {
+        head: Number(row.head),
+        ua: Number(row.weightSum) / KG_PER_UA,
+        excluded: Number(row.excluded),
+      });
     }
 
     const data: PaddockWithStats[] = paddocks.map((p) => {

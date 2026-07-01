@@ -7,7 +7,7 @@ export const weighingZodSchema = z.object({
         error: "A data da pesagem é obrigatória.",
     }),
 
-    weightKG: z.coerce.number<Number>({
+    weightKG: z.coerce.number({
         error: "O peso deve ser um número.",
     })
         .int({ message: "O peso deve ser um número inteiro." })
@@ -61,7 +61,7 @@ export const batchWeighingEntryZodSchema = z.object({
     bovineEarTag: z.string({
         error: "A identificação (brinco) do bovino é obrigatória.",
     }).min(1, "A identificação (brinco) do bovino é obrigatória."),
-    weightKG: z.coerce.number<Number>({
+    weightKG: z.coerce.number({
         error: "O peso deve ser um número.",
     })
         .int({ message: "O peso deve ser um número inteiro." })
@@ -91,7 +91,7 @@ export const batchWeighingEntryFormSchema = z.object({
     type: z.literal("weighing"),
     clientRef: z.string().min(1, "Cada entrada precisa de uma referência (clientRef)."),
     bovineEarTag: z.string().min(1, "A identificação (brinco) do bovino é obrigatória."),
-    weightKG: z.coerce.number<Number>()
+    weightKG: z.coerce.number()
         .int({ message: "O peso deve ser um número inteiro." })
         .positive({ message: "O peso deve ser positivo." })
         .max(2000, { message: "O peso deve ser no máximo 2000 kg." }),

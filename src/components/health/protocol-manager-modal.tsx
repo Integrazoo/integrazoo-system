@@ -122,6 +122,7 @@ export function ProtocolManagerModal({ open, onOpenChange, onChanged }: Protocol
   const audience = watch('audience');
   const scheduleType = watch('scheduleType');
   const scheduleMonths = watch('scheduleMonths') ?? [];
+  const active = watch('active');
 
   const fetchProtocols = useCallback(async () => {
     setIsLoading(true);
@@ -383,12 +384,14 @@ export function ProtocolManagerModal({ open, onOpenChange, onChanged }: Protocol
               </div>
             )}
 
-            {/* Product + grace */}
+            {/* Product */}
+            <div className="space-y-1.5">
+              <Label>Produto padrão</Label>
+              <Input placeholder="Ex.: Aftosa Bivalente" {...register('productName')} />
+            </div>
+
+            {/* Grace + withdrawal */}
             <div className="grid grid-cols-2 gap-3">
-              <div className="space-y-1.5">
-                <Label>Produto padrão</Label>
-                <Input placeholder="Ex.: Aftosa Bivalente" {...register('productName')} />
-              </div>
               <div className="space-y-1.5">
                 <Label>Tolerância (dias)</Label>
                 <Input
@@ -396,7 +399,43 @@ export function ProtocolManagerModal({ open, onOpenChange, onChanged }: Protocol
                   min={0}
                   {...register('graceDays', { setValueAs: (v) => (v === '' || v == null ? 0 : Number(v)) })}
                 />
+                <p className="text-[11px] text-muted-foreground">Dias de folga antes de marcar como atrasado.</p>
               </div>
+              <div className="space-y-1.5">
+                <Label>Carência (dias)</Label>
+                <Input
+                  type="number"
+                  min={0}
+                  placeholder="—"
+                  {...register('withdrawalDays', { setValueAs: (v) => (v === '' || v == null ? null : Number(v)) })}
+                />
+                <p className="text-[11px] text-muted-foreground">Período sem vender leite/carne após o manejo.</p>
+              </div>
+            </div>
+
+            {/* Active toggle */}
+            <div className="space-y-1.5">
+              <Label>Situação</Label>
+              <div className="flex gap-1.5">
+                {([true, false] as const).map((val) => (
+                  <button
+                    key={String(val)}
+                    type="button"
+                    onClick={() => setValue('active', val)}
+                    className={cn(
+                      'flex-1 rounded-md border px-3 py-1.5 text-xs font-medium transition-colors',
+                      active === val
+                        ? 'bg-primary border-primary text-primary-foreground'
+                        : 'bg-white border-border text-muted-foreground hover:bg-muted/50',
+                    )}
+                  >
+                    {val ? 'Ativo' : 'Inativo'}
+                  </button>
+                ))}
+              </div>
+              <p className="text-[11px] text-muted-foreground">
+                Protocolos inativos não aparecem no calendário sanitário.
+              </p>
             </div>
 
             {/* Observation */}

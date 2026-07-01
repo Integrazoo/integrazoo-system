@@ -1,8 +1,7 @@
 'use client';
 
 import { useState } from 'react';
-import Link from 'next/link';
-import { CalendarClock, Settings2, Syringe } from 'lucide-react';
+import { CalendarClock, ChevronRight, Settings2, Syringe } from 'lucide-react';
 
 import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
@@ -10,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { EmptyState } from '@/components/ui/empty-state';
 import { cn } from '@/lib/utils';
 import { ProtocolManagerModal } from '@/components/health/protocol-manager-modal';
+import { ProtocolDetailSheet } from '@/components/health/protocol-detail-sheet';
 
 const EVENT_TYPE_LABELS: Record<string, string> = {
   'vacinação': 'Vacinação',
@@ -92,6 +92,7 @@ interface Props {
 
 export function HerdProtocolCalendarCard({ protocols, onChanged }: Props) {
   const [managerOpen, setManagerOpen] = useState(false);
+  const [detailProtocolId, setDetailProtocolId] = useState<string | null>(null);
   const list = protocols ?? [];
 
   return (
@@ -123,9 +124,10 @@ export function HerdProtocolCalendarCard({ protocols, onChanged }: Props) {
                 const badge = worstBucketBadge(p.counts);
                 return (
                   <li key={p.id} className="py-2.5">
-                    <Link
-                      href="/dashboard?pagina=rebanho"
-                      className="flex items-center justify-between gap-3 rounded-md -mx-2 px-2 py-1 hover:bg-muted/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
+                    <button
+                      type="button"
+                      onClick={() => setDetailProtocolId(p.id)}
+                      className="flex w-full items-center justify-between gap-3 rounded-md -mx-2 px-2 py-1 text-left hover:bg-muted/50 transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring"
                     >
                       <div className="min-w-0">
                         <div className="flex items-center gap-2 min-w-0">
@@ -136,13 +138,16 @@ export function HerdProtocolCalendarCard({ protocols, onChanged }: Props) {
                         </div>
                         <p className="text-xs text-muted-foreground truncate tabular-nums">{headline(p)}</p>
                       </div>
-                      <Badge
-                        variant="outline"
-                        className={cn('text-xs font-semibold min-w-[5.5rem] justify-center shrink-0 tabular-nums', badge.className)}
-                      >
-                        {badge.label}
-                      </Badge>
-                    </Link>
+                      <div className="flex items-center gap-1.5 shrink-0">
+                        <Badge
+                          variant="outline"
+                          className={cn('text-xs font-semibold min-w-[5.5rem] justify-center tabular-nums', badge.className)}
+                        >
+                          {badge.label}
+                        </Badge>
+                        <ChevronRight className="h-4 w-4 text-muted-foreground/50" />
+                      </div>
+                    </button>
                   </li>
                 );
               })}
@@ -165,6 +170,13 @@ export function HerdProtocolCalendarCard({ protocols, onChanged }: Props) {
       <ProtocolManagerModal
         open={managerOpen}
         onOpenChange={setManagerOpen}
+        onChanged={onChanged}
+      />
+
+      <ProtocolDetailSheet
+        protocolId={detailProtocolId}
+        open={detailProtocolId !== null}
+        onOpenChange={(o) => { if (!o) setDetailProtocolId(null); }}
         onChanged={onChanged}
       />
     </>

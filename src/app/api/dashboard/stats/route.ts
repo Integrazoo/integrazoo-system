@@ -3,7 +3,30 @@ import { db } from '@/db/index';
 import { bovine, weighing, disposal, reproductiveEvent } from '@/db/schema';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
-import { eq, and, count, sql, desc, avg } from 'drizzle-orm';
+import { eq, and, count, sql, desc, avg, gte, lt } from 'drizzle-orm';
+import {
+  pregnancyRate as computePregnancyRate,
+  avgIEPDays as computeAvgIEPDays,
+  avgIPPDays as computeAvgIPPDays,
+  predictCalvings,
+  breedGMD as computeBreedGMD,
+  type ReproductionStats,
+  type PredictedCalving,
+  type BreedGMD,
+} from '@/lib/utils/stats-helpers';
+
+// Fields assembled incrementally below. The query-derived blocks (overview,
+// distribution, recent, chartData) keep their inferred literal types; only the
+// blocks that are reassigned or added after construction need declaring here.
+interface DashboardStats {
+  overview: Record<string, unknown>;
+  distribution: Record<string, unknown>;
+  recent: Record<string, unknown>;
+  chartData: unknown;
+  reproduction: ReproductionStats;
+  predictedCalvings?: PredictedCalving[];
+  breedGMD?: BreedGMD[];
+}
 
 export async function GET() {
   try {
@@ -137,7 +160,7 @@ export async function GET() {
         .where(and(
           eq(weighing.bovineUserId, userId),
           eq(bovine.status, 'ativo'),
-          sql`${weighing.date} >= ${thirtyDaysAgo}`
+          gte(weighing.date, thirtyDaysAgo)
         )),
 
       db.select({
@@ -148,8 +171,8 @@ export async function GET() {
         .where(and(
           eq(weighing.bovineUserId, userId),
           eq(bovine.status, 'ativo'),
-          sql`${weighing.date} >= ${sixtyDaysAgo}`,
-          sql`${weighing.date} < ${thirtyDaysAgo}`
+          gte(weighing.date, sixtyDaysAgo),
+          lt(weighing.date, thirtyDaysAgo)
         ))
     ]);
 
@@ -173,20 +196,20 @@ export async function GET() {
     })
       .from(weighing)
       .leftJoin(bovine, and(eq(weighing.bovineEarTag, bovine.earTag), eq(weighing.bovineUserId, bovine.userId)))
-      .where(and(eq(weighing.bovineUserId, userId), eq(bovine.status, 'ativo'), sql`${weighing.date} >= ${sixMonthsAgo}`))
+      .where(and(eq(weighing.bovineUserId, userId), eq(bovine.status, 'ativo'), gte(weighing.date, sixMonthsAgo)))
       .groupBy(weighingDay, bovine.sex)
       .orderBy(weighingDay);
 
     // Build a date -> { maleAvg, femaleAvg } map
     const weightByDateSex: Record<string, { maleAvg?: number | null; femaleAvg?: number | null }> = {};
 
-    weighingsByDateSex.forEach((w: any) => {
+    weighingsByDateSex.forEach((w) => {
       const date = new Date(w.date).toISOString().split('T')[0];
       if (!weightByDateSex[date]) weightByDateSex[date] = {};
       const avgVal = w.avg ? parseFloat(w.avg) : null;
       if (w.sex === 'macho') {
         weightByDateSex[date].maleAvg = avgVal;
-      } else if (w.sex === 'fêmea' || w.sex === 'femea') {
+      } else if (w.sex === 'fêmea') {
         weightByDateSex[date].femaleAvg = avgVal;
       }
     });
@@ -210,11 +233,11 @@ export async function GET() {
       .where(and(eq(weighing.bovineUserId, userId), eq(bovine.status, 'ativo')))
       .groupBy(bovine.sex);
 
-    const maleAvgOverall = avgBySex.find((r: any) => r.sex === 'macho')?.avg || null;
-    const femaleAvgOverall = avgBySex.find((r: any) => r.sex === 'fêmea' || r.sex === 'femea')?.avg || null;
+    const maleAvgOverall = avgBySex.find((r) => r.sex === 'macho')?.avg || null;
+    const femaleAvgOverall = avgBySex.find((r) => r.sex === 'fêmea')?.avg || null;
 
     // Format response
-    const stats: any = {
+    const stats: DashboardStats = {
       overview: {
         totalBovines: totalBovinesResult[0].count,
         activeBovines: activeBovinesResult[0].count,
@@ -259,60 +282,25 @@ export async function GET() {
 
       const inseminationCount = inseminationCountRes[0]?.value || 0;
       const positiveCount = positiveCountRes[0]?.value || 0;
-      const pregnancyRate = inseminationCount > 0 ? (positiveCount / inseminationCount) * 100 : null;
 
-      // Fetch all parto events to compute IEP (interval between parto events)
-      const partoEvents = await db.select({ id: reproductiveEvent.id, date: reproductiveEvent.date, bovineEarTag: reproductiveEvent.bovineEarTag })
+      // Parto events (active bovines) for IEP, and parto+birth for IPP. Both
+      // ordered by (earTag, date asc) as the helpers expect.
+      const partoEvents = await db.select({ date: reproductiveEvent.date, bovineEarTag: reproductiveEvent.bovineEarTag })
         .from(reproductiveEvent)
         .innerJoin(bovine, and(eq(reproductiveEvent.bovineEarTag, bovine.earTag), eq(reproductiveEvent.bovineUserId, bovine.userId)))
         .where(and(eq(reproductiveEvent.bovineUserId, userId), eq(reproductiveEvent.eventType, 'parto'), eq(bovine.status, 'ativo')))
         .orderBy(reproductiveEvent.bovineEarTag, reproductiveEvent.date);
 
-      // Compute intervals (days)
-      const perEarTag: Record<string, Date[]> = {};
-      partoEvents.forEach((e: any) => {
-        if (!perEarTag[e.bovineEarTag]) perEarTag[e.bovineEarTag] = [];
-        perEarTag[e.bovineEarTag].push(new Date(e.date));
-      });
-
-      const intervalsDays: number[] = [];
-      Object.values(perEarTag).forEach((dates) => {
-        for (let i = 1; i < dates.length; i++) {
-          const diffDays = Math.round((dates[i].getTime() - dates[i - 1].getTime()) / (1000 * 60 * 60 * 24));
-          intervalsDays.push(diffDays);
-        }
-      });
-
-      const avgIEPDays = intervalsDays.length > 0 ? Math.round(intervalsDays.reduce((a, b) => a + b, 0) / intervalsDays.length) : null;
-
-      // Compute IPP: difference between first parto and dateOfBirth of bovine
       const partoWithBirth = await db.select({ bovineEarTag: reproductiveEvent.bovineEarTag, partoDate: reproductiveEvent.date, dateOfBirth: bovine.dateOfBirth })
         .from(reproductiveEvent)
         .innerJoin(bovine, and(eq(reproductiveEvent.bovineEarTag, bovine.earTag), eq(reproductiveEvent.bovineUserId, bovine.userId)))
         .where(and(eq(reproductiveEvent.bovineUserId, userId), eq(reproductiveEvent.eventType, 'parto'), eq(bovine.status, 'ativo')))
         .orderBy(reproductiveEvent.bovineEarTag, reproductiveEvent.date);
 
-      const firstPartosByEarTag: Record<string, { partoDate: Date; dateOfBirth?: Date | null }> = {};
-      partoWithBirth.forEach((r: any) => {
-        if (!firstPartosByEarTag[r.bovineEarTag]) {
-          firstPartosByEarTag[r.bovineEarTag] = { partoDate: new Date(r.partoDate), dateOfBirth: r.dateOfBirth ? new Date(r.dateOfBirth) : undefined };
-        }
-      });
-
-      const ippDaysArr: number[] = [];
-      Object.values(firstPartosByEarTag).forEach((v) => {
-        if (v.dateOfBirth && v.partoDate && v.partoDate > v.dateOfBirth) {
-          const days = Math.round((v.partoDate.getTime() - v.dateOfBirth.getTime()) / (1000 * 60 * 60 * 24));
-          ippDaysArr.push(days);
-        }
-      });
-
-      const avgIPPDays = ippDaysArr.length > 0 ? Math.round(ippDaysArr.reduce((a, b) => a + b, 0) / ippDaysArr.length) : null;
-
       stats.reproduction = {
-        pregnancyRate: pregnancyRate !== null ? Number(pregnancyRate.toFixed(1)) : null,
-        avgIEPDays: avgIEPDays,
-        avgIPPDays: avgIPPDays,
+        pregnancyRate: computePregnancyRate(inseminationCount, positiveCount),
+        avgIEPDays: computeAvgIEPDays(partoEvents),
+        avgIPPDays: computeAvgIPPDays(partoWithBirth),
       };
     } catch (err) {
       console.error('Failed to compute reproduction stats:', err);
@@ -350,7 +338,7 @@ export async function GET() {
 
         // All parto events to filter out already-calved cows
         db.select({
-          earTag: reproductiveEvent.bovineEarTag,
+          bovineEarTag: reproductiveEvent.bovineEarTag,
           date: reproductiveEvent.date,
         })
           .from(reproductiveEvent)
@@ -379,83 +367,12 @@ export async function GET() {
           .orderBy(weighing.bovineEarTag, weighing.date),
       ]);
 
-      // --- Predictive Calving ---
-      const partoByEarTag: Record<string, Date[]> = {};
-      partoEventsForCalving.forEach((e: any) => {
-        if (!partoByEarTag[e.earTag]) partoByEarTag[e.earTag] = [];
-        partoByEarTag[e.earTag].push(new Date(e.date));
-      });
-
-      const GESTATION_DAYS = 280;
-      const seenCalvingEarTags = new Set<string>();
-      const predictedCalvings: any[] = [];
-
-      // Sort desc so we take the most recent insemination per cow first
-      const sortedInseminations = [...inseminationEventsForCalving].sort(
-        (a: any, b: any) => new Date(b.date).getTime() - new Date(a.date).getTime()
+      stats.predictedCalvings = predictCalvings(
+        inseminationEventsForCalving,
+        partoEventsForCalving,
+        analyticsToday,
       );
-
-      for (const event of sortedInseminations) {
-        const earTag = event.earTag;
-        if (seenCalvingEarTags.has(earTag)) continue;
-        seenCalvingEarTags.add(earTag);
-
-        const inseminDate = new Date(event.date);
-        const expectedBirth = new Date(inseminDate.getTime() + GESTATION_DAYS * 24 * 60 * 60 * 1000);
-
-        // Skip if this cow already had a parto after this insemination
-        const partos = partoByEarTag[earTag] || [];
-        const hasPartoAfter = partos.some((p) => p > inseminDate);
-        if (hasPartoAfter) continue;
-
-        const daysUntilBirth = Math.round(
-          (expectedBirth.getTime() - analyticsToday.getTime()) / (1000 * 60 * 60 * 24)
-        );
-
-        predictedCalvings.push({
-          bovineEarTag: earTag,
-          bovineName: event.bovineName ?? null,
-          bovineBreed: event.bovineBreed ?? null,
-          eventDate: event.date,
-          eventType: event.eventType,
-          expectedBirthDate: expectedBirth.toISOString().split('T')[0],
-          daysUntilBirth,
-        });
-      }
-
-      predictedCalvings.sort((a, b) => a.daysUntilBirth - b.daysUntilBirth);
-
-      // --- Breed GMD ---
-      const perBovineData: Record<string, { breed: string; entries: Array<{ date: Date; weight: number }> }> = {};
-      breedWeighingsData.forEach((w: any) => {
-        if (!w.breed) return;
-        if (!perBovineData[w.bovineEarTag]) {
-          perBovineData[w.bovineEarTag] = { breed: w.breed, entries: [] };
-        }
-        perBovineData[w.bovineEarTag].entries.push({ date: new Date(w.date), weight: w.weightKG });
-      });
-
-      const breedGMDsMap: Record<string, number[]> = {};
-      Object.values(perBovineData).forEach(({ breed, entries }) => {
-        if (entries.length < 2) return;
-        const first = entries[0];
-        const last = entries[entries.length - 1];
-        const days = (last.date.getTime() - first.date.getTime()) / (1000 * 60 * 60 * 24);
-        if (days <= 0) return;
-        const gmd = (last.weight - first.weight) / days;
-        if (!breedGMDsMap[breed]) breedGMDsMap[breed] = [];
-        breedGMDsMap[breed].push(gmd);
-      });
-
-      const breedGMD = Object.entries(breedGMDsMap)
-        .map(([breed, gmds]) => ({
-          breed,
-          avgGMD: Number((gmds.reduce((a, b) => a + b, 0) / gmds.length).toFixed(3)),
-        }))
-        .sort((a, b) => b.avgGMD - a.avgGMD);
-
-      stats.predictedCalvings = predictedCalvings;
-      stats.breedGMD = breedGMD;
+      stats.breedGMD = computeBreedGMD(breedWeighingsData);
     } catch (err) {
       console.error('Failed to compute calving predictions or breed GMD:', err);
       stats.predictedCalvings = [];

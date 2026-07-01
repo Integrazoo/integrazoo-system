@@ -40,7 +40,7 @@ export const bovineZodSchema = z.object({
 
         return new Date(dateString);
     }),
-    weightInBirthKG: z.coerce.number<Number>({
+    weightInBirthKG: z.coerce.number({
         error: "O peso deve ser um número.",
     })
         .int({ message: "O peso deve ser um número inteiro." })
@@ -97,7 +97,7 @@ export const bovineFormSchema = z.object({
     dateOfBirth: z.date()
       .nullable()
       .optional(),
-    weightInBirthKG: z.coerce.number<Number>({
+    weightInBirthKG: z.coerce.number({
         error: "O peso deve ser um número.",
     })
         .int({ message: "O peso deve ser um número inteiro." })

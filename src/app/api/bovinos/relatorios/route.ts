@@ -1,9 +1,38 @@
-import { NextResponse } from 'next/server';
+import { NextResponse, NextRequest } from 'next/server';
 import { db } from '@/db/index';
 import { bovine, weighing } from '@/db/schema';
 import { auth } from '@/lib/auth';
 import { headers } from 'next/headers';
-import { eq } from 'drizzle-orm';
+import { eq, and, gte, lte, desc } from 'drizzle-orm';
+import { z } from 'zod';
+
+// ─── Query validation ───────────────────────────────────────────────────────
+// All filters are OPTIONAL — with no query string the report covers the whole
+// herd (unchanged behaviour). When present, dates/numbers are coerced and
+// bounded so a garbage value (e.g. ?from=banana, ?minWeight=NaN) yields a 400
+// instead of an Invalid Date / NaN silently flowing into the queries below.
+const reportQuerySchema = z
+  .object({
+    from: z.coerce.date().optional(),
+    to: z.coerce.date().optional(),
+    // Live weight in kg — sane livestock bounds.
+    minWeight: z.coerce.number().min(0).max(5000).optional(),
+    maxWeight: z.coerce.number().min(0).max(5000).optional(),
+  })
+  .refine((q) => !(q.from && q.to) || q.from <= q.to, {
+    message: 'O parâmetro "from" deve ser anterior ou igual a "to".',
+    path: ['from'],
+  })
+  .refine(
+    (q) => !(q.minWeight != null && q.maxWeight != null) || q.minWeight <= q.maxWeight,
+    { message: 'minWeight deve ser menor ou igual a maxWeight.', path: ['minWeight'] },
+  );
+
+// Hard cap on weighings pulled into memory so a very large herd (years of
+// per-animal history) cannot OOM the route. Ordered by date DESC and capped;
+// the per-animal grouping below re-sorts to date ASC, so "current weight"
+// (latest) is always retained. GMD uses the oldest weighing WITHIN this window.
+const MAX_WEIGHINGS = 20000;
 
 // ─── Age classification ─────────────────────────────────────────────────────
 // bezerro 0–18m · novilha/garrote 18–36m · vaca/touro 36m+
@@ -24,13 +53,24 @@ function classify(months: number | null): 'bezerro' | 'novilha' | 'vaca' | 'sem_
   return 'vaca';
 }
 
-export async function GET() {
+export async function GET(request: NextRequest) {
   try {
     const session = await auth.api.getSession({ headers: await headers() });
     if (!session?.user?.id) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
     const userId = session.user.id;
+
+    const parsed = reportQuerySchema.safeParse(
+      Object.fromEntries(request.nextUrl.searchParams),
+    );
+    if (!parsed.success) {
+      return NextResponse.json(
+        { error: 'Parâmetros inválidos', details: parsed.error.flatten().fieldErrors },
+        { status: 400 },
+      );
+    }
+    const { from, to, minWeight, maxWeight } = parsed.data;
 
     // All bovines for this user (roster + composition)
     const bovines = await db
@@ -45,7 +85,13 @@ export async function GET() {
       .from(bovine)
       .where(eq(bovine.userId, userId));
 
-    // All weighings for this user (current weight + GMD per animal)
+    // Weighings for this user (current weight + GMD per animal). Optional date
+    // window narrows the set; capped at MAX_WEIGHINGS most-recent rows so a
+    // huge herd can't load unbounded history into memory.
+    const weighingConditions = [eq(weighing.bovineUserId, userId)];
+    if (from) weighingConditions.push(gte(weighing.date, from));
+    if (to) weighingConditions.push(lte(weighing.date, to));
+
     const weighings = await db
       .select({
         bovineEarTag: weighing.bovineEarTag,
@@ -53,14 +99,19 @@ export async function GET() {
         weightKG: weighing.weightKG,
       })
       .from(weighing)
-      .where(eq(weighing.bovineUserId, userId))
-      .orderBy(weighing.bovineEarTag, weighing.date);
+      .where(and(...weighingConditions))
+      .orderBy(desc(weighing.date))
+      .limit(MAX_WEIGHINGS);
 
-    // Group weighings per animal (already ordered by date asc)
+    // Group weighings per animal, re-sorting to date ASC within each animal so
+    // entries[0] is oldest and entries[last] is the current weight.
     const byEarTag: Record<string, Array<{ date: Date; weight: number }>> = {};
     for (const w of weighings) {
       if (!byEarTag[w.bovineEarTag]) byEarTag[w.bovineEarTag] = [];
       byEarTag[w.bovineEarTag].push({ date: new Date(w.date), weight: w.weightKG });
+    }
+    for (const earTag of Object.keys(byEarTag)) {
+      byEarTag[earTag].sort((a, b) => a.date.getTime() - b.date.getTime());
     }
 
     const currentWeightOf = (earTag: string): number | null => {
@@ -79,6 +130,20 @@ export async function GET() {
       return Number(((last.weight - first.weight) / days).toFixed(3));
     };
 
+    // Optional current-weight band. When active, only animals whose current
+    // weight falls in [minWeight, maxWeight] are reported (animals without a
+    // weighing are excluded, since they can't be placed in the band).
+    const hasWeightFilter = minWeight != null || maxWeight != null;
+    const filteredBovines = hasWeightFilter
+      ? bovines.filter((b) => {
+          const current = currentWeightOf(b.earTag);
+          if (current == null) return false;
+          if (minWeight != null && current < minWeight) return false;
+          if (maxWeight != null && current > maxWeight) return false;
+          return true;
+        })
+      : bovines;
+
     // ─── Composition aggregates ──────────────────────────────────────────────
     const byStatusMap: Record<string, number> = {};
     const bySexMap: Record<string, number> = {};
@@ -89,7 +154,7 @@ export async function GET() {
     let maleWeightSum = 0, maleWeightCount = 0;
     let femaleWeightSum = 0, femaleWeightCount = 0;
 
-    const roster = bovines.map((b) => {
+    const roster = filteredBovines.map((b) => {
       byStatusMap[b.status] = (byStatusMap[b.status] ?? 0) + 1;
 
       const months = ageInMonths(b.dateOfBirth);
@@ -144,7 +209,7 @@ export async function GET() {
 
     return NextResponse.json({
       overview: {
-        total: bovines.length,
+        total: filteredBovines.length,
         active: activeCount,
         averageWeight: weightCount > 0 ? Number((weightSum / weightCount).toFixed(1)) : null,
         averageWeightMale: maleWeightCount > 0 ? Number((maleWeightSum / maleWeightCount).toFixed(1)) : null,

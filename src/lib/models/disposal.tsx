@@ -6,7 +6,7 @@ export const disposalReasonEnum = z.enum(['venda', 'finalizado', 'morte']);
 export const disposalZodSchema = z.object({
     id: z.string().optional(),
     date: z.coerce.date(),
-    reason: disposalReasonEnum.nonoptional({error: "A rasão é obrigatoria"}),
+    reason: disposalReasonEnum.nonoptional({error: "A razão é obrigatória"}),
     observation: z.string().optional(),
     // ── Financial (Phase 1: prices) ──────────────────────────────
     salePrice: z.coerce.number({ error: "O preço deve ser um número." })
@@ -30,7 +30,7 @@ export const disposalZodSchema = z.object({
 
 export const createDisposalSchema = z.object({
     date: z.coerce.date().optional(),
-    reason: disposalReasonEnum.nonoptional({error: "A rasão é obrigatoria"}),
+    reason: disposalReasonEnum.nonoptional({error: "A razão é obrigatória"}),
     observation: z.string().optional(),
     // ── Financial (Phase 1: prices) — all optional/nullable ──────
     salePrice: z.coerce.number({ error: "O preço deve ser um número." })

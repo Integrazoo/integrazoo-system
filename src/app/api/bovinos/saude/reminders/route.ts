@@ -4,6 +4,7 @@ import { healthEvent, bovine } from '@/db/schema';
 import { eq, and } from 'drizzle-orm';
 import { headers } from 'next/headers';
 import { auth } from '@/lib/auth';
+import { computeActiveWithdrawals } from '@/lib/utils/withdrawal';
 
 // Returns, for the session user:
 //  - upcoming: health events whose nextDueDate is overdue or within the next 30 days
@@ -95,22 +96,22 @@ export async function GET() {
         }
       }
 
-      // (b) Active withdrawal period: event date + withdrawalDays >= today
-      if (r.withdrawalDays != null && r.withdrawalDays > 0) {
-        const end = startOfDay(new Date(r.date));
-        end.setDate(end.getDate() + r.withdrawalDays);
-        const daysRemaining = Math.round((end.getTime() - today.getTime()) / MS_PER_DAY);
-        if (daysRemaining >= 0) {
-          withdrawals.push({
-            id: r.id,
-            bovineEarTag: r.bovineEarTag,
-            bovineName: r.bovineName,
-            eventType: r.eventType,
-            productName: r.productName,
-            withdrawalEndDate: end.toISOString().split('T')[0],
-            daysRemaining,
-          });
-        }
+      // (b) Active withdrawal period: event date + withdrawalDays >= today.
+      // Delegated to the shared helper; a row maps to at most one withdrawal.
+      const [active] = computeActiveWithdrawals(
+        [{ date: r.date, withdrawalDays: r.withdrawalDays, productName: r.productName, eventType: r.eventType }],
+        today,
+      );
+      if (active) {
+        withdrawals.push({
+          id: r.id,
+          bovineEarTag: r.bovineEarTag,
+          bovineName: r.bovineName,
+          eventType: r.eventType,
+          productName: r.productName,
+          withdrawalEndDate: active.withdrawalEndDate.toISOString().split('T')[0],
+          daysRemaining: active.daysRemaining,
+        });
       }
     }
 

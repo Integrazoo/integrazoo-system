@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { Users, PlusCircle, Home, Weight, SquareX, Heart, ClipboardList, DollarSign, Map, type LucideIcon } from "lucide-react";
+import { Users, PlusCircle, Home, Weight, SquareX, Heart, ClipboardList, DollarSign, Map, Syringe, type LucideIcon } from "lucide-react";
 import {
   Sidebar,
   SidebarContent,
@@ -40,6 +40,7 @@ const menuGroups: { label?: string; items: MenuItem[] }[] = [
     label: "Manejo",
     items: [
       { id: "sessao", label: "Sessão de manejo", icon: ClipboardList },
+      { id: "saude", label: "Saúde", icon: Syringe },
       { id: "reproducao", label: "Reprodução", icon: Heart },
     ],
   },
@@ -61,7 +62,7 @@ export function DashboardSidebar({
     <Sidebar className="border-r border-primary-light pt-16">
       <SidebarContent>
         {menuGroups.map((group, i) => (
-          <SidebarGroup key={group.label ?? `group-${i}`}>
+          <SidebarGroup key={`group-${i}`}>
             {group.label && (
               <SidebarGroupLabel className="text-[10px] font-semibold uppercase tracking-widest text-muted-foreground">
                 {group.label}

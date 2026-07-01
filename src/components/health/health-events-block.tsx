@@ -423,7 +423,19 @@ export default function HealthEventsBlock({ bovineEarTag, openAddSignal }: Healt
                 },
               ] as RecordListColumn<HealthEvent>[]}
               data={events}
-              keyExtractor={(ev) => ev.id ?? crypto.randomUUID()}
+              keyExtractor={(ev) =>
+                // Prefer the stable id; for not-yet-persisted (offline) events
+                // fall back to a deterministic composite so the key survives
+                // re-renders (crypto.randomUUID() would remint every render and
+                // break reconciliation).
+                ev.id ??
+                [
+                  new Date(ev.date).getTime(),
+                  ev.eventType,
+                  ev.productName ?? '',
+                  ev.dose ?? '',
+                ].join('|')
+              }
               actions={(ev) => (
                 <>
                   <Button

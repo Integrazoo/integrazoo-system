@@ -5,6 +5,23 @@ import { ScanLine, Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { toast } from "sonner";
 
+// Narrow type for the (still experimental) native BarcodeDetector API, which
+// has no DOM lib typings. Only the members this component touches are declared.
+interface DetectedBarcode {
+  rawValue: string;
+}
+interface BarcodeDetectorInstance {
+  detect(source: CanvasImageSource): Promise<DetectedBarcode[]>;
+}
+interface BarcodeDetectorConstructor {
+  new (): BarcodeDetectorInstance;
+}
+declare global {
+  interface Window {
+    BarcodeDetector?: BarcodeDetectorConstructor;
+  }
+}
+
 /**
  * Optional barcode scan button for the ear-tag field. Gated entirely behind
  * `"BarcodeDetector" in window` — when the browser has no native detector the
@@ -49,9 +66,9 @@ export function SessionScanButton({
       stop();
       return;
     }
+    const Detector = window.BarcodeDetector;
+    if (!Detector) return;
     try {
-      // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      const Detector = (window as any).BarcodeDetector;
       const detector = new Detector();
       const stream = await navigator.mediaDevices.getUserMedia({
         video: { facingMode: "environment" },
@@ -82,8 +99,17 @@ export function SessionScanButton({
         };
         rafRef.current = requestAnimationFrame(tick);
       });
-    } catch {
-      toast.error("Não foi possível acessar a câmera.");
+    } catch (err) {
+      // Distinguish an explicit permission denial from other camera failures
+      // (no device, in use, etc.) so the rancher knows whether to grant access.
+      const denied =
+        err instanceof DOMException &&
+        (err.name === "NotAllowedError" || err.name === "SecurityError");
+      toast.error(
+        denied
+          ? "Permissão de câmera negada. Autorize o acesso para ler o código."
+          : "Não foi possível acessar a câmera.",
+      );
       stop();
     }
   };

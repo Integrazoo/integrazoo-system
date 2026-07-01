@@ -64,6 +64,11 @@ export function FinanceiroAnimalTable({ rows }: { rows: FinanceiroAnimalRow[] })
         cell: (info) => <MoneyCell value={info.getValue()} />,
         sortUndefined: 'last',
       }),
+      columnHelper.accessor('healthCost', {
+        header: 'Custo saúde',
+        cell: (info) => <MoneyCell value={info.getValue()} />,
+        sortUndefined: 'last',
+      }),
       columnHelper.accessor('salePrice', {
         header: 'Preço de venda',
         cell: (info) => <MoneyCell value={info.getValue()} />,

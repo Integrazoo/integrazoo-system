@@ -1,10 +1,16 @@
 import { NextResponse, NextRequest } from 'next/server';
 import { db } from '@/db';
 import { bovine, weighing, reproductiveEvent, healthEvent, disposal } from '@/db/schema';
-import { eq, and } from 'drizzle-orm';
+import { eq, and, desc } from 'drizzle-orm';
 import { headers } from 'next/headers';
 import { auth } from '@/lib/auth';
 import type { TimelineEvent } from '@/lib/models/timeline';
+
+// Per-source cap so an animal with a very long history can't load unbounded
+// rows into memory. Each source is ordered by date DESC and capped at the most
+// recent MAX_PER_SOURCE; the assembled events are re-sorted ASC for display.
+// Generous enough that no realistic single-animal timeline is truncated.
+const MAX_PER_SOURCE = 1000;
 
 export async function GET(request: NextRequest) {
   try {
@@ -22,10 +28,10 @@ export async function GET(request: NextRequest) {
 
     const [bovineRecord, weighings, reproEvents, healthEvents, disposals] = await Promise.all([
       db.select().from(bovine).where(and(eq(bovine.earTag, earTag), eq(bovine.userId, userId))).limit(1),
-      db.select().from(weighing).where(and(eq(weighing.bovineEarTag, earTag), eq(weighing.bovineUserId, userId))),
-      db.select().from(reproductiveEvent).where(and(eq(reproductiveEvent.bovineEarTag, earTag), eq(reproductiveEvent.bovineUserId, userId))),
-      db.select().from(healthEvent).where(and(eq(healthEvent.bovineEarTag, earTag), eq(healthEvent.bovineUserId, userId))),
-      db.select().from(disposal).where(and(eq(disposal.bovineEarTag, earTag), eq(disposal.bovineUserId, userId))),
+      db.select().from(weighing).where(and(eq(weighing.bovineEarTag, earTag), eq(weighing.bovineUserId, userId))).orderBy(desc(weighing.date)).limit(MAX_PER_SOURCE),
+      db.select().from(reproductiveEvent).where(and(eq(reproductiveEvent.bovineEarTag, earTag), eq(reproductiveEvent.bovineUserId, userId))).orderBy(desc(reproductiveEvent.date)).limit(MAX_PER_SOURCE),
+      db.select().from(healthEvent).where(and(eq(healthEvent.bovineEarTag, earTag), eq(healthEvent.bovineUserId, userId))).orderBy(desc(healthEvent.date)).limit(MAX_PER_SOURCE),
+      db.select().from(disposal).where(and(eq(disposal.bovineEarTag, earTag), eq(disposal.bovineUserId, userId))).orderBy(desc(disposal.date)).limit(MAX_PER_SOURCE),
     ]);
 
     if (bovineRecord.length === 0) {

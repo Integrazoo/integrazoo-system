@@ -112,7 +112,7 @@ export function OfflineIndicator() {
       {!offline && syncing && error > 0 && (
         <div className="flex items-center gap-1.5 rounded-md bg-destructive px-3 py-1 text-xs font-medium text-white shadow-md">
           <AlertTriangle className="h-3.5 w-3.5" />
-          {error} {error === 1 ? 'com erro' : 'com erro'}
+          {error} {error === 1 ? 'com erro' : 'com erros'}
         </div>
       )}
     </div>

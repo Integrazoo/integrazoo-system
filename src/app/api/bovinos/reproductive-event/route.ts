@@ -135,7 +135,7 @@ export async function DELETE(request: NextRequest) {
     if (!id) return NextResponse.json({ error: 'ID obrigatório' }, { status: 400 });
     const existing = await db.select({ id: reproductiveEvent.id }).from(reproductiveEvent).where(and(eq(reproductiveEvent.id, id), eq(reproductiveEvent.bovineUserId, session.user.id))).limit(1);
     if (existing.length === 0) return NextResponse.json({ error: 'Registro não encontrado' }, { status: 404 });
-    await db.delete(reproductiveEvent).where(eq(reproductiveEvent.id, id));
+    await db.delete(reproductiveEvent).where(and(eq(reproductiveEvent.id, id), eq(reproductiveEvent.bovineUserId, session.user.id)));
     return NextResponse.json({ message: 'Evento deletado' }, { status: 200 });
   } catch (error) {
     console.error('Falha ao deletar evento reprodutivo:', error);

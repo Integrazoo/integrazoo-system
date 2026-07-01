@@ -1,12 +1,27 @@
 import { NextResponse, NextRequest } from 'next/server';
 import { db } from '@/db';
-import { disposal, bovine, bovinePaddockMovement } from '@/db/schema';
+import { disposal, bovine, bovinePaddockMovement, healthEvent } from '@/db/schema';
 import { eq, and, desc, count, gte, lte } from 'drizzle-orm';
+import type { BatchItem } from 'drizzle-orm/batch';
 import { headers } from 'next/headers';
 import { auth } from '@/lib/auth';
-import { createDisposalSchema } from '@/lib/models/disposal';
+import { createDisposalSchema, disposalReasonEnum } from '@/lib/models/disposal';
+import { computeActiveWithdrawals } from '@/lib/utils/withdrawal';
 import { bovineStatusEnum } from '@/lib/models/bovine';
 import z, { treeifyError } from 'zod';
+
+type DisposalReason = z.infer<typeof disposalReasonEnum>;
+type BovineStatus = z.infer<typeof bovineStatusEnum>;
+// A non-empty tuple of batch statements, as db.batch() expects.
+type BatchTuple = [BatchItem<'pg'>, ...BatchItem<'pg'>[]];
+
+// Maps a disposal reason to the bovine status it forces. Hoisted here so POST
+// and PUT share a single source of truth.
+const reasonToStatusMap: Record<DisposalReason, BovineStatus> = {
+    venda: 'vendido',
+    finalizado: 'finalizado',
+    morte: 'morto',
+};
 
 export async function GET(request: NextRequest) {
     try {
@@ -47,7 +62,7 @@ export async function GET(request: NextRequest) {
         const startDate = searchParams.get('startDate');
         const endDate = searchParams.get('endDate');
 
-        const conditions: any[] = [eq(disposal.bovineUserId, session.user.id)];
+        const conditions: ReturnType<typeof eq>[] = [eq(disposal.bovineUserId, session.user.id)];
 
         if (earTag) {
             conditions.push(eq(disposal.bovineEarTag, earTag));
@@ -133,6 +148,41 @@ export async function POST(request: Request) {
             return NextResponse.json({ error: 'Bovino não encontrado ou não pertence a este usuário' }, { status: 404 });
         }
 
+        // Withdrawal (carência) guard: selling or finalizing an animal still
+        // inside a withdrawal period risks violating meat/milk residue limits.
+        // Death is exempt. The client can override by re-submitting with
+        // acknowledgeWithdrawal:true (ignored by the non-strict Zod parse).
+        const acknowledge = body?.acknowledgeWithdrawal === true;
+        if (!acknowledge && (parsed.data.reason === 'venda' || parsed.data.reason === 'finalizado')) {
+            const healthRows = await db
+                .select({
+                    date: healthEvent.date,
+                    withdrawalDays: healthEvent.withdrawalDays,
+                    productName: healthEvent.productName,
+                    eventType: healthEvent.eventType,
+                })
+                .from(healthEvent)
+                .where(and(
+                    eq(healthEvent.bovineEarTag, bovineEarTag),
+                    eq(healthEvent.bovineUserId, session.user.id),
+                ));
+
+            const active = computeActiveWithdrawals(healthRows, parsed.data.date ?? new Date());
+            if (active.length > 0) {
+                const w = active[0];
+                return NextResponse.json({
+                    error: 'Animal em período de carência',
+                    code: 'WITHDRAWAL_ACTIVE',
+                    withdrawal: {
+                        withdrawalEndDate: w.withdrawalEndDate.toISOString().split('T')[0],
+                        daysRemaining: w.daysRemaining,
+                        productName: w.productName,
+                        eventType: w.eventType,
+                    },
+                }, { status: 409 });
+            }
+        }
+
         const previousPaddockId = existingBovine[0].currentPaddockId;
 
         const toInsertIntoDisposal = {
@@ -150,13 +200,6 @@ export async function POST(request: Request) {
         //Precisa atualizar o status do bovino quando uma saída é registrada
         //O campo precisa de ser tratado/mapeado para o enum do bovino do banco
 
-        const reasonToStatusMap = {
-            'venda': 'vendido',
-            'finalizado': 'finalizado',
-            'morte': 'morto',
-        };
-
-
         // The neon-http driver has no interactive transactions, but db.batch()
         // runs all statements atomically in a single round-trip — so the status
         // update, the disposal insert, the paddock clear, and the exit-movement
@@ -165,11 +208,11 @@ export async function POST(request: Request) {
         // A disposed animal must stop inflating paddock head counts: set
         // currentPaddockId = NULL and, when it was in a paddock, append an exit
         // movement (toPaddockId NULL) to the movement log.
-        const statements: any[] = [
+        const statements: BatchItem<'pg'>[] = [
             db
                 .update(bovine)
                 .set({
-                    status: reasonToStatusMap[parsed.data.reason] as z.infer<typeof bovineStatusEnum>,
+                    status: reasonToStatusMap[parsed.data.reason],
                     currentPaddockId: null,
                 })
                 .where(and(
@@ -197,7 +240,7 @@ export async function POST(request: Request) {
             );
         }
 
-        const [updatedBovine, inserted] = await db.batch(statements as any);
+        const [updatedBovine, inserted] = await db.batch(statements as BatchTuple);
 
         return NextResponse.json({ disposal: inserted[0], updatedBovine: updatedBovine[0] }, { status: 201 });
 
@@ -214,7 +257,7 @@ export async function PUT(request: Request) {
             return NextResponse.json({ error: 'Não autorizado' }, { status: 401 });
         }
 
-        const url = new URL((request as any).url);
+        const url = new URL(request.url);
         const id = url.searchParams.get('id');
         if (!id) {
             return NextResponse.json({ error: 'ID é obrigatório para atualização' }, { status: 400 });
@@ -243,12 +286,7 @@ export async function PUT(request: Request) {
             return NextResponse.json({ error: 'Registro não encontrado ou não pertence a este usuário' }, { status: 404 });
         }
 
-        const updateData: any = {};
-        const reasonToStatusMap = {
-            'venda': 'vendido',
-            'finalizado': 'finalizado',
-            'morte': 'morto',
-        };
+        const updateData: Partial<typeof disposal.$inferInsert> = {};
         if (parsed.data.date !== undefined) updateData.date = parsed.data.date;
         if (parsed.data.observation !== undefined) updateData.observation = parsed.data.observation;
         // ── Financial (Phase 1: prices) — must be mapped here or edits drop them ──
@@ -274,18 +312,17 @@ export async function PUT(request: Request) {
         }
 
         // Determine whether a bovine status update is also required.
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-        let bovineStatusUpdate: any = null;
+        let bovineStatusUpdate: BatchItem<'pg'> | null = null;
         if (parsed.data.reason !== undefined) {
             updateData.reason = parsed.data.reason;
             // update bovine status if reason changed
-            const status = reasonToStatusMap[parsed.data.reason as 'venda' | 'finalizado' | 'morte'];
+            const status = reasonToStatusMap[parsed.data.reason];
             if (status) {
                 bovineStatusUpdate = db
                     .update(bovine)
                     // Keep the disposed animal out of any paddock (idempotent —
                     // the original POST already cleared it and logged the exit).
-                    .set({ status: status as z.infer<typeof bovineStatusEnum>, currentPaddockId: null })
+                    .set({ status, currentPaddockId: null })
                     .where(and(eq(bovine.earTag, updateData.bovineEarTag || existing[0].bovineEarTag), eq(bovine.userId, session.user.id)));
             }
         }
@@ -301,8 +338,7 @@ export async function PUT(request: Request) {
         // status update and the disposal update never partially apply.
         let updated;
         if (bovineStatusUpdate) {
-            // eslint-disable-next-line @typescript-eslint/no-explicit-any
-            const [, disposalResult] = await db.batch([bovineStatusUpdate, disposalUpdate] as any);
+            const [, disposalResult] = await db.batch([bovineStatusUpdate, disposalUpdate] as BatchTuple);
             updated = disposalResult as Awaited<typeof disposalUpdate>;
         } else {
             updated = await disposalUpdate;

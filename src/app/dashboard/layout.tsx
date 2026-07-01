@@ -1,4 +1,5 @@
 'use client'
+import { Suspense } from 'react'
 import { useSearchParams } from 'next/navigation'
 import { SidebarProvider, SidebarTrigger } from "@/components/ui/sidebar"
 import { DashboardSidebar } from "@/components/dashboard-sidebar"
@@ -8,7 +9,7 @@ import { OfflineIndicator } from "@/components/offline-indicator"
 import { OfflineSync } from "@/components/offline-sync"
 
 
-export type DashboardPages = 'pesagens' | 'default' | 'cadastrar' | 'rebanho' | 'relatorios' | 'saidas' | 'reproducao' | 'sessao' | 'financeiro' | 'piquetes';
+export type DashboardPages = 'pesagens' | 'default' | 'cadastrar' | 'rebanho' | 'relatorios' | 'saidas' | 'reproducao' | 'sessao' | 'financeiro' | 'piquetes' | 'saude';
 
 type LayoutTypes = {
   children: React.ReactNode,
@@ -21,15 +22,17 @@ type LayoutTypes = {
   sessao: React.ReactNode,
   financeiro: React.ReactNode,
   piquetes: React.ReactNode,
+  saude: React.ReactNode,
 }
 
-export default function Layout({ children, pesagens, rebanho, relatorios, cadastrar, saidas, reproducao, sessao, financeiro, piquetes }: LayoutTypes) {
+// Reads the `?pagina` slot from the URL and renders the matching parallel
+// route. Kept in its own component so it can sit behind a <Suspense> boundary
+// (Next requires one around useSearchParams to avoid a CSR bailout).
+function DashboardShell({ children, pesagens, rebanho, relatorios, cadastrar, saidas, reproducao, sessao, financeiro, piquetes, saude }: LayoutTypes) {
 
   const searchParams = useSearchParams()
 
-  const currentPage = (searchParams.get('pagina') as DashboardPages) || 'default'
-
-  const dashboardPageMap = {
+  const dashboardPageMap: Record<DashboardPages, React.ReactNode> = {
     'default': children,
     'pesagens': pesagens,
     'rebanho': rebanho,
@@ -40,15 +43,17 @@ export default function Layout({ children, pesagens, rebanho, relatorios, cadast
     'sessao': sessao,
     'financeiro': financeiro,
     'piquetes': piquetes,
+    'saude': saude,
   }
 
+  // Validate against the known slots — an unknown `?pagina=foo` falls back to
+  // the default slot instead of rendering a blank <main>.
+  const param = searchParams.get('pagina')
+  const currentPage: DashboardPages =
+    param && param in dashboardPageMap ? (param as DashboardPages) : 'default'
+
   return (
-    <SidebarProvider>
-
-      <ServiceWorkerRegister />
-      <OfflineIndicator />
-      <OfflineSync />
-
+    <>
       <DashboardSidebar selectedPage={currentPage} />
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -60,7 +65,21 @@ export default function Layout({ children, pesagens, rebanho, relatorios, cadast
           {dashboardPageMap[currentPage]}
         </main>
       </div>
+    </>
+  )
+}
 
+export default function Layout(props: LayoutTypes) {
+  return (
+    <SidebarProvider>
+
+      <ServiceWorkerRegister />
+      <OfflineIndicator />
+      <OfflineSync />
+
+      <Suspense fallback={null}>
+        <DashboardShell {...props} />
+      </Suspense>
 
     </SidebarProvider>
   )

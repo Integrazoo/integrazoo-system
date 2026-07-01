@@ -45,8 +45,8 @@ function FinanceiroSkeleton() {
         </div>
         <Skeleton className="h-9 w-36" />
       </div>
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-border rounded-xl overflow-hidden border mb-10">
-        {[...Array(4)].map((_, i) => (
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-px bg-border rounded-xl overflow-hidden border mb-10">
+        {[...Array(5)].map((_, i) => (
           <div key={i} className="bg-card p-5 space-y-3">
             <Skeleton className="h-3.5 w-24" />
             <Skeleton className="h-7 w-28" />
@@ -133,7 +133,7 @@ export default function FinanceiroPage() {
       />
 
       {/* ── Overview band ──────────────────────────────────────── */}
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-px bg-border rounded-xl overflow-hidden border mb-10">
+      <div className="grid grid-cols-2 lg:grid-cols-5 gap-px bg-border rounded-xl overflow-hidden border mb-10">
         <div className="bg-card p-5 flex flex-col gap-2.5">
           <span className="text-[13px] font-medium text-muted-foreground">Receita total</span>
           <div className="text-[24px] leading-none font-extrabold tabular-nums text-ink">
@@ -149,11 +149,18 @@ export default function FinanceiroPage() {
           <p className="text-xs text-muted-foreground mt-auto">total investido na compra</p>
         </div>
         <div className="bg-card p-5 flex flex-col gap-2.5">
+          <span className="text-[13px] font-medium text-muted-foreground">Custo de manejo</span>
+          <div className="text-[24px] leading-none font-extrabold tabular-nums text-ink">
+            {brl(overview.totalHealthCost)}
+          </div>
+          <p className="text-xs text-muted-foreground mt-auto">vacinas, remédios e tratamentos</p>
+        </div>
+        <div className="bg-card p-5 flex flex-col gap-2.5">
           <span className="text-[13px] font-medium text-muted-foreground">Margem total</span>
           <div className={cn('text-[24px] leading-none font-extrabold tabular-nums', marginClass(overview.totalMargin))}>
             {brl(overview.totalMargin)}
           </div>
-          <p className="text-xs text-muted-foreground mt-auto">venda − custo (quando ambos)</p>
+          <p className="text-xs text-muted-foreground mt-auto">venda − aquisição − manejo</p>
         </div>
         <div className="bg-card p-5 flex flex-col gap-2.5">
           <span className="text-[13px] font-medium text-muted-foreground">Animais vendidos</span>
@@ -178,6 +185,7 @@ export default function FinanceiroPage() {
                         <TableHead>Marca</TableHead>
                         <TableHead className="text-right">Animais</TableHead>
                         <TableHead className="text-right">Entrada (custo)</TableHead>
+                        <TableHead className="text-right">Custo saúde</TableHead>
                         <TableHead className="text-right">Saída (venda)</TableHead>
                         <TableHead className="text-right">Margem</TableHead>
                       </TableRow>
@@ -188,6 +196,7 @@ export default function FinanceiroPage() {
                           <TableCell className="font-medium">{l.mark}</TableCell>
                           <TableCell className="text-right tabular-nums">{l.count}</TableCell>
                           <TableCell className="text-right tabular-nums">{brl(l.totalIn)}</TableCell>
+                          <TableCell className="text-right tabular-nums">{brl(l.healthCost)}</TableCell>
                           <TableCell className="text-right tabular-nums">{brl(l.totalOut)}</TableCell>
                           <TableCell className={cn('text-right tabular-nums font-semibold', marginClass(l.margin))}>
                             {brl(l.margin)}

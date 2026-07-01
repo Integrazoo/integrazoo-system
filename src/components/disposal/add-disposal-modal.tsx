@@ -18,6 +18,16 @@ import {
 } from "@/components/ui/dialog";
 import { Label } from "@/components/ui/label";
 import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from "@/components/ui/alert-dialog";
+import {
   Popover,
   PopoverContent,
   PopoverTrigger,
@@ -67,6 +77,12 @@ export function AddDisposalModal({ isOpen, onClose, onDisposalAdded }: AddDispos
   const [isSaving, setIsSaving] = useState(false);
   const [isPopoverOpen, setIsPopoverOpen] = useState(false);
   const [isSearching, setIsSearching] = useState(false);
+  const [withdrawalPrompt, setWithdrawalPrompt] = useState<{
+    formData: CreateDisposalForm;
+    withdrawalEndDate: string;
+    daysRemaining: number;
+    productName: string | null;
+  } | null>(null);
 
   const {
     register,
@@ -128,7 +144,7 @@ export function AddDisposalModal({ isOpen, onClose, onDisposalAdded }: AddDispos
   }, [bovineSearch, isPopoverOpen, fetchBovines]);
 
 
-  const onSubmit = async (data: CreateDisposalForm) => {
+  const submit = async (data: CreateDisposalForm, acknowledge = false) => {
     setIsSaving(true);
 
     try {
@@ -145,10 +161,24 @@ export function AddDisposalModal({ isOpen, onClose, onDisposalAdded }: AddDispos
           salePrice: data.reason === 'venda' ? (data.salePrice ?? null) : null,
           buyer: data.reason === 'venda' ? (data.buyer || null) : null,
           saleWeightKg: data.reason === 'venda' ? (data.saleWeightKg ?? null) : null,
+          // When set, tells the API to bypass the withdrawal-period guard.
+          acknowledgeWithdrawal: acknowledge,
         }),
       });
 
       const respJson = await response.json();
+      // Animal still inside a withdrawal period — surface a confirmation
+      // prompt instead of failing, letting the user override deliberately.
+      if (response.status === 409 && respJson.code === 'WITHDRAWAL_ACTIVE') {
+        setWithdrawalPrompt({
+          formData: data,
+          withdrawalEndDate: respJson.withdrawal.withdrawalEndDate,
+          daysRemaining: respJson.withdrawal.daysRemaining,
+          productName: respJson.withdrawal.productName,
+        });
+        setIsSaving(false);
+        return;
+      }
       if (!response.ok) {
         throw new Error(respJson.error || 'Falha ao registrar descarte.');
       }
@@ -175,14 +205,18 @@ export function AddDisposalModal({ isOpen, onClose, onDisposalAdded }: AddDispos
     }
   };
 
+  const onSubmit = (data: CreateDisposalForm) => submit(data, false);
+
   const handleClose = () => {
     reset();
     setSelectedBovine(null);
     setIsPopoverOpen(false);
+    setWithdrawalPrompt(null);
     onClose();
   };
 
   return (
+    <>
     <Dialog open={isOpen} onOpenChange={handleClose}>
       <DialogContent className="sm:max-w-[440px]">
         <DialogHeader>
@@ -399,5 +433,39 @@ export function AddDisposalModal({ isOpen, onClose, onDisposalAdded }: AddDispos
         </form>
       </DialogContent>
     </Dialog>
+
+    {/* Withdrawal-period (carência) confirmation — shown when the API rejects
+        a sale/finalization because the animal is still under withdrawal. */}
+    <AlertDialog open={!!withdrawalPrompt} onOpenChange={(o) => { if (!o) setWithdrawalPrompt(null); }}>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Animal em período de carência</AlertDialogTitle>
+          <AlertDialogDescription>
+            {withdrawalPrompt && (
+              <>
+                Este animal está em carência até{' '}
+                {format(new Date(withdrawalPrompt.withdrawalEndDate + 'T00:00:00'), 'dd/MM/yyyy', { locale: ptBR })}{' '}
+                ({withdrawalPrompt.daysRemaining} dia(s) restante(s))
+                {withdrawalPrompt.productName ? ` — produto: ${withdrawalPrompt.productName}` : ''}.
+                {' '}Vender ou finalizar agora pode violar o período de carência exigido. Deseja registrar a saída mesmo assim?
+              </>
+            )}
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel onClick={() => setWithdrawalPrompt(null)}>Cancelar</AlertDialogCancel>
+          <AlertDialogAction
+            onClick={() => {
+              const d = withdrawalPrompt!.formData;
+              setWithdrawalPrompt(null);
+              submit(d, true);
+            }}
+          >
+            Registrar mesmo assim
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
+    </>
   );
 }

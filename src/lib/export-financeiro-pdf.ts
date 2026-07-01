@@ -10,6 +10,7 @@ export interface FinanceiroAnimalRow {
   name: string | null;
   mark: string | null;
   acquisitionCost: number | null;
+  healthCost: number | null;
   salePrice: number | null;
   buyer: string | null;
   margin: number | null;
@@ -21,6 +22,7 @@ export interface FinanceiroLoteRow {
   mark: string;
   totalIn: number;
   totalOut: number;
+  healthCost: number;
   margin: number;
   count: number;
 }
@@ -29,6 +31,7 @@ export interface FinanceiroPeriodRow {
   month: string;
   totalIn: number;
   totalOut: number;
+  healthCost: number;
   margin: number;
 }
 
@@ -36,6 +39,7 @@ export interface FinanceiroReport {
   overview: {
     totalRevenue: number;
     totalAcquisitionCost: number;
+    totalHealthCost: number;
     totalMargin: number;
     soldCount: number;
   };
@@ -203,6 +207,7 @@ export function exportFinanceiroPDF(report: FinanceiroReport): void {
   let y = drawStats(doc, getY(), [
     ['Receita total', brl(report.overview.totalRevenue)],
     ['Custo de aquisição', brl(report.overview.totalAcquisitionCost)],
+    ['Custo saúde', brl(report.overview.totalHealthCost)],
     ['Margem total', brl(report.overview.totalMargin)],
     ['Animais vendidos', String(report.overview.soldCount)],
   ]);
@@ -214,11 +219,12 @@ export function exportFinanceiroPDF(report: FinanceiroReport): void {
     autoTable(doc, {
       ...tableTheme,
       startY: getY(),
-      head: [['Marca', 'Animais', 'Entrada (custo)', 'Saída (venda)', 'Margem']],
+      head: [['Marca', 'Animais', 'Entrada (custo)', 'Custo saúde', 'Saída (venda)', 'Margem']],
       body: report.perLote.map((l) => [
         l.mark,
         String(l.count),
         brl(l.totalIn),
+        brl(l.healthCost),
         brl(l.totalOut),
         brl(l.margin),
       ]),
@@ -251,11 +257,12 @@ export function exportFinanceiroPDF(report: FinanceiroReport): void {
   autoTable(doc, {
     ...tableTheme,
     startY: getY(),
-    head: [['Brinco', 'Nome', 'Custo aquis.', 'Preço venda', 'Comprador', 'Margem']],
+    head: [['Brinco', 'Nome', 'Custo aquis.', 'Custo saúde', 'Preço venda', 'Comprador', 'Margem']],
     body: report.perAnimal.map((a) => [
       a.earTag,
       a.name ?? '—',
       brl(a.acquisitionCost),
+      brl(a.healthCost),
       brl(a.salePrice),
       a.buyer ?? '—',
       brl(a.margin),
