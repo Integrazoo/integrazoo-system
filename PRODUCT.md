@@ -1,8 +1,14 @@
 # Product
 
+<!-- impeccable:product-schema 1 -->
+
 ## Register
 
 product
+
+## Platform
+
+web
 
 ## Users
 
@@ -15,6 +21,12 @@ non-native to software-heavy tools. Portuguese-speaking (Brazil).
 Their job: keep an accurate, trustworthy record of every animal — registration,
 weighings, reproductive events, health events, and exits (sale/death/cull) —
 and pull reports from it when they need to make or justify a decision.
+
+A second confirmed audience: **consultants and veterinarians** (zootechnicians,
+vets) who manage herds on behalf of their client ranchers. Today the data model
+is one account = one herd, so a consultant serving several farms has no
+multi-herd view; how they should be served is an open product decision (see
+Capabilities and Constraints).
 
 ## Product Purpose
 
@@ -29,13 +41,66 @@ what was saved and to which animal. The data model is per-user and per-ear-tag,
 so the interface must always make it obvious *which* animal and *which* user's
 herd is in view.
 
-## Brand Personality
+## Positioning
+
+**Simplicity, filed by ear tag.** INTEGRAZOO is a plain, free-to-start herd
+ledger where everything — weighings, breeding, health, exits — hangs off the
+animal's ear tag (brinco). It is for ranchers who find the large livestock
+platforms too heavy. Chute-day batch entry and offline capture are supporting
+proof of that simplicity, not the headline.
+
+## Operating Context
+
+- **Desk:** review, registration, imports/exports, reports and PDF output,
+  financial margins. Desktop browser.
+- **Chute / pasture:** phone, one hand, bright sun, weak or no signal. Chute-day
+  batch sessions (`Sessão`) record many animals in one run; batch submissions
+  are idempotent (`batch_commit`) so retries never duplicate records.
+- **Offline:** a service worker keeps loaded herd data viewable offline
+  (reads only); writes made offline go to an IndexedDB outbox and sync when the
+  connection returns, with a local herd mirror for ear-tag search. An offline
+  indicator shows the state.
+- Records feed real decisions: sales, culling, vaccination compliance, and
+  withdrawal periods (carência) before slaughter/sale.
+
+## Capabilities and Constraints
+
+- **Built:** herd registry with per-animal detail and lifecycle timeline;
+  weighings with charts; reproduction (inseminação, monta, diagnóstico, parto)
+  and dams/offspring genealogy; health events, sanitary protocols, compliance
+  and reminders; paddocks and movements; exits (venda, finalizado, morte) with
+  sale value; financial margin report; PDF reports; bulk import/export;
+  dashboard stats; role-gated admin.
+- **Identity:** ear tags are unique per user, not globally (composite key
+  `earTag + userId`). Every record is scoped to the signed-in user's herd.
+- **Terminology (pt-BR, use as-is):** brinco, rebanho, pesagem, matriz, parto,
+  carência, piquete, saída, lote (today faked via the free-text `mark` field).
+- **Known domain gaps** are tracked in `docs/DOMAIN-GAPS.md` (SISBOV, GTA,
+  first-class lots, expected calving date, etc.). Do not present them as
+  existing features.
+- **Open decisions:**
+  - Pricing and plans. Use is free during the current phase of the
+    university extension project (stated once on the landing, never as a
+    button label or a forever promise);
+    `LIMITES_E_CUSTOS.md` sketches infrastructure limits and possible paid
+    tiers, but no pricing is committed.
+  - Multi-herd / team access for consultants and vets (and farm hands).
+
+## Brand Commitments
+
+Name: **INTEGRAZOO**. UI language: Brazilian Portuguese.
 
 **Grounded · dependable · clear.** INTEGRAZOO should feel like reliable farm
 equipment, not a flashy app — sturdy, legible, unfussy, the same every time.
 Voice is plain and direct (Portuguese), never jargon-heavy or cute. It earns
 trust through consistency and clarity, not decoration. Calm under daily use:
 the tool a rancher reaches for a dozen times a day without thinking about it.
+
+**Present the tool, don't sell it** (user, 2026-11-20). INTEGRAZOO is a
+university extension project, free in its current phase. Public pages and
+microcopy explain what the system does and how to use it, like an extension
+guide (cartilha): no slogans, no urgency, no "grátis" in buttons, no "sem
+cartão de crédito", no SaaS hero/feature-grid/CTA-band layouts.
 
 ## Anti-references
 
@@ -49,7 +114,17 @@ the tool a rancher reaches for a dozen times a day without thinking about it.
 - **Flashy / over-animated** — no bounce, no decorative motion, nothing that
   slows down data entry.
 
-## Design Principles
+## Evidence on Hand
+
+- Real product screenshots from the demo herd (`npm run seed:demo`):
+  `public/dashboard-rebanho.png`, `public/dashboard-relatorios.png`,
+  `public/dashboard-print.png`.
+- Landing photography is Unsplash stock (herd/pasture), not the user's farms.
+- **Absent — do not fabricate:** customers or farm names, user counts, herd
+  sizes under management, testimonials or quotes, ratings, press, partner
+  logos, benchmarks, and pricing.
+
+## Product Principles
 
 1. **Entry speed is the feature.** Optimize every primary screen for getting an
    accurate record in fast and confirming it landed. Fewer fields, smart

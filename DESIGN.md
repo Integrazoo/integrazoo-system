@@ -84,6 +84,33 @@ Do NOT introduce new palettes. Reds/ambers already used for urgency badges
 - **Modals**: only when truly modal (destructive confirm, focused entry).
   Prefer inline/progressive otherwise.
 
+## Numbers (pt-BR)
+
+Format every user-facing number for pt-BR: decimal comma, dot for thousands
+("444,3 kg", "1.457 kg", "0,515 kg/dia"). Use `formatKg()` from `@/lib/utils`
+for weights, or `toLocaleString("pt-BR", …)`. Never `toFixed()` straight into
+the UI: it prints a decimal point.
+
+## Landing (`/`) exceptions
+
+The landing is the system's guide (cartilha), set in the app's own system. It
+differs from app screens in these deliberate ways:
+
+- **Cover band is `#006e43`** (`primary-dark`), not `primary`: white text on it
+  is 6.3:1. Secondary white text on the band stays at ≥85% opacity (≥4.5:1).
+- **Section titles (`h2`) use Bitter** as well as the `h1`, with the section
+  number in a left rail on desktop (number right-aligned, 2.5rem gutter).
+- **Figures are real app screenshots** captured from the demo herd
+  (`npm run seed:demo`) at 2× with the logged-in header, scrollbars and dev
+  overlays hidden, captioned "Figura N. … Dados de exemplo." Figures 1, 2 and 4
+  have a phone capture (`*-m.png`) served below 40rem via `<picture>`
+  (`Shot` in `components/landing/guide.tsx`). Recapture when the screens change.
+  Capture with every non-GET `/api/**` request blocked: the Sessão de manejo
+  screen can send its queue as soon as an entry is added.
+- **Contents list**: in the cover's right column on desktop; on phones it sits
+  below Figura 1 so the first screen shows the tool.
+- No contact line, institution name, testimonials or numbers (see PRODUCT.md).
+
 ## The bar
 
 Match the **Rebanho list** (`@rebanho/page.tsx`) and the landing page for polish.

@@ -4,7 +4,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: 'INTEGRAZOO',
     short_name: 'INTEGRAZOO',
-    description: 'Gestão zootécnica de forma simplificada.',
+    description: 'Registro do rebanho bovino pelo número do brinco.',
     lang: 'pt-BR',
     start_url: '/dashboard',
     scope: '/',

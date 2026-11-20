@@ -59,7 +59,7 @@ export function SignUpForm() {
         },
         onSuccess: () => {
           setErrorMessage("");
-          toast.success("Conta criada. Bem-vindo ao INTEGRAZOO!");
+          toast.success("Conta criada.");
           router.push("/dashboard");
         },
       },
@@ -74,10 +74,10 @@ export function SignUpForm() {
         </div>
         <div className="space-y-1.5">
           <CardTitle className="font-[family-name:var(--font-display)] text-2xl font-extrabold tracking-tight text-ink">
-            Criar conta grátis
+            Criar conta
           </CardTitle>
           <CardDescription className="text-[15px] text-muted-foreground">
-            Comece a registrar seu rebanho — leva menos de um minuto.
+            Informe seu nome, seu e-mail e uma senha.
           </CardDescription>
         </div>
       </CardHeader>
@@ -214,7 +214,7 @@ export function SignUpForm() {
               href="/login"
               className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:rounded-sm"
             >
-              Fazer login
+              Entrar
             </Link>
           </p>
         </form>

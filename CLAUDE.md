@@ -23,6 +23,16 @@ Requires a `.env` file with:
 - `BETTER_AUTH_SECRET` — Secret for better-auth sessions
 - `BETTER_AUTH_URL` — App base URL (e.g. `http://localhost:3000`)
 
+## Production deployment (Vercel)
+
+- Vercel project `integrazoo` (team `integrazoo`, renamed from `integrazoo-system`), linked to GitHub `Integrazoo/integrazoo-system`. Pushing to `main` deploys production at https://integrazoo.vercel.app (the old `integrazoo-system.vercel.app` domain is still attached); other branches get preview deployments.
+- Production env vars live in Vercel, not in `.env`: `BETTER_AUTH_SECRET` (randomly generated, sensitive), `BETTER_AUTH_URL` (production URL, Production target only), and `DATABASE_URL` plus other `PG*`/`POSTGRES_*` vars injected by the Neon Marketplace integration (sensitive; cannot be read back).
+- The production database is a separate Neon database from the local `.env` one. Its schema was created with `drizzle-kit push`, not `migrate`.
+- **Never run `drizzle-kit migrate` against production.** Migrations `0000` and `0001` are empty placeholders (the original base schema was created with `push` and never committed), so migrations cannot build a database from scratch, and production's `__drizzle_migrations` table has no records. `migrate` would replay from `0002` and fail. Apply schema changes to production with `drizzle-kit push`, or first set up a migration baseline.
+- The Vercel build command is the default (`next build`); do not put `drizzle-kit push --force` back in it, since it auto-approves data-loss changes.
+- Preview deployments share the production database: Neon set `DATABASE_URL` for both Preview and Production.
+- Login does not work on preview URLs, because `BETTER_AUTH_URL` is set for Production only.
+
 ## Architecture
 
 **INTEGRAZOO** is a full-stack livestock management system (Portuguese UI) built with Next.js App Router.

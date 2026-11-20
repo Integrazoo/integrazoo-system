@@ -32,39 +32,3 @@ export function EarTag({
     </svg>
   );
 }
-
-/** A realistic brinco chip: tag glyph + tabular number, as used to label
- *  every animal in the app. */
-export function BrincoChip({
-  number,
-  tone = "mint",
-  className = "",
-}: {
-  number: string;
-  tone?: "mint" | "amber" | "white";
-  className?: string;
-}) {
-  const tones: Record<string, string> = {
-    mint: "background:var(--lp-mint);color:#08603e",
-    amber: "background:#fdf2d6;color:var(--lp-amber-ink)",
-    white: "background:#fff;color:var(--lp-green)",
-  };
-  return (
-    <span
-      className={`lp-tnum inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm font-semibold ${className}`}
-      style={{ ...styleFrom(tones[tone]), ["--lp-hole" as string]: "currentColor" }}
-    >
-      <EarTag style={{ width: 14, height: 14, color: "currentColor", ["--lp-hole" as string]: "transparent" }} />
-      {number}
-    </span>
-  );
-}
-
-function styleFrom(s: string): React.CSSProperties {
-  const out: Record<string, string> = {};
-  for (const part of s.split(";")) {
-    const [k, v] = part.split(":");
-    if (k && v) out[k.trim().replace(/-([a-z])/g, (_, c) => c.toUpperCase())] = v.trim();
-  }
-  return out as React.CSSProperties;
-}

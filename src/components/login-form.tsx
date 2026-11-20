@@ -64,7 +64,7 @@ export function LoginForm() {
             Entrar no INTEGRAZOO
           </CardTitle>
           <CardDescription className="text-[15px] text-muted-foreground">
-            Acesse o registro do seu rebanho — animal por animal.
+            Use o e-mail e a senha da sua conta.
           </CardDescription>
         </div>
       </CardHeader>
@@ -145,7 +145,7 @@ export function LoginForm() {
               href="/signup"
               className="font-semibold text-primary underline-offset-4 hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:rounded-sm"
             >
-              Criar conta grátis
+              Criar conta
             </Link>
           </p>
         </form>
