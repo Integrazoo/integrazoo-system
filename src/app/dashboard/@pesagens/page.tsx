@@ -1,4 +1,5 @@
 'use client'
+import { formatKg } from "@/lib/utils";
 import { useEffect, useState, useCallback } from "react";
 import { useRouter } from 'next/navigation';
 
@@ -226,7 +227,7 @@ export default function Weighings() {
               <Skeleton className="mt-1.5 h-7 w-20" />
             ) : (
               <p className="mt-0.5 text-2xl font-semibold tabular-nums text-ink">
-                {averageWeight > 0 ? `${averageWeight.toFixed(1)} kg` : "—"}
+                {averageWeight > 0 ? formatKg(averageWeight) : "—"}
               </p>
             )}
           </div>

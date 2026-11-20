@@ -358,7 +358,7 @@ export default function SessaoPage() {
                 Peso total
               </p>
               <p className="text-xl font-extrabold tabular-nums text-ink">
-                {totalKg}{" "}
+                {totalKg.toLocaleString("pt-BR")}{" "}
                 <span className="text-sm font-semibold text-muted-foreground">kg</span>
               </p>
             </div>

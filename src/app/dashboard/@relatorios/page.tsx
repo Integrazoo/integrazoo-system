@@ -1,5 +1,6 @@
 'use client';
 
+import { formatKg } from "@/lib/utils";
 import { useEffect, useMemo, useState } from 'react';
 import {
   FileText,
@@ -248,21 +249,21 @@ export default function RelatoriosPage() {
         <div className="bg-card p-5 flex flex-col gap-2.5">
           <span className="text-[13px] font-medium text-muted-foreground">Peso Médio (rebanho ativo)</span>
           <div className="text-[28px] leading-none font-extrabold tabular-nums text-ink">
-            {overview.averageWeight != null ? `${overview.averageWeight} kg` : 'N/A'}
+            {overview.averageWeight != null ? formatKg(overview.averageWeight) : 'N/A'}
           </div>
           <p className="text-xs text-muted-foreground mt-auto">por peso atual registrado</p>
         </div>
         <div className="bg-card p-5 flex flex-col gap-2.5">
           <span className="text-[13px] font-medium text-muted-foreground">Peso Médio · Fêmea</span>
           <div className="text-[28px] leading-none font-extrabold tabular-nums text-ink">
-            {overview.averageWeightFemale != null ? `${overview.averageWeightFemale} kg` : 'N/A'}
+            {overview.averageWeightFemale != null ? formatKg(overview.averageWeightFemale) : 'N/A'}
           </div>
           <p className="text-xs text-muted-foreground mt-auto">animais ativos</p>
         </div>
         <div className="bg-card p-5 flex flex-col gap-2.5">
           <span className="text-[13px] font-medium text-muted-foreground">Peso Médio · Macho</span>
           <div className="text-[28px] leading-none font-extrabold tabular-nums text-ink">
-            {overview.averageWeightMale != null ? `${overview.averageWeightMale} kg` : 'N/A'}
+            {overview.averageWeightMale != null ? formatKg(overview.averageWeightMale) : 'N/A'}
           </div>
           <p className="text-xs text-muted-foreground mt-auto">animais ativos</p>
         </div>
@@ -513,7 +514,7 @@ function PerformerList({ rows, empty }: { rows: HerdRosterRow[]; empty: string }
             )}
           </div>
           <span className="text-sm font-semibold tabular-nums text-ink shrink-0">
-            {r.gmd != null ? `${r.gmd.toFixed(3)} kg/d` : '—'}
+            {r.gmd != null ? `${r.gmd.toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} kg/d` : '—'}
           </span>
         </li>
       ))}

@@ -31,7 +31,7 @@ import {
 } from "lucide-react";
 import Link from "next/link";
 import { toast } from "sonner";
-import { cn } from "@/lib/utils";
+import { cn, formatKg } from "@/lib/utils";
 import { SexBadge, StatusBadge, ReasonBadge } from "@/components/bovine/bovine_badges";
 import { WeighingChart } from "@/components/weighing/weighing-chart";
 import { BreedGMDChart } from "@/components/weighing/breed-gmd-chart";
@@ -407,14 +407,14 @@ export default function DashboardPage() {
             <div className="flex items-baseline gap-1.5">
               <span className="w-2 h-2 rounded-full bg-pink-500 shrink-0 self-center" />
               <span className="text-lg font-extrabold tabular-nums text-ink leading-none">
-                {stats.overview.averageWeightFemale ? `${stats.overview.averageWeightFemale} kg` : 'N/A'}
+                {stats.overview.averageWeightFemale ? formatKg(stats.overview.averageWeightFemale) : 'N/A'}
               </span>
               <span className="text-[11px] text-muted-foreground">fêmea</span>
             </div>
             <div className="flex items-baseline gap-1.5">
               <span className="w-2 h-2 rounded-full bg-sky-600 shrink-0 self-center" />
               <span className="text-lg font-extrabold tabular-nums text-ink leading-none">
-                {stats.overview.averageWeightMale ? `${stats.overview.averageWeightMale} kg` : 'N/A'}
+                {stats.overview.averageWeightMale ? formatKg(stats.overview.averageWeightMale) : 'N/A'}
               </span>
               <span className="text-[11px] text-muted-foreground">macho</span>
             </div>

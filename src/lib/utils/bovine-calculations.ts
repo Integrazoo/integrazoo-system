@@ -61,7 +61,7 @@ export function computeGMD(
   const days = differenceInDays(new Date(last.date), new Date(first.date));
   if (days === 0) return 'N/A';
   const gmd = (Number(last.weightKG) - Number(first.weightKG)) / days;
-  return `${gmd.toFixed(3)} kg/dia`;
+  return `${gmd.toLocaleString("pt-BR", { minimumFractionDigits: 3, maximumFractionDigits: 3 })} kg/dia`;
 }
 
 // ─── Health reminders & withdrawal periods ───────────────────────────────────

@@ -1,3 +1,4 @@
+import { formatKg } from "@/lib/utils";
 import jsPDF from 'jspdf';
 import autoTable from 'jspdf-autotable';
 import { format } from 'date-fns';
@@ -227,8 +228,8 @@ export function exportHerdPDF({
   let y = drawStats(doc, getY(), [
     ['Total de animais', String(report.overview.total)],
     ['Ativos', String(report.overview.active)],
-    ['Peso médio (fêmea)', report.overview.averageWeightFemale != null ? `${report.overview.averageWeightFemale} kg` : '—'],
-    ['Peso médio (macho)', report.overview.averageWeightMale != null ? `${report.overview.averageWeightMale} kg` : '—'],
+    ['Peso médio (fêmea)', report.overview.averageWeightFemale != null ? formatKg(report.overview.averageWeightFemale) : '—'],
+    ['Peso médio (macho)', report.overview.averageWeightMale != null ? formatKg(report.overview.averageWeightMale) : '—'],
   ]);
   setY(y);
 

@@ -81,11 +81,12 @@ interface ClassBucket {
   label: string;
   count: number;
 }
+// Age groups are ordered, so one green ramp: lighter = younger.
 
 const CLASS_COLORS: Record<string, string> = {
-  bezerro: '#0891b2',
-  novilha: '#7c3aed',
-  vaca: '#008754',
+  bezerro: '#7cc4a0',
+  novilha: '#2f9e6c',
+  vaca: '#006e43',
   sem_idade: '#94a3b8',
 };
 

@@ -59,7 +59,7 @@ export function SessionQueueList({
                 )}
               </div>
               <span className="text-sm font-medium text-muted-foreground tabular-nums">
-                {row.weightKG} kg
+                {row.weightKG.toLocaleString("pt-BR")} kg
               </span>
             </div>
             <button
