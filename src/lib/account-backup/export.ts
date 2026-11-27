@@ -14,15 +14,12 @@ import {
 
 import { BACKUP_FORMAT, BACKUP_VERSION, type AccountBackup } from "./format";
 
-/** Drop the owner columns so the file can be imported into any account. */
-function omitOwner<T extends Record<string, unknown>>(
-  row: T,
-  ...keys: (keyof T)[]
-): Omit<T, (typeof keys)[number]> {
-  const copy = { ...row };
-  for (const k of keys) delete copy[k];
-  return copy;
-}
+// Drop the owner columns so the file can be imported into any account.
+const withoutUserId = <T extends { userId: string }>({ userId: _owner, ...rest }: T) => rest;
+const withoutBovineUserId = <T extends { bovineUserId: string }>({
+  bovineUserId: _owner,
+  ...rest
+}: T) => rest;
 
 /**
  * Read every herd record the user owns. All queries filter by userId; the
@@ -78,14 +75,14 @@ export async function buildAccountBackup(userId: string): Promise<AccountBackup>
     version: BACKUP_VERSION,
     exportedAt: new Date(),
     data: {
-      paddocks: paddocks.map((r) => omitOwner(r, "userId")),
-      sanitaryProtocols: protocols.map((r) => omitOwner(r, "userId")),
-      bovines: bovines.map((r) => omitOwner(r, "userId")),
-      weighings: weighings.map((r) => omitOwner(r, "bovineUserId")),
-      disposals: disposals.map((r) => omitOwner(r, "bovineUserId")),
-      reproductiveEvents: reproductiveEvents.map((r) => omitOwner(r, "bovineUserId")),
-      healthEvents: healthEvents.map((r) => omitOwner(r, "bovineUserId")),
-      movements: movements.map((r) => omitOwner(r, "bovineUserId")),
+      paddocks: paddocks.map(withoutUserId),
+      sanitaryProtocols: protocols.map(withoutUserId),
+      bovines: bovines.map(withoutUserId),
+      weighings: weighings.map(withoutBovineUserId),
+      disposals: disposals.map(withoutBovineUserId),
+      reproductiveEvents: reproductiveEvents.map(withoutBovineUserId),
+      healthEvents: healthEvents.map(withoutBovineUserId),
+      movements: movements.map(withoutBovineUserId),
     },
   };
 }
