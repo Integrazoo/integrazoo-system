@@ -1,6 +1,9 @@
 "use client";
 
-import { BadgeCheck, ChevronsUpDown, LogOut, User } from "lucide-react";
+import { useState } from "react";
+import { BadgeCheck, ChevronsUpDown, DatabaseBackup, LogOut, User } from "lucide-react";
+
+import { AccountBackupDialog } from "@/components/account/account-backup-dialog";
 
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import {
@@ -48,6 +51,8 @@ function UserAvatar({
 export function NavUser({}) {
   const { isMobile } = useSidebar();
   const router = useRouter();
+
+  const [backupOpen, setBackupOpen] = useState(false);
 
   const { data: session, isPending } = authClient.useSession();
   const user = isPending ? undefined : session?.user;
@@ -117,6 +122,10 @@ export function NavUser({}) {
                 <BadgeCheck className="h-4 w-4" />
                 Perfil
               </DropdownMenuItem>
+              <DropdownMenuItem onSelect={() => setBackupOpen(true)}>
+                <DatabaseBackup className="h-4 w-4" />
+                Backup dos dados
+              </DropdownMenuItem>
             </DropdownMenuGroup>
             <DropdownMenuSeparator />
             <DropdownMenuItem
@@ -128,6 +137,7 @@ export function NavUser({}) {
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <AccountBackupDialog open={backupOpen} onOpenChange={setBackupOpen} />
       </SidebarMenuItem>
     </SidebarMenu>
   );
